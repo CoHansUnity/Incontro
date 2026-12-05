@@ -23,10 +23,30 @@
   color: var(--brand-olive-dark);
 }
 
-.topbar-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+.brand-lockup {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.brand-wordmark {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.14em;
+  color: var(--brand-olive-dark);
+}
+
+.brand-submark {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--brand-olive-sage);
+}
+
+.brand-lockup-light .brand-wordmark {
+  color: var(--brand-cream);
+  font-size: 0.95rem;
 }
 
 .topbar-status {
@@ -43,9 +63,14 @@
   padding: 1.5rem;
 }
 
-.app-main.app-main-pos {
+.app-main.app-main-pos,
+.app-main.app-main-auth {
   display: block;
   padding: 0;
+}
+
+.app-shell.auth-mode > .topbar {
+  display: none;
 }
 
 .panel-grid {

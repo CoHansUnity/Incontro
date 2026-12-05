@@ -1,9 +1,10 @@
-const CACHE_NAME = 'panaderia-pos-shell-v7';
+const CACHE_NAME = 'panaderia-pos-shell-v8';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/assets/incontro-emblem.svg',
+  '/assets/incontro-hero-bg.jpg',
+  '/assets/incontro-logo.jpg',
   '/css/variables.css',
   '/css/base.css',
   '/css/layout.css',

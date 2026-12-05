@@ -1,41 +1,72 @@
-<section class="auth-viewport" aria-labelledby="login-title">
-  <div class="auth-split-card">
-    <div class="auth-brand-panel">
-      <img
-        id="auth-hero-img"
-        src="/assets/incontro-hero.jpg"
-        alt="Incontro Panadería y Pizzería"
-        class="auth-emblem"
-      />
-      <h1 class="auth-brand-title">INCONTRO</h1>
-      <p class="auth-brand-tagline">
-        Panadería &amp; Pizzería · Punto de Venta Offline-First para Mostrador y Domicilio
-      </p>
-    </div>
+<section class="auth-editorial" aria-labelledby="editorial-title">
+  <div class="auth-mobile-hero" aria-hidden="true"></div>
 
-    <div class="auth-pad-panel">
-      <div class="auth-pad-header">
-        <h2 id="login-title" class="auth-pad-title">Ingresa tu PIN de acceso</h2>
-        <p class="auth-pad-subtitle">Cajera, Administrador o SuperAdmin (4 a 8 dígitos)</p>
+  <div class="auth-left-column">
+    <header class="auth-discreet-header">
+      <span class="auth-wordmark">INCONTRO</span>
+      <span id="auth-net-pill" class="badge badge-online">En línea</span>
+    </header>
+
+    <div class="auth-stage">
+      <!-- Estado Inicial: Bloque Editorial de Bienvenida -->
+      <div id="auth-welcome-block" class="auth-welcome-block">
+        <p class="auth-eyebrow">PANADERÍA &amp; PIZZERÍA</p>
+        <h1 id="editorial-title" class="auth-editorial-title">Incontro</h1>
+        <p class="auth-editorial-desc">
+          Sistema Punto de Venta · Operación de Mostrador y Reparto
+        </p>
+
+        <button id="btn-show-pin-pad" type="button" class="btn-editorial-cta">
+          <svg class="cta-key-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="7.5" cy="15.5" r="4.5" />
+            <path d="M21 2l-9.6 9.6M15.5 7.5l3 3" />
+          </svg>
+          <span>Iniciar Sesión</span>
+        </button>
+
+        <div class="auth-meta-card" aria-label="Estado operativo del sistema">
+          <div class="meta-row">
+            <span class="meta-label">Servidor</span>
+            <span id="meta-server-status" class="meta-value">Verificando...</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Modo Offline</span>
+            <span id="meta-offline-status" class="meta-value">IndexedDB Listo</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Acceso</span>
+            <span class="meta-value">PIN Cajera / Admin / SuperAdmin</span>
+          </div>
+        </div>
       </div>
 
-      <div id="pin-dots" class="pin-dots" aria-label="Indicador de dígitos ingresados"></div>
+      <!-- Estado Activo: Tarjeta Translúcida con Teclado PIN Táctil -->
+      <div id="auth-pin-card" class="auth-pin-card hidden" aria-label="Ingreso por PIN">
+        <div class="auth-pin-header">
+          <div>
+            <h2 class="auth-pin-title">Ingresa tu PIN</h2>
+            <p class="auth-pin-subtitle">4 a 8 dígitos numéricos</p>
+          </div>
+          <button id="btn-pin-back" type="button" class="btn-pin-back">Volver</button>
+        </div>
 
-      <div id="auth-feedback" class="auth-feedback hidden" role="alert"></div>
+        <div id="pin-dots" class="pin-dots" aria-label="Indicador de dígitos ingresados"></div>
+        <div id="auth-feedback" class="auth-feedback hidden" role="alert"></div>
 
-      <div id="pin-keypad" class="pin-keypad" role="group" aria-label="Teclado numérico táctil">
-        <button type="button" class="pin-key" data-digit="1">1</button>
-        <button type="button" class="pin-key" data-digit="2">2</button>
-        <button type="button" class="pin-key" data-digit="3">3</button>
-        <button type="button" class="pin-key" data-digit="4">4</button>
-        <button type="button" class="pin-key" data-digit="5">5</button>
-        <button type="button" class="pin-key" data-digit="6">6</button>
-        <button type="button" class="pin-key" data-digit="7">7</button>
-        <button type="button" class="pin-key" data-digit="8">8</button>
-        <button type="button" class="pin-key" data-digit="9">9</button>
-        <button type="button" id="btn-pin-backspace" class="pin-key pin-key-action">Borrar</button>
-        <button type="button" class="pin-key" data-digit="0">0</button>
-        <button type="button" id="btn-pin-submit" class="pin-key pin-key-submit">Entrar</button>
+        <div id="pin-keypad" class="pin-keypad" role="group" aria-label="Teclado numérico táctil">
+          <button type="button" class="pin-key" data-digit="1">1</button>
+          <button type="button" class="pin-key" data-digit="2">2</button>
+          <button type="button" class="pin-key" data-digit="3">3</button>
+          <button type="button" class="pin-key" data-digit="4">4</button>
+          <button type="button" class="pin-key" data-digit="5">5</button>
+          <button type="button" class="pin-key" data-digit="6">6</button>
+          <button type="button" class="pin-key" data-digit="7">7</button>
+          <button type="button" class="pin-key" data-digit="8">8</button>
+          <button type="button" class="pin-key" data-digit="9">9</button>
+          <button type="button" id="btn-pin-backspace" class="pin-key pin-key-action">Borrar</button>
+          <button type="button" class="pin-key" data-digit="0">0</button>
+          <button type="button" id="btn-pin-submit" class="pin-key pin-key-submit">Entrar</button>
+        </div>
       </div>
     </div>
   </div>

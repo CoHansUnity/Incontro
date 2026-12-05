@@ -8,10 +8,10 @@
   "lang": "es-MX",
   "icons": [
     {
-      "src": "/assets/incontro-emblem.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/assets/incontro-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
     }
   ]
 }

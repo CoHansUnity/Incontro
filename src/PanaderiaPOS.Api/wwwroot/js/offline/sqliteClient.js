@@ -1,31 +1,153 @@
-import { OFFLINE_SQLITE_SCHEMA } from './schema.js';
+import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js';
 import { detectPersistenceBackend } from './opfsStorage.js';
 
-class SqliteOfflineClient {
+function openIndexedDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(IDB_DB_NAME, IDB_DB_VERSION);
+
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      for (const [storeName, config] of Object.entries(IDB_STORES)) {
+        if (!db.objectStoreNames.contains(storeName)) {
+          const store = db.createObjectStore(storeName, {
+            keyPath: config.keyPath,
+            autoIncrement: Boolean(config.autoIncrement)
+          });
+          for (const idx of config.indexes || []) {
+            store.createIndex(idx.name, idx.keyPath, { unique: Boolean(idx.unique) });
+          }
+        }
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('No se pudo abrir IndexedDB'));
+  });
+}
+
+function runTx(db, storeNames, mode, action) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeNames, mode);
+    let result;
+
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(tx.error || new Error('Error en transacción IndexedDB'));
+    tx.onabort = () => reject(tx.error || new Error('Transacción IndexedDB abortada'));
+
+    Promise.resolve(action(tx))
+      .then((val) => {
+        result = val;
+      })
+      .catch((err) => {
+        try { tx.abort(); } catch { /* ignore */ }
+        reject(err);
+      });
+  });
+}
+
+function getAllFromStore(store) {
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function getOneFromStore(store, key) {
+  return new Promise((resolve, reject) => {
+    const req = store.get(key);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+class OfflineDatabaseClient {
   constructor() {
     this.initialized = false;
+    this.db = null;
     this.persistence = null;
     this.schemaSql = OFFLINE_SQLITE_SCHEMA;
   }
 
   async init() {
-    if (this.initialized) {
+    if (this.initialized && this.db) {
       return this.getStatus();
     }
 
     this.persistence = await detectPersistenceBackend();
-    // Phase 2 will mount @sqlite.org/sqlite-wasm worker against OPFS/IndexedDB
+    this.db = await openIndexedDb();
     this.initialized = true;
     return this.getStatus();
+  }
+
+  async ensureDb() {
+    if (!this.db) {
+      await this.init();
+    }
+    return this.db;
+  }
+
+  async replaceCatalogSnapshot(snapshot) {
+    const db = await this.ensureDb();
+    const categorias = snapshot.categorias || [];
+    const productos = snapshot.productos || [];
+    const clientes = snapshot.clientes || [];
+    const syncedAtUtc = snapshot.syncedAtUtc || new Date().toISOString();
+
+    await runTx(db, ['categorias', 'productos', 'clientes', 'meta'], 'readwrite', (tx) => {
+      const catStore = tx.objectStore('categorias');
+      const prodStore = tx.objectStore('productos');
+      const cliStore = tx.objectStore('clientes');
+      const metaStore = tx.objectStore('meta');
+
+      catStore.clear();
+      prodStore.clear();
+      cliStore.clear();
+
+      for (const c of categorias) catStore.put(c);
+      for (const p of productos) prodStore.put(p);
+      for (const cl of clientes) cliStore.put(cl);
+
+      metaStore.put({
+        key: 'lastCatalogSync',
+        syncedAtUtc,
+        categoriasCount: categorias.length,
+        productosCount: productos.length,
+        clientesCount: clientes.length
+      });
+    });
+
+    return { categoriasCount: categorias.length, productosCount: productos.length, clientesCount: clientes.length, syncedAtUtc };
+  }
+
+  async getCategorias() {
+    const db = await this.ensureDb();
+    return runTx(db, ['categorias'], 'readonly', (tx) => getAllFromStore(tx.objectStore('categorias')));
+  }
+
+  async getProductos() {
+    const db = await this.ensureDb();
+    return runTx(db, ['productos'], 'readonly', (tx) => getAllFromStore(tx.objectStore('productos')));
+  }
+
+  async getClientes() {
+    const db = await this.ensureDb();
+    return runTx(db, ['clientes'], 'readonly', (tx) => getAllFromStore(tx.objectStore('clientes')));
+  }
+
+  async getSyncMeta() {
+    const db = await this.ensureDb();
+    return runTx(db, ['meta'], 'readonly', (tx) => getOneFromStore(tx.objectStore('meta'), 'lastCatalogSync'));
   }
 
   getStatus() {
     return {
       initialized: this.initialized,
-      backend: this.persistence?.backend || 'Pendiente',
-      fileName: this.persistence?.fileName || null
+      backend: this.persistence?.label || 'Pendiente',
+      detail: this.persistence?.backend || 'Pendiente',
+      isSecureContext: this.persistence?.isSecureContext ?? false
     };
   }
 }
 
-export const sqliteClient = new SqliteOfflineClient();
+export const sqliteClient = new OfflineDatabaseClient();

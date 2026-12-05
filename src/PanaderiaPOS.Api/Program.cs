@@ -13,6 +13,7 @@ builder.Services.AddSingleton<SqlConnectionFactory>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddSingleton<LoginLockoutService>();
 builder.Services.AddScoped<UserSeedService>();
+builder.Services.AddScoped<ExcelImportService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -93,5 +94,6 @@ app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapPosEndpoints();
 app.MapAdminEndpoints();
+app.MapCatalogoEndpoints();
 
 app.Run();

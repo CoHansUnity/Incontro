@@ -1,3 +1,22 @@
+export const IDB_DB_NAME = 'PanaderiaPOS_OfflineDB';
+export const IDB_DB_VERSION = 1;
+
+export const IDB_STORES = {
+  categorias: { keyPath: 'id', indexes: [{ name: 'nombre', keyPath: 'nombre', unique: false }] },
+  productos: {
+    keyPath: 'id',
+    indexes: [
+      { name: 'codigo', keyPath: 'codigo', unique: false },
+      { name: 'categoriaId', keyPath: 'categoriaId', unique: false }
+    ]
+  },
+  clientes: { keyPath: 'id', indexes: [{ name: 'telefono', keyPath: 'telefono', unique: false }] },
+  folios: { keyPath: 'localId', indexes: [{ name: 'estado', keyPath: 'estado', unique: false }] },
+  folioDetalles: { keyPath: 'localId', indexes: [{ name: 'folioLocalId', keyPath: 'folioLocalId', unique: false }] },
+  syncOutbox: { keyPath: 'id', autoIncrement: true },
+  meta: { keyPath: 'key' }
+};
+
 export const OFFLINE_SQLITE_SCHEMA = `
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;

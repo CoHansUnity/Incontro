@@ -1,4 +1,5 @@
 import { sqliteClient } from './offline/sqliteClient.js';
+import { syncQueue } from './offline/syncQueue.js';
 import { renderAuthView } from './ui/authView.js';
 import { renderPosView } from './ui/posView.js';
 import { renderAdminView } from './ui/adminView.js';
@@ -6,12 +7,24 @@ import { renderAdminView } from './ui/adminView.js';
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
 const sqliteBadge = document.getElementById('sqlite-badge');
+const syncQueueBadge = document.getElementById('sync-queue-badge');
 
 function updateNetworkStatus() {
   if (!networkBadge) return;
   const online = navigator.onLine;
-  networkBadge.textContent = online ? 'En línea' : 'Sin conexión (Offline)';
+  networkBadge.textContent = online ? 'En línea' : 'Modo Offline';
   networkBadge.className = `badge ${online ? 'badge-online' : 'badge-offline'}`;
+}
+
+async function updateSyncQueueBadge() {
+  if (!syncQueueBadge) return;
+  try {
+    const pending = await syncQueue.getPendingCount();
+    syncQueueBadge.textContent = `Cola: ${pending}`;
+    syncQueueBadge.className = `badge ${pending === 0 ? 'badge-online' : 'badge-offline'}`;
+  } catch {
+    syncQueueBadge.textContent = 'Cola: 0';
+  }
 }
 
 async function registerServiceWorker() {
@@ -34,6 +47,7 @@ async function handleAuthenticated(session) {
   } else {
     await renderPosView(appRoot, session, showLogin);
   }
+  await updateSyncQueueBadge();
 }
 
 async function bootstrap() {
@@ -43,12 +57,13 @@ async function bootstrap() {
 
   await registerServiceWorker();
 
-  const sqliteStatus = await sqliteClient.init();
+  const storageStatus = await sqliteClient.init();
   if (sqliteBadge) {
-    sqliteBadge.textContent = `SQLite: ${sqliteStatus.backend}`;
+    sqliteBadge.textContent = `Local: ${storageStatus.backend}`;
     sqliteBadge.className = 'badge badge-online';
   }
 
+  await updateSyncQueueBadge();
   await showLogin();
 }
 

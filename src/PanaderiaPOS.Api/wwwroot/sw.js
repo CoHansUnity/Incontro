@@ -1,4 +1,4 @@
-const CACHE_NAME = 'panaderia-pos-shell-v1';
+const CACHE_NAME = 'panaderia-pos-shell-v2';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -11,6 +11,7 @@ const APP_SHELL_ASSETS = [
   '/js/api/httpClient.js',
   '/js/api/authApi.js',
   '/js/api/syncApi.js',
+  '/js/api/catalogoApi.js',
   '/js/offline/schema.js',
   '/js/offline/opfsStorage.js',
   '/js/offline/sqliteClient.js',

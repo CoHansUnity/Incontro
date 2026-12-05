@@ -14,7 +14,9 @@ export function setAuthToken(token) {
 
 export async function apiRequest(url, options = {}) {
   const headers = new Headers(options.headers || {});
-  if (!headers.has('Content-Type') && options.body) {
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+
+  if (!isFormData && !headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -42,4 +44,19 @@ export async function apiRequest(url, options = {}) {
   }
 
   return payload;
+}
+
+export async function apiDownloadBlob(url) {
+  const headers = new Headers();
+  const token = getAuthToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(url, { method: 'GET', headers });
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status} al descargar archivo`);
+  }
+
+  return response.blob();
 }

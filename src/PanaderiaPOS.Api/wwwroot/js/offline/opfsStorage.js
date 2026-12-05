@@ -1,12 +1,18 @@
-const DB_NAME = 'panaderia-pos-offline.sqlite3';
+const OPFS_DB_FILE = 'panaderia-pos-offline.sqlite3';
 
 export async function detectPersistenceBackend() {
-  if (navigator.storage && typeof navigator.storage.getDirectory === 'function') {
+  const isSecure = Boolean(window.isSecureContext);
+  const hasSharedArrayBuffer = typeof SharedArrayBuffer !== 'undefined';
+
+  if (isSecure && navigator.storage && typeof navigator.storage.getDirectory === 'function') {
     try {
       const root = await navigator.storage.getDirectory();
-      const handle = await root.getFileHandle(DB_NAME, { create: true });
+      const handle = await root.getFileHandle(OPFS_DB_FILE, { create: true });
       return {
-        backend: 'OPFS',
+        backend: hasSharedArrayBuffer ? 'OPFS+IndexedDB' : 'IndexedDB (OPFS-Ready)',
+        label: 'IndexedDB',
+        isSecureContext: isSecure,
+        opfsAvailable: true,
         fileName: handle.name
       };
     } catch {
@@ -15,7 +21,10 @@ export async function detectPersistenceBackend() {
   }
 
   return {
-    backend: 'IndexedDB',
-    fileName: DB_NAME
+    backend: 'IndexedDB (HTTP LAN)',
+    label: 'IndexedDB LAN',
+    isSecureContext: isSecure,
+    opfsAvailable: false,
+    fileName: OPFS_DB_FILE
   };
 }

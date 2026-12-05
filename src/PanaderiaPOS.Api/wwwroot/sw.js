@@ -1,4 +1,4 @@
-const CACHE_NAME = 'panaderia-pos-shell-v8';
+const CACHE_NAME = 'panaderia-pos-shell-v9';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -11,6 +11,7 @@ const APP_SHELL_ASSETS = [
   '/css/components.css',
   '/css/auth.css',
   '/css/pos.css',
+  '/css/pos-overlays.css',
   '/js/app.js',
   '/js/api/httpClient.js',
   '/js/api/authApi.js',
@@ -31,6 +32,7 @@ const APP_SHELL_ASSETS = [
   '/js/ui/adminView.js',
   '/js/ui/superadminView.js',
   '/js/ui/cartManager.js',
+  '/js/ui/numpadController.js',
   '/js/ui/cortesView.js',
   '/js/ui/movimientosView.js',
   '/js/ui/soporteView.js',

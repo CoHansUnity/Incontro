@@ -6,6 +6,7 @@ import { sqliteClient } from '../offline/sqliteClient.js';
 import { syncQueue } from '../offline/syncQueue.js';
 import { CartManager } from './cartManager.js';
 import { mountPosCortesPanel } from './cortesView.js';
+import { createOpenPriceNumpadController } from './numpadController.js';
 import { mountSoporteView } from './soporteView.js';
 import { showToast } from './toast.js';
 
@@ -94,7 +95,11 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const anticipoInput = document.getElementById('pos-anticipo');
   const paymentMethodsGroup = document.getElementById('pos-payment-methods');
 
-  const openPriceModal = document.getElementById('open-price-modal');
+  const openPriceModal = document.getElementById('modal-precio-abierto');
+  const openPriceNumpad = createOpenPriceNumpadController(openPriceModal, (desc, monto) => {
+    cart.addOpenPriceItem(desc, monto);
+    renderCart();
+  });
   const motivoModal = document.getElementById('folio-motivo-modal');
   const foliosBody = document.getElementById('pos-folios-body');
 
@@ -225,9 +230,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       card.addEventListener('click', () => {
         if (prod.esPrecioAbierto) {
-          document.getElementById('op-descripcion').value = prod.nombre;
-          document.getElementById('op-monto').value = '';
-          openPriceModal.classList.remove('hidden');
+          openPriceNumpad.open(prod.nombre);
           return;
         }
         cart.addCatalogProduct(prod);
@@ -333,23 +336,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   anticipoInput.addEventListener('input', updateTotals);
 
   document.getElementById('btn-open-price')?.addEventListener('click', () => {
-    document.getElementById('op-descripcion').value = '';
-    document.getElementById('op-monto').value = '';
-    openPriceModal.classList.remove('hidden');
-  });
-
-  document.getElementById('btn-close-open-price')?.addEventListener('click', () => {
-    openPriceModal.classList.add('hidden');
-  });
-
-  document.getElementById('open-price-form')?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const desc = document.getElementById('op-descripcion').value;
-    const monto = Number(document.getElementById('op-monto').value);
-    if (!monto || monto <= 0) return;
-    cart.addOpenPriceItem(desc, monto);
-    openPriceModal.classList.add('hidden');
-    renderCart();
+    openPriceNumpad.open('');
   });
 
   document.getElementById('btn-confirm-folio')?.addEventListener('click', async () => {

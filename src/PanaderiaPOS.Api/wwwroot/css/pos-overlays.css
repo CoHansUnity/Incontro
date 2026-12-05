@@ -1,0 +1,150 @@
+/* Modales y Overlays Táctiles POS — Incontro */
+
+.numpad-modal-card {
+  width: 100%;
+  max-width: 400px;
+  max-height: calc(100dvh - 1.5rem);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow-y: auto;
+}
+
+.numpad-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.numpad-modal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--brand-olive-dark);
+}
+
+.numpad-display {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-md);
+  background-color: var(--brand-olive-dark);
+  color: var(--brand-cream);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.numpad-currency {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--brand-caramel);
+}
+
+.numpad-amount {
+  font-size: 1.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.numpad-quick-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+}
+
+.numpad-quick-btn {
+  min-height: 38px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--brand-cream);
+  color: var(--brand-olive-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.numpad-quick-btn:active {
+  transform: scale(0.96);
+  background-color: var(--bg-muted);
+}
+
+.numpad-clear-btn {
+  background-color: #FDECEA;
+  border-color: #F3B8B2;
+  color: var(--danger);
+}
+
+.numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.numpad-key {
+  min-height: 52px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--brand-cream);
+  color: var(--text-primary);
+  font-size: 1.3rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 2px 0 var(--border-color);
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.numpad-key:active {
+  transform: translateY(2px) scale(0.97);
+  background-color: var(--bg-muted);
+  box-shadow: none;
+}
+
+.numpad-key-muted {
+  background-color: var(--bg-muted);
+  color: var(--brand-olive-dark);
+}
+
+.numpad-concept-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.numpad-concept-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.concept-chip {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--brand-olive-sage);
+  background-color: var(--brand-cream);
+  color: var(--brand-olive-dark);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.concept-chip:active {
+  background-color: var(--brand-olive-sage);
+  color: #ffffff;
+}
+
+.numpad-submit-btn {
+  min-height: 48px;
+  background-color: var(--brand-caramel);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.numpad-submit-btn:hover {
+  background-color: var(--brand-caramel-hover);
+}

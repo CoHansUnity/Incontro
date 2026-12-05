@@ -145,23 +145,50 @@
   <div id="pos-panel-soporte" class="card pos-subpanel hidden"></div>
 </section>
 
-<div id="open-price-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="open-price-title">
-  <div class="card modal-card">
-    <div class="toolbar">
-      <h3 id="open-price-title" class="card-title">Agregar Precio Abierto</h3>
+<div id="modal-precio-abierto" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="open-price-title">
+  <div class="card numpad-modal-card">
+    <div class="numpad-modal-header">
+      <h3 id="open-price-title" class="numpad-modal-title">Agregar Precio Abierto</h3>
       <button id="btn-close-open-price" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
     </div>
-    <form id="open-price-form">
-      <div class="form-group">
-        <label for="op-descripcion">Concepto (opcional)</label>
-        <input id="op-descripcion" type="text" class="input-compact" placeholder="Ej. Pastel especial 3 leches" />
+
+    <div class="numpad-display" aria-live="polite">
+      <span class="numpad-currency">$</span>
+      <span id="numpad-amount-display" class="numpad-amount">0.00</span>
+    </div>
+
+    <div class="numpad-quick-row" role="group" aria-label="Atajos rápidos de suma">
+      <button type="button" class="numpad-quick-btn" data-quick-add="20">+$20</button>
+      <button type="button" class="numpad-quick-btn" data-quick-add="50">+$50</button>
+      <button type="button" class="numpad-quick-btn" data-quick-add="100">+$100</button>
+      <button type="button" id="btn-numpad-clear" class="numpad-quick-btn numpad-clear-btn">C</button>
+    </div>
+
+    <div id="open-price-numpad" class="numpad-grid" role="group" aria-label="Teclado numérico de monto">
+      <button type="button" class="numpad-key" data-numpad-key="7">7</button>
+      <button type="button" class="numpad-key" data-numpad-key="8">8</button>
+      <button type="button" class="numpad-key" data-numpad-key="9">9</button>
+      <button type="button" class="numpad-key" data-numpad-key="4">4</button>
+      <button type="button" class="numpad-key" data-numpad-key="5">5</button>
+      <button type="button" class="numpad-key" data-numpad-key="6">6</button>
+      <button type="button" class="numpad-key" data-numpad-key="1">1</button>
+      <button type="button" class="numpad-key" data-numpad-key="2">2</button>
+      <button type="button" class="numpad-key" data-numpad-key="3">3</button>
+      <button type="button" class="numpad-key numpad-key-muted" data-numpad-key=".">.</button>
+      <button type="button" class="numpad-key" data-numpad-key="0">0</button>
+      <button type="button" id="btn-numpad-backspace" class="numpad-key numpad-key-muted" aria-label="Borrar último dígito">⌫</button>
+    </div>
+
+    <div class="numpad-concept-wrap">
+      <input id="op-descripcion" type="text" class="input-compact" placeholder="Concepto (opcional, ej. Pastel 3 leches)" />
+      <div class="numpad-concept-chips" role="group" aria-label="Conceptos rápidos">
+        <button type="button" class="concept-chip" data-concept="Pan variado">Pan variado</button>
+        <button type="button" class="concept-chip" data-concept="Pastel pedido">Pastel pedido</button>
+        <button type="button" class="concept-chip" data-concept="Artículos regalo">Artículos regalo</button>
       </div>
-      <div class="form-group">
-        <label for="op-monto">Monto ($ MXN)</label>
-        <input id="op-monto" type="number" step="0.01" min="0.01" inputmode="decimal" class="input-compact" required />
-      </div>
-      <button type="submit" class="btn btn-primary">Agregar a Comanda</button>
-    </form>
+    </div>
+
+    <button id="btn-numpad-submit" type="button" class="btn numpad-submit-btn">Agregar a Comanda</button>
   </div>
 </div>
 

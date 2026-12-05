@@ -1,0 +1,46 @@
+<section class="panel-grid" aria-label="Super Usuario">
+  <article class="card">
+    <div class="toolbar">
+      <div>
+        <h2 class="card-title">Gestión de Usuarios y Roles (SuperAdmin)</h2>
+        <p id="superadmin-session-info" class="card-subtitle"></p>
+      </div>
+      <button id="btn-logout-superadmin" type="button" class="btn btn-secondary">Cerrar sesión</button>
+    </div>
+
+    <form id="create-user-form" class="form-inline form-grid-compact">
+      <input id="cu-nombre" type="text" class="input-compact" placeholder="Nombre completo" required />
+      <select id="cu-rol" class="input-compact" required>
+        <option value="Cajera">Cajera</option>
+        <option value="Administrador">Administrador</option>
+        <option value="SuperAdmin">SuperAdmin</option>
+      </select>
+      <input
+        id="cu-pin"
+        type="password"
+        inputmode="numeric"
+        minlength="4"
+        maxlength="8"
+        class="input-compact"
+        placeholder="PIN (4-8 dígitos)"
+        required
+      />
+      <button type="submit" class="btn btn-primary btn-auto">Crear Usuario</button>
+    </form>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="superadmin-users-body"></tbody>
+      </table>
+    </div>
+  </article>
+</section>

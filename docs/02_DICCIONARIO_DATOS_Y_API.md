@@ -13,19 +13,24 @@
 - **`pos.CortesCaja`**: `Id`, `TipoCorte` (`'X' | 'Z'`), `FolioInicial`, `FolioFinal`, `TotalMostrador`, `TotalDomicilio`, `TotalEfectivo`, `TotalTransferencia`, `TotalTarjeta`, `TotalPrecioAbierto`, `FoliosPagadosCount`, `FoliosPendientesCount`, `FoliosCanceladosCount`, `Usuario`, `FechaCorte`, `Notas`.
 
 ### Esquema `admin` (Gestión Interna y Soporte)
-- **`admin.Usuarios`**: `Id`, `Nombre`, `PinHash` (PBKDF2-SHA256), `Rol` (`'Cajera' | 'Maestro'`), `Activo`.
+- **`admin.Usuarios`**: `Id`, `Nombre`, `PinHash` (PBKDF2-SHA256), `Rol` (`'Cajera' | 'Administrador' | 'SuperAdmin'`), `Activo`.
 - **`admin.MovimientosInternos`**: `Id`, `Concepto`, `Tipo` (`'Bono' | 'HoraExtra' | 'PagoSocio' | 'Otro'`), `Monto`, `Beneficiario`, `FechaHora`, `Notas`.
 - **`admin.TicketsSoporte`**: `Id`, `Titulo`, `Descripcion`, `FolioRelacionado`, `Estado` (`'Abierto' | 'EnRevision' | 'Resuelto'`), `RespuestaSoporte`, `CreadoPor`, `FechaCreacion`, `FechaRespuesta`.
 
 ## 2. Reglas de Seguridad y Negocio
-- **PIN Dual:** `Cajera` accede únicamente a `pos` y soporte básico (JWT 8h); `Maestro` accede a `pos` + `admin` con expiración corta de **3 minutos** (`ClockSkew = 0`).
+- **Jerarquía de 3 Roles por PIN:**
+  - `Cajera`: acceso exclusivo a operación `pos`, cortes operativos y creación de tickets de soporte (JWT 8h).
+  - `Administrador`: acceso a `pos` + `admin` (catálogos, Excel, auditoría, historial de cortes, movimientos internos y respuesta de tickets) con expiración corta de **3 minutos** (`ClockSkew = 0`).
+  - `SuperAdmin`: acceso total (`pos` + `admin` + `superadmin` para gestión de usuarios/roles/PINs) con expiración de **10 minutos** (`ClockSkew = 0`).
+- **Unicidad de PIN Activo y Protección:** No se permiten PINs duplicados entre usuarios activos (`409 Conflict`) ni desactivar/degradar al último `SuperAdmin` activo.
 - **Rate Limiting:** `/api/auth/login` limitado a **5 intentos/minuto por IP** + bloqueo temporal de 5 minutos tras 5 fallos consecutivos.
 - **Inmutabilidad de Folios:** No existe borrado físico (`DELETE`). Toda edición o cancelación requiere `Motivo` y genera registro en `pos.AuditoriaFolios`.
 
 ## 3. Catálogo de Endpoints REST
 - **Salud & Auth:** `GET /api/health`, `POST /api/auth/login`, `GET /api/auth/me`.
-- **Catálogos:** `GET /api/catalogo/sync`, `GET /api/catalogo/plantilla-excel` (Maestro), `POST /api/catalogo/importar-excel` (Maestro), `GET /api/catalogo/historial-precios/{productoId}` (Maestro), `POST/PUT /api/catalogo/productos` (Maestro), `POST/PUT /api/catalogo/clientes` (Maestro).
-- **Folios:** `POST /api/folios`, `GET /api/folios/activos`, `PATCH /api/folios/{id}/liquidar`, `PATCH /api/folios/{id}/editar`, `PATCH /api/folios/{id}/cancelar`, `GET /api/folios/{id}/auditoria` (Maestro).
-- **Cortes:** `GET /api/cortes/preview-x`, `POST /api/cortes/ejecutar`, `GET /api/cortes/historial` (Maestro), `GET /api/cortes/exportar-excel` (Maestro).
-- **Admin Privado & Soporte:** `GET/POST /api/admin/movimientos` (Maestro), `GET/POST /api/soporte/tickets`, `PATCH /api/soporte/tickets/{id}/responder` (Maestro).
+- **SuperAdmin (`/api/superadmin/usuarios`):** `GET /`, `POST /`, `PUT /{id}`, `PATCH /{id}/pin`, `PATCH /{id}/estado`.
+- **Catálogos:** `GET /api/catalogo/sync`, `GET /api/catalogo/plantilla-excel` (Admin), `POST /api/catalogo/importar-excel` (Admin), `GET /api/catalogo/historial-precios/{productoId}` (Admin), `POST/PUT /api/catalogo/productos` (Admin), `POST/PUT /api/catalogo/clientes` (Admin).
+- **Folios:** `POST /api/folios`, `GET /api/folios/activos`, `PATCH /api/folios/{id}/liquidar`, `PATCH /api/folios/{id}/editar`, `PATCH /api/folios/{id}/cancelar`, `GET /api/folios/{id}/auditoria` (Admin).
+- **Cortes:** `GET /api/cortes/preview-x`, `POST /api/cortes/ejecutar`, `GET /api/cortes/historial` (Admin), `GET /api/cortes/exportar-excel` (Admin).
+- **Admin Privado & Soporte:** `GET/POST /api/admin/movimientos` (Admin), `GET/POST /api/soporte/tickets`, `PATCH /api/soporte/tickets/{id}/responder` (Admin).
 - **PrintAgent (`:5155`):** `GET /health`, `POST /print/ticket`, `POST /print/corte`.

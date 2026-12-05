@@ -5,12 +5,16 @@ import { syncQueue } from './offline/syncQueue.js';
 import { renderAuthView } from './ui/authView.js';
 import { renderPosView } from './ui/posView.js';
 import { renderAdminView } from './ui/adminView.js';
+import { renderSuperAdminView } from './ui/superadminView.js';
 import { showToast } from './ui/toast.js';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
 const sqliteBadge = document.getElementById('sqlite-badge');
 const syncQueueBadge = document.getElementById('sync-queue-badge');
+const superAdminNav = document.getElementById('superadmin-nav');
+
+let activeSession = null;
 
 function updateNetworkStatus() {
   if (!networkBadge) return;
@@ -50,14 +54,34 @@ async function registerServiceWorker() {
 }
 
 async function showLogin() {
+  activeSession = null;
+  superAdminNav?.classList.add('hidden');
   await renderAuthView(appRoot, handleAuthenticated);
 }
 
+async function navigateSuperAdmin(target) {
+  if (!activeSession) return;
+  if (target === 'superadmin') {
+    await renderSuperAdminView(appRoot, activeSession, showLogin);
+  } else if (target === 'admin') {
+    await renderAdminView(appRoot, activeSession, showLogin);
+  } else {
+    await renderPosView(appRoot, activeSession, showLogin, updateSyncQueueBadge);
+  }
+}
+
 async function handleAuthenticated(session) {
+  activeSession = session;
   await tryFlushOutbox();
-  if (session.rol === 'Maestro') {
+
+  if (session.rol === 'SuperAdmin') {
+    superAdminNav?.classList.remove('hidden');
+    await renderSuperAdminView(appRoot, session, showLogin);
+  } else if (session.rol === 'Administrador' || session.rol === 'Maestro') {
+    superAdminNav?.classList.add('hidden');
     await renderAdminView(appRoot, session, showLogin);
   } else {
+    superAdminNav?.classList.add('hidden');
     await renderPosView(appRoot, session, showLogin, updateSyncQueueBadge);
   }
   await updateSyncQueueBadge();
@@ -70,6 +94,10 @@ async function bootstrap() {
   });
   window.addEventListener('offline', updateNetworkStatus);
   updateNetworkStatus();
+
+  document.getElementById('nav-superadmin')?.addEventListener('click', () => navigateSuperAdmin('superadmin'));
+  document.getElementById('nav-admin')?.addEventListener('click', () => navigateSuperAdmin('admin'));
+  document.getElementById('nav-pos')?.addEventListener('click', () => navigateSuperAdmin('pos'));
 
   await registerServiceWorker();
 

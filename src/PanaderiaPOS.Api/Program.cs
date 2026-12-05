@@ -42,8 +42,9 @@ builder.Services
     });
 
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("PosAccess", policy => policy.RequireRole("Cajera", "Maestro"))
-    .AddPolicy("AdminAccess", policy => policy.RequireRole("Maestro"));
+    .AddPolicy("PosAccess", policy => policy.RequireRole("Cajera", "Administrador", "SuperAdmin"))
+    .AddPolicy("AdminAccess", policy => policy.RequireRole("Administrador", "SuperAdmin"))
+    .AddPolicy("SuperAdminAccess", policy => policy.RequireRole("SuperAdmin"));
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -100,5 +101,6 @@ app.MapCatalogoEndpoints();
 app.MapFolioEndpoints();
 app.MapCorteEndpoints();
 app.MapSoporteEndpoints();
+app.MapUsuariosEndpoints();
 
 app.Run();

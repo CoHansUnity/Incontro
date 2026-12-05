@@ -1,4 +1,4 @@
-const CACHE_NAME = 'panaderia-pos-shell-v4';
+const CACHE_NAME = 'panaderia-pos-shell-v5';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -16,6 +16,7 @@ const APP_SHELL_ASSETS = [
   '/js/api/printApi.js',
   '/js/api/corteApi.js',
   '/js/api/soporteApi.js',
+  '/js/api/usuariosApi.js',
   '/js/offline/schema.js',
   '/js/offline/opfsStorage.js',
   '/js/offline/sqliteClient.js',
@@ -24,13 +25,15 @@ const APP_SHELL_ASSETS = [
   '/js/ui/authView.js',
   '/js/ui/posView.js',
   '/js/ui/adminView.js',
+  '/js/ui/superadminView.js',
   '/js/ui/cartManager.js',
   '/js/ui/cortesView.js',
   '/js/ui/movimientosView.js',
   '/js/ui/soporteView.js',
   '/views/login.html',
   '/views/pos.html',
-  '/views/admin.html'
+  '/views/admin.html',
+  '/views/superadmin.html'
 ];
 
 self.addEventListener('install', (event) => {

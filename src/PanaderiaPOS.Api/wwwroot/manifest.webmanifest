@@ -1,10 +1,17 @@
 {
-  "name": "Panadería POS Offline-First",
-  "short_name": "PanaderíaPOS",
+  "name": "Incontro — Panadería & Pizzería POS",
+  "short_name": "Incontro POS",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fdfaf5",
-  "theme_color": "#b45309",
+  "background_color": "#F3EDE0",
+  "theme_color": "#28351C",
   "lang": "es-MX",
-  "icons": []
+  "icons": [
+    {
+      "src": "/assets/incontro-emblem.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

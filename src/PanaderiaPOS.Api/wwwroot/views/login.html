@@ -1,20 +1,42 @@
-<section class="card auth-card" aria-labelledby="login-title">
-  <h1 id="login-title" class="card-title">Acceso al Punto de Venta</h1>
-  <p class="card-subtitle">Ingresa tu PIN de Cajera o Maestro</p>
-  <form id="pin-login-form" autocomplete="off">
-    <div class="form-group">
-      <label for="pin-input">PIN de acceso</label>
-      <input
-        id="pin-input"
-        name="pin"
-        type="password"
-        inputmode="numeric"
-        maxlength="12"
-        class="form-input"
-        placeholder="••••"
-        required
+<section class="auth-viewport" aria-labelledby="login-title">
+  <div class="auth-split-card">
+    <div class="auth-brand-panel">
+      <img
+        id="auth-hero-img"
+        src="/assets/incontro-hero.jpg"
+        alt="Incontro Panadería y Pizzería"
+        class="auth-emblem"
       />
+      <h1 class="auth-brand-title">INCONTRO</h1>
+      <p class="auth-brand-tagline">
+        Panadería &amp; Pizzería · Punto de Venta Offline-First para Mostrador y Domicilio
+      </p>
     </div>
-    <button type="submit" class="btn btn-primary">Ingresar</button>
-  </form>
+
+    <div class="auth-pad-panel">
+      <div class="auth-pad-header">
+        <h2 id="login-title" class="auth-pad-title">Ingresa tu PIN de acceso</h2>
+        <p class="auth-pad-subtitle">Cajera, Administrador o SuperAdmin (4 a 8 dígitos)</p>
+      </div>
+
+      <div id="pin-dots" class="pin-dots" aria-label="Indicador de dígitos ingresados"></div>
+
+      <div id="auth-feedback" class="auth-feedback hidden" role="alert"></div>
+
+      <div id="pin-keypad" class="pin-keypad" role="group" aria-label="Teclado numérico táctil">
+        <button type="button" class="pin-key" data-digit="1">1</button>
+        <button type="button" class="pin-key" data-digit="2">2</button>
+        <button type="button" class="pin-key" data-digit="3">3</button>
+        <button type="button" class="pin-key" data-digit="4">4</button>
+        <button type="button" class="pin-key" data-digit="5">5</button>
+        <button type="button" class="pin-key" data-digit="6">6</button>
+        <button type="button" class="pin-key" data-digit="7">7</button>
+        <button type="button" class="pin-key" data-digit="8">8</button>
+        <button type="button" class="pin-key" data-digit="9">9</button>
+        <button type="button" id="btn-pin-backspace" class="pin-key pin-key-action">Borrar</button>
+        <button type="button" class="pin-key" data-digit="0">0</button>
+        <button type="button" id="btn-pin-submit" class="pin-key pin-key-submit">Entrar</button>
+      </div>
+    </div>
+  </div>
 </section>

@@ -1,12 +1,14 @@
-const CACHE_NAME = 'panaderia-pos-shell-v5';
+const CACHE_NAME = 'panaderia-pos-shell-v6';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/assets/incontro-emblem.svg',
   '/css/variables.css',
   '/css/base.css',
   '/css/layout.css',
   '/css/components.css',
+  '/css/auth.css',
   '/js/app.js',
   '/js/api/httpClient.js',
   '/js/api/authApi.js',

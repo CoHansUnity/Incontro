@@ -1,0 +1,215 @@
+/* Mobile-First Auth Screen (< 768px) */
+.auth-viewport {
+  width: 100%;
+  min-height: calc(100dvh - 84px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+}
+
+.auth-split-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--brand-cream-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.auth-brand-panel {
+  background-color: var(--brand-olive-dark);
+  color: var(--brand-cream);
+  padding: 1.25rem 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.65rem;
+}
+
+.auth-emblem {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.auth-brand-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  letter-spacing: 0.14em;
+  color: var(--brand-cream);
+}
+
+.auth-brand-tagline {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #D7DEC8;
+  max-width: 280px;
+}
+
+.auth-pad-panel {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.auth-pad-header {
+  text-align: center;
+}
+
+.auth-pad-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.auth-pad-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Indicador de puntos PIN (4 a 8 dígitos) */
+.pin-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 28px;
+  padding: 0.35rem 0.75rem;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-olive-sage);
+  background-color: transparent;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.pin-dot.filled {
+  background-color: var(--brand-olive-dark);
+  border-color: var(--brand-olive-dark);
+  transform: scale(1.16);
+}
+
+.pin-dots.shake {
+  animation: pin-shake 0.38s ease;
+}
+
+@keyframes pin-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+.auth-feedback {
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background-color: #FDECEA;
+  border: 1px solid #F3B8B2;
+  color: var(--danger);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Teclado numérico táctil */
+.pin-keypad {
+  width: 100%;
+  max-width: 290px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.pin-key {
+  min-width: 56px;
+  min-height: 56px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--brand-cream);
+  color: var(--text-primary);
+  font-size: 1.3rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 2px 0 var(--border-color);
+}
+
+.pin-key:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+  background-color: var(--bg-muted);
+  box-shadow: none;
+}
+
+.pin-key:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pin-key-action {
+  font-size: 0.92rem;
+  font-weight: 600;
+  background-color: var(--bg-muted);
+  color: var(--text-primary);
+}
+
+.pin-key-submit {
+  font-size: 1rem;
+  font-weight: 700;
+  background-color: var(--brand-caramel);
+  border-color: var(--brand-caramel);
+  color: #ffffff;
+  box-shadow: 0 2px 0 #8A5828;
+}
+
+.pin-key-submit:active:not(:disabled) {
+  background-color: var(--brand-caramel-hover);
+}
+
+/* Tablet y Escritorio (>= 768px): Split Card */
+@media (min-width: 768px) {
+  .auth-split-card {
+    max-width: 820px;
+    grid-template-columns: 1fr 1.05fr;
+  }
+
+  .auth-brand-panel {
+    padding: 2.5rem 2rem;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .auth-emblem {
+    width: 156px;
+    height: 156px;
+  }
+
+  .auth-brand-title {
+    font-size: 1.65rem;
+  }
+
+  .auth-pad-panel {
+    padding: 2.25rem 2rem;
+    justify-content: center;
+  }
+}

@@ -10,9 +10,10 @@ body {
   padding: 0;
   min-height: 100%;
   font-family: var(--font-sans);
-  background-color: var(--bg-primary);
+  background-color: var(--brand-cream);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
 }
 
 button,

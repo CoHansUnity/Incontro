@@ -16,7 +16,13 @@ function createLocalUuid() {
   return `off-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
 }
 
+function formatMxn(amount) {
+  return `$${Number(amount || 0).toFixed(2)}`;
+}
+
 export async function renderPosView(container, session, onLogout, onQueueChanged) {
+  container.classList.add('app-main-pos');
+
   const response = await fetch('/views/pos.html');
   container.innerHTML = await response.text();
 
@@ -28,76 +34,140 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const cart = new CartManager();
   let selectedCanal = 'Mostrador';
   let selectedCategoriaId = null;
+  let searchQuery = '';
+  let selectedMetodoPago = 'Efectivo';
+  let paymentMode = 'contado';
+  let selectedClienteId = null;
   let pendingCancelFolioId = null;
 
-  const info = document.getElementById('pos-session-info');
-  if (info) {
-    info.textContent = `${session.nombre} (${session.rol}) | Catálogo: ${productos.length} productos (${syncResult.fromCache ? 'Modo Offline' : 'Sincronizado'})`;
+  const operatorNameEl = document.getElementById('pos-operator-name');
+  const netPillEl = document.getElementById('pos-net-pill');
+
+  async function refreshStatusPill() {
+    const pending = await syncQueue.getPendingCount();
+    const netText = navigator.onLine ? 'En línea' : 'Modo Offline';
+    if (operatorNameEl) operatorNameEl.textContent = `${session.nombre} (${session.rol})`;
+    if (netPillEl) netPillEl.textContent = `${netText} · Cola: ${pending}`;
   }
 
   document.getElementById('btn-logout-pos')?.addEventListener('click', () => {
+    container.classList.remove('app-main-pos');
     logoutSession();
     onLogout();
   });
 
   const panelVenta = document.getElementById('pos-panel-venta');
   const panelPendientes = document.getElementById('pos-panel-pendientes');
+  const panelCortes = document.getElementById('pos-panel-cortes');
+  const panelSoporte = document.getElementById('pos-panel-soporte');
+
   const tabVenta = document.getElementById('tab-pos-venta');
   const tabPendientes = document.getElementById('tab-pos-pendientes');
+  const tabCortes = document.getElementById('tab-pos-cortes');
+  const tabSoporte = document.getElementById('tab-pos-soporte');
+
+  const cartSheet = document.getElementById('pos-cart-sheet');
+  const mobileCartBar = document.getElementById('mobile-cart-bar');
+  const mobileSummaryEl = document.getElementById('mobile-cart-summary');
+  const mobileTotalEl = document.getElementById('mobile-cart-total');
 
   const btnMostrador = document.getElementById('btn-canal-mostrador');
   const btnDomicilio = document.getElementById('btn-canal-domicilio');
+  const domicilioBanner = document.getElementById('domicilio-banner');
   const domicilioBox = document.getElementById('domicilio-client-box');
-  const domicilioSelect = document.getElementById('domicilio-cliente-select');
+  const domicilioSearch = document.getElementById('domicilio-cliente-search');
+  const domicilioSuggestions = document.getElementById('domicilio-suggestions');
   const domNombre = document.getElementById('domicilio-nombre');
   const domTel = document.getElementById('domicilio-telefono');
   const domDir = document.getElementById('domicilio-direccion');
 
+  const searchInput = document.getElementById('pos-search-input');
   const pillsContainer = document.getElementById('pos-category-pills');
   const gridContainer = document.getElementById('pos-product-grid');
   const cartContainer = document.getElementById('pos-cart-items');
   const subtotalEl = document.getElementById('pos-subtotal');
-  const anticipoInput = document.getElementById('pos-anticipo');
   const saldoEl = document.getElementById('pos-saldo');
-  const metodoSelect = document.getElementById('pos-metodo-pago');
+
+  const btnModeContado = document.getElementById('btn-mode-contado');
+  const btnModeAnticipo = document.getElementById('btn-mode-anticipo');
+  const anticipoGroup = document.getElementById('anticipo-input-group');
+  const anticipoInput = document.getElementById('pos-anticipo');
+  const paymentMethodsGroup = document.getElementById('pos-payment-methods');
 
   const openPriceModal = document.getElementById('open-price-modal');
   const motivoModal = document.getElementById('folio-motivo-modal');
   const foliosBody = document.getElementById('pos-folios-body');
 
-  for (const cli of clientes) {
-    const opt = document.createElement('option');
-    opt.value = String(cli.id);
-    opt.textContent = cli.telefono ? `${cli.nombre} (${cli.telefono})` : cli.nombre;
-    domicilioSelect.appendChild(opt);
+  mobileCartBar?.addEventListener('click', () => cartSheet?.classList.add('sheet-open'));
+  document.getElementById('btn-close-cart-sheet')?.addEventListener('click', () => cartSheet?.classList.remove('sheet-open'));
+
+  function renderClientSuggestions() {
+    domicilioSuggestions.innerHTML = '';
+    const q = (domicilioSearch.value || '').trim().toLowerCase();
+    const matches = (q
+      ? clientes.filter((c) =>
+          c.nombre.toLowerCase().includes(q) ||
+          (c.telefono || '').toLowerCase().includes(q))
+      : clientes
+    ).slice(0, 5);
+
+    for (const cli of matches) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'client-chip';
+      chip.textContent = cli.telefono ? `${cli.nombre} (${cli.telefono})` : cli.nombre;
+      chip.addEventListener('click', () => {
+        selectedClienteId = cli.id;
+        domNombre.value = cli.nombre || '';
+        domTel.value = cli.telefono || '';
+        domDir.value = cli.direccion || '';
+      });
+      domicilioSuggestions.appendChild(chip);
+    }
   }
 
-  domicilioSelect.addEventListener('change', () => {
-    const id = Number(domicilioSelect.value);
-    const cli = clientes.find((c) => c.id === id);
-    if (!cli) return;
-    domNombre.value = cli.nombre || '';
-    domTel.value = cli.telefono || '';
-    domDir.value = cli.direccion || '';
-  });
+  domicilioSearch?.addEventListener('input', renderClientSuggestions);
 
   function setCanal(canal) {
     selectedCanal = canal;
-    btnMostrador.classList.toggle('active', canal === 'Mostrador');
-    btnDomicilio.classList.toggle('active', canal === 'Domicilio');
+    btnMostrador.className = `channel-btn ${canal === 'Mostrador' ? 'active-mostrador' : ''}`;
+    btnDomicilio.className = `channel-btn ${canal === 'Domicilio' ? 'active-domicilio' : ''}`;
+    domicilioBanner.classList.toggle('hidden', canal !== 'Domicilio');
     domicilioBox.classList.toggle('hidden', canal !== 'Domicilio');
+    if (canal === 'Domicilio') renderClientSuggestions();
     updateTotals();
   }
 
   btnMostrador.addEventListener('click', () => setCanal('Mostrador'));
   btnDomicilio.addEventListener('click', () => setCanal('Domicilio'));
 
+  function setPaymentMode(mode) {
+    paymentMode = mode;
+    btnModeContado.className = `btn btn-sm ${mode === 'contado' ? 'btn-primary btn-auto' : 'btn-secondary'}`;
+    btnModeAnticipo.className = `btn btn-sm ${mode === 'anticipo' ? 'btn-primary btn-auto' : 'btn-secondary'}`;
+    anticipoGroup.classList.toggle('hidden', mode !== 'anticipo');
+    if (mode === 'contado') anticipoInput.value = '';
+    updateTotals();
+  }
+
+  btnModeContado.addEventListener('click', () => setPaymentMode('contado'));
+  btnModeAnticipo.addEventListener('click', () => setPaymentMode('anticipo'));
+
+  for (const btn of paymentMethodsGroup.querySelectorAll('.pay-method-btn')) {
+    btn.addEventListener('click', () => {
+      selectedMetodoPago = btn.dataset.method;
+      for (const b of paymentMethodsGroup.querySelectorAll('.pay-method-btn')) {
+        b.classList.toggle('active', b === btn);
+      }
+    });
+  }
+
   function renderCategoryPills() {
     pillsContainer.innerHTML = '';
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
-    allBtn.className = `btn btn-sm ${selectedCategoriaId === null ? 'btn-primary btn-auto' : 'btn-secondary'}`;
-    allBtn.textContent = 'Todos';
+    allBtn.className = `cat-pill ${selectedCategoriaId === null ? 'active' : ''}`;
+    allBtn.textContent = 'Todas';
     allBtn.addEventListener('click', () => {
       selectedCategoriaId = null;
       renderCategoryPills();
@@ -108,7 +178,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     for (const cat of categorias) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `btn btn-sm ${selectedCategoriaId === cat.id ? 'btn-primary btn-auto' : 'btn-secondary'}`;
+      btn.className = `cat-pill ${selectedCategoriaId === cat.id ? 'active' : ''}`;
       btn.textContent = cat.nombre;
       btn.addEventListener('click', () => {
         selectedCategoriaId = cat.id;
@@ -121,25 +191,39 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   function renderProductGrid() {
     gridContainer.innerHTML = '';
-    const list = selectedCategoriaId === null
-      ? productos
-      : productos.filter((p) => p.categoriaId === selectedCategoriaId);
+    const list = productos.filter((p) => {
+      const matchesCat = selectedCategoriaId === null || p.categoriaId === selectedCategoriaId;
+      const matchesQ = !searchQuery ||
+        p.nombre.toLowerCase().includes(searchQuery) ||
+        p.codigo.toLowerCase().includes(searchQuery);
+      return matchesCat && matchesQ;
+    });
 
     for (const prod of list) {
-      const tile = document.createElement('button');
-      tile.type = 'button';
-      tile.className = 'product-tile';
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'pos-product-card';
 
-      const nameEl = document.createElement('strong');
+      const top = document.createElement('div');
+      top.className = 'pos-product-top';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'pos-product-name';
       nameEl.textContent = prod.nombre;
 
+      const destEl = document.createElement('span');
+      destEl.className = 'pos-dest-badge';
+      destEl.textContent = prod.destinoImpresion;
+
+      top.append(nameEl, destEl);
+
       const priceEl = document.createElement('span');
-      priceEl.textContent = prod.esPrecioAbierto ? 'Precio abierto' : `$${Number(prod.precio).toFixed(2)}`;
+      priceEl.className = 'pos-product-price';
+      priceEl.textContent = prod.esPrecioAbierto ? 'Precio abierto' : formatMxn(prod.precio);
 
-      tile.appendChild(nameEl);
-      tile.appendChild(priceEl);
+      card.append(top, priceEl);
 
-      tile.addEventListener('click', () => {
+      card.addEventListener('click', () => {
         if (prod.esPrecioAbierto) {
           document.getElementById('op-descripcion').value = prod.nombre;
           document.getElementById('op-monto').value = '';
@@ -147,24 +231,37 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           return;
         }
         cart.addCatalogProduct(prod);
+        card.classList.add('just-added');
+        setTimeout(() => card.classList.remove('just-added'), 180);
         renderCart();
       });
 
-      gridContainer.appendChild(tile);
+      gridContainer.appendChild(card);
     }
   }
 
+  searchInput?.addEventListener('input', () => {
+    searchQuery = (searchInput.value || '').trim().toLowerCase();
+    renderProductGrid();
+  });
+
   function updateTotals() {
     const subtotal = cart.getSubtotal();
-    subtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+    subtotalEl.textContent = formatMxn(subtotal);
 
-    const rawAnticipo = anticipoInput.value.trim();
-    const anticipo = rawAnticipo === ''
-      ? (selectedCanal === 'Domicilio' ? 0 : subtotal)
-      : Math.min(subtotal, Math.max(0, Number(rawAnticipo) || 0));
+    let anticipo = 0;
+    if (paymentMode === 'anticipo') {
+      anticipo = Math.min(subtotal, Math.max(0, Number(anticipoInput.value) || 0));
+    } else {
+      anticipo = selectedCanal === 'Domicilio' ? 0 : subtotal;
+    }
 
     const saldo = Math.max(0, subtotal - anticipo);
-    saldoEl.textContent = `$${saldo.toFixed(2)}`;
+    saldoEl.textContent = formatMxn(saldo);
+
+    const totalItems = cart.items.reduce((sum, i) => sum + i.cantidad, 0);
+    if (mobileSummaryEl) mobileSummaryEl.textContent = `Ver Orden · ${totalItems} ítems`;
+    if (mobileTotalEl) mobileTotalEl.textContent = formatMxn(subtotal);
   }
 
   function renderCart() {
@@ -172,7 +269,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!cart.items.length) {
       const empty = document.createElement('p');
       empty.className = 'card-subtitle';
-      empty.textContent = 'Agrega productos o un precio abierto.';
+      empty.textContent = 'Toca productos del catálogo o usa + Precio Abierto.';
       cartContainer.appendChild(empty);
       updateTotals();
       return;
@@ -180,22 +277,27 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     cart.items.forEach((item, idx) => {
       const row = document.createElement('div');
-      row.className = 'cart-item';
+      row.className = 'pos-cart-row';
 
-      const label = document.createElement('div');
-      const title = document.createElement('strong');
+      const info = document.createElement('div');
+      info.className = 'pos-cart-row-info';
+
+      const title = document.createElement('div');
+      title.className = 'pos-cart-row-title';
       title.textContent = item.descripcionLibre || item.productoNombre;
+
       const sub = document.createElement('div');
-      sub.textContent = `${item.cantidad} x $${item.precioUnitario.toFixed(2)} = $${item.importe.toFixed(2)}`;
-      label.appendChild(title);
-      label.appendChild(sub);
+      sub.className = 'pos-cart-row-sub';
+      sub.textContent = `${item.cantidad} x ${formatMxn(item.precioUnitario)} = ${formatMxn(item.importe)}`;
+
+      info.append(title, sub);
 
       const controls = document.createElement('div');
-      controls.className = 'form-inline';
+      controls.className = 'qty-controls';
 
       const minusBtn = document.createElement('button');
       minusBtn.type = 'button';
-      minusBtn.className = 'btn btn-secondary btn-sm';
+      minusBtn.className = 'btn-qty';
       minusBtn.textContent = '-';
       minusBtn.addEventListener('click', () => {
         cart.updateQuantity(idx, -1);
@@ -204,17 +306,24 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       const plusBtn = document.createElement('button');
       plusBtn.type = 'button';
-      plusBtn.className = 'btn btn-secondary btn-sm';
+      plusBtn.className = 'btn-qty';
       plusBtn.textContent = '+';
       plusBtn.addEventListener('click', () => {
         cart.updateQuantity(idx, 1);
         renderCart();
       });
 
-      controls.appendChild(minusBtn);
-      controls.appendChild(plusBtn);
-      row.appendChild(label);
-      row.appendChild(controls);
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-qty btn-qty-del';
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', () => {
+        cart.removeItem(idx);
+        renderCart();
+      });
+
+      controls.append(minusBtn, plusBtn, delBtn);
+      row.append(info, controls);
       cartContainer.appendChild(row);
     });
 
@@ -250,10 +359,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     const subtotal = cart.getSubtotal();
-    const rawAnticipo = anticipoInput.value.trim();
-    const anticipo = rawAnticipo === ''
-      ? (selectedCanal === 'Domicilio' ? 0 : subtotal)
-      : Number(rawAnticipo);
+    const anticipo = paymentMode === 'anticipo'
+      ? Number(anticipoInput.value || 0)
+      : (selectedCanal === 'Domicilio' ? 0 : subtotal);
 
     if (anticipo < 0 || anticipo > subtotal) {
       showToast('El anticipo debe estar entre $0 y el subtotal.', 'error');
@@ -270,8 +378,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       clienteUuid,
       tipoCanal: selectedCanal,
       anticipo,
-      metodoPago: metodoSelect.value,
-      clienteId: domicilioSelect.value ? Number(domicilioSelect.value) : null,
+      metodoPago: selectedMetodoPago,
+      clienteId: selectedClienteId,
       clienteNombre: selectedCanal === 'Domicilio' ? domNombre.value.trim() : null,
       clienteTelefono: selectedCanal === 'Domicilio' ? domTel.value.trim() : null,
       clienteDireccion: selectedCanal === 'Domicilio' ? domDir.value.trim() : null,
@@ -304,7 +412,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         subtotal,
         anticipo,
         saldoPendiente,
-        metodoPago: payload.metodoPago,
+        metodoPago: selectedMetodoPago,
         fechaCreacion: new Date().toISOString(),
         clienteNombre: payload.clienteNombre,
         clienteTelefono: payload.clienteTelefono,
@@ -315,6 +423,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await sqliteClient.saveOfflineFolio(folioForPrint);
       await syncQueue.enqueue('Folio', localId, 'CREATE', payload);
       if (onQueueChanged) await onQueueChanged();
+      await refreshStatusPill();
       showToast(`Guardado offline como ${localId}. Se sincronizará al recuperar red.`, 'info');
     }
 
@@ -325,7 +434,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     cart.clear();
-    anticipoInput.value = '';
+    selectedClienteId = null;
+    setPaymentMode('contado');
+    cartSheet?.classList.remove('sheet-open');
     renderCart();
   });
 
@@ -361,9 +472,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         f.tipoCanal,
         f.estado,
         f.clienteNombre || 'Mostrador',
-        `$${Number(f.subtotal).toFixed(2)}`,
-        `$${Number(f.anticipo).toFixed(2)}`,
-        `$${Number(f.saldoPendiente).toFixed(2)}`
+        formatMxn(f.subtotal),
+        formatMxn(f.anticipo),
+        formatMxn(f.saldoPendiente)
       ];
       for (const v of vals) {
         const td = document.createElement('td');
@@ -381,7 +492,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         liqBtn.textContent = 'Liquidar';
         liqBtn.addEventListener('click', async () => {
           try {
-            await liquidarFolio(f.id, metodoSelect.value, 'Liquidación en caja');
+            await liquidarFolio(f.id, selectedMetodoPago, 'Liquidación en caja');
             showToast(`Folio #${f.numeroFolioConsecutivo} liquidado`, 'success');
             await loadPendingFolios();
           } catch (err) {
@@ -428,36 +539,32 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   });
 
-  const panelCortes = document.getElementById('pos-panel-cortes');
-  const panelSoporte = document.getElementById('pos-panel-soporte');
-  const tabCortes = document.getElementById('tab-pos-cortes');
-  const tabSoporte = document.getElementById('tab-pos-soporte');
-
-  function showPosPanel(target) {
+  function showPosPanel(targetPanel, activeTab) {
     for (const p of [panelVenta, panelPendientes, panelCortes, panelSoporte]) {
-      p.classList.toggle('hidden', p !== target);
+      p.classList.toggle('hidden', p !== targetPanel);
+    }
+    for (const t of [tabVenta, tabPendientes, tabCortes, tabSoporte]) {
+      t.classList.toggle('active', t === activeTab);
     }
   }
 
-  tabVenta.addEventListener('click', () => showPosPanel(panelVenta));
-
+  tabVenta.addEventListener('click', () => showPosPanel(panelVenta, tabVenta));
   tabPendientes.addEventListener('click', async () => {
-    showPosPanel(panelPendientes);
+    showPosPanel(panelPendientes, tabPendientes);
     await loadPendingFolios();
   });
-
   tabCortes?.addEventListener('click', async () => {
-    showPosPanel(panelCortes);
+    showPosPanel(panelCortes, tabCortes);
     await mountPosCortesPanel(panelCortes);
   });
-
   tabSoporte?.addEventListener('click', async () => {
-    showPosPanel(panelSoporte);
+    showPosPanel(panelSoporte, tabSoporte);
     await mountSoporteView(panelSoporte, false);
   });
 
   document.getElementById('btn-refresh-folios')?.addEventListener('click', loadPendingFolios);
 
+  await refreshStatusPill();
   renderCategoryPills();
   renderProductGrid();
   renderCart();

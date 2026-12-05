@@ -43,6 +43,11 @@
   padding: 1.5rem;
 }
 
+.app-main.app-main-pos {
+  display: block;
+  padding: 0;
+}
+
 .panel-grid {
   width: 100%;
   max-width: 1120px;

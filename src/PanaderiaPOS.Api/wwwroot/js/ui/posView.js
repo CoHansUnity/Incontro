@@ -5,6 +5,8 @@ import { syncOrLoadLocalCatalog } from '../api/syncApi.js';
 import { sqliteClient } from '../offline/sqliteClient.js';
 import { syncQueue } from '../offline/syncQueue.js';
 import { CartManager } from './cartManager.js';
+import { mountPosCortesPanel } from './cortesView.js';
+import { mountSoporteView } from './soporteView.js';
 import { showToast } from './toast.js';
 
 function createLocalUuid() {
@@ -426,15 +428,32 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   });
 
-  tabVenta.addEventListener('click', () => {
-    panelVenta.classList.remove('hidden');
-    panelPendientes.classList.add('hidden');
-  });
+  const panelCortes = document.getElementById('pos-panel-cortes');
+  const panelSoporte = document.getElementById('pos-panel-soporte');
+  const tabCortes = document.getElementById('tab-pos-cortes');
+  const tabSoporte = document.getElementById('tab-pos-soporte');
+
+  function showPosPanel(target) {
+    for (const p of [panelVenta, panelPendientes, panelCortes, panelSoporte]) {
+      p.classList.toggle('hidden', p !== target);
+    }
+  }
+
+  tabVenta.addEventListener('click', () => showPosPanel(panelVenta));
 
   tabPendientes.addEventListener('click', async () => {
-    panelVenta.classList.add('hidden');
-    panelPendientes.classList.remove('hidden');
+    showPosPanel(panelPendientes);
     await loadPendingFolios();
+  });
+
+  tabCortes?.addEventListener('click', async () => {
+    showPosPanel(panelCortes);
+    await mountPosCortesPanel(panelCortes);
+  });
+
+  tabSoporte?.addEventListener('click', async () => {
+    showPosPanel(panelSoporte);
+    await mountSoporteView(panelSoporte, false);
   });
 
   document.getElementById('btn-refresh-folios')?.addEventListener('click', loadPendingFolios);

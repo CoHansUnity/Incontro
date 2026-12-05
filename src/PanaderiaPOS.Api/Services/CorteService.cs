@@ -1,0 +1,342 @@
+using ClosedXML.Excel;
+using Microsoft.Data.SqlClient;
+using PanaderiaPOS.Api.Data;
+using PanaderiaPOS.Api.Models;
+
+namespace PanaderiaPOS.Api.Services;
+
+/// <summary>
+/// Computes X/Z cash register cuts, persists cut snapshots, and exports multi-sheet Excel reports.
+/// </summary>
+public sealed class CorteService
+{
+    private readonly SqlConnectionFactory _connectionFactory;
+
+    public CorteService(SqlConnectionFactory connectionFactory)
+    {
+        _connectionFactory = connectionFactory;
+    }
+
+    public async Task<CorteResumenDto> PreviewCorteXAsync(string usuario, CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        return await ComputeCutSummaryAsync(conn, "X", usuario, notas: null, ct);
+    }
+
+    public async Task<EjecutarCorteResponse> EjecutarCorteAsync(
+        EjecutarCorteRequest req,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        string tipo = string.Equals(req.TipoCorte, "Z", StringComparison.OrdinalIgnoreCase) ? "Z" : "X";
+        if (!string.Equals(req.TipoCorte, "X", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(req.TipoCorte, "Z", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("TipoCorte debe ser 'X' o 'Z'.");
+        }
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        CorteResumenDto summary = await ComputeCutSummaryAsync(conn, tipo, usuario, req.Notas, ct);
+
+        const string insertSql = """
+            INSERT INTO [pos].[CortesCaja] (
+                [TipoCorte], [FolioInicial], [FolioFinal],
+                [TotalMostrador], [TotalDomicilio],
+                [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
+                [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
+                [Usuario], [Notas]
+            )
+            OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
+            VALUES (
+                @TipoCorte, @FolioInicial, @FolioFinal,
+                @TotalMostrador, @TotalDomicilio,
+                @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
+                @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
+                @Usuario, @Notas
+            );
+            """;
+
+        await using var cmd = new SqlCommand(insertSql, conn);
+        cmd.Parameters.AddWithValue("@TipoCorte", summary.TipoCorte);
+        cmd.Parameters.AddWithValue("@FolioInicial", summary.FolioInicial);
+        cmd.Parameters.AddWithValue("@FolioFinal", summary.FolioFinal);
+        cmd.Parameters.AddWithValue("@TotalMostrador", summary.TotalMostrador);
+        cmd.Parameters.AddWithValue("@TotalDomicilio", summary.TotalDomicilio);
+        cmd.Parameters.AddWithValue("@TotalEfectivo", summary.TotalEfectivo);
+        cmd.Parameters.AddWithValue("@TotalTransferencia", summary.TotalTransferencia);
+        cmd.Parameters.AddWithValue("@TotalTarjeta", summary.TotalTarjeta);
+        cmd.Parameters.AddWithValue("@TotalPrecioAbierto", summary.TotalPrecioAbierto);
+        cmd.Parameters.AddWithValue("@FoliosPagadosCount", summary.FoliosPagadosCount);
+        cmd.Parameters.AddWithValue("@FoliosPendientesCount", summary.FoliosPendientesCount);
+        cmd.Parameters.AddWithValue("@FoliosCanceladosCount", summary.FoliosCanceladosCount);
+        cmd.Parameters.AddWithValue("@Usuario", usuario);
+        cmd.Parameters.AddWithValue("@Notas", (object?)req.Notas?.Trim() ?? DBNull.Value);
+
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        await r.ReadAsync(ct);
+        int id = r.GetInt32(0);
+        DateTime fecha = r.GetDateTime(1);
+
+        CorteResumenDto saved = summary with { Id = id, FechaCorte = fecha };
+        string? warning = tipo == "Z" && saved.FoliosPendientesCount > 0
+            ? $"Atención: quedaron {saved.FoliosPendientesCount} folio(s) pendientes (EnRuta/Abierta) sin liquidar."
+            : null;
+
+        return new EjecutarCorteResponse(saved, warning);
+    }
+
+    public async Task<IReadOnlyList<CorteResumenDto>> GetHistorialAsync(
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id], [TipoCorte], [FolioInicial], [FolioFinal],
+                   [TotalMostrador], [TotalDomicilio],
+                   [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
+                   [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
+                   [Usuario], [FechaCorte], [Notas]
+            FROM [pos].[CortesCaja]
+            WHERE CAST([FechaCorte] AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY [FechaCorte] DESC, [Id] DESC;
+            """;
+
+        var list = new List<CorteResumenDto>();
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
+
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new CorteResumenDto(
+                r.GetInt32(0),
+                r.GetString(1),
+                r.GetInt32(2),
+                r.GetInt32(3),
+                r.GetDecimal(4),
+                r.GetDecimal(5),
+                r.GetDecimal(6),
+                r.GetDecimal(7),
+                r.GetDecimal(8),
+                r.GetDecimal(9),
+                r.GetInt32(10),
+                r.GetInt32(11),
+                r.GetInt32(12),
+                r.GetString(13),
+                r.GetDateTime(14),
+                r.IsDBNull(15) ? null : r.GetString(15)));
+        }
+
+        return list;
+    }
+
+    public async Task<byte[]> ExportarExcelAsync(
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        using var wb = new XLWorkbook();
+
+        IReadOnlyList<CorteResumenDto> cortes = await GetHistorialAsync(desde, hasta, ct);
+        IXLWorksheet s1 = wb.Worksheets.Add("Resumen_Cortes");
+        WriteHeaders(s1, ["Id", "Tipo", "FolioIni", "FolioFin", "Mostrador", "Domicilio", "Efectivo", "Transferencia", "Tarjeta", "PrecioAbierto", "Pagados", "Pendientes", "Cancelados", "Usuario", "FechaCorte", "Notas"]);
+        int row = 2;
+        foreach (CorteResumenDto c in cortes)
+        {
+            s1.Cell(row, 1).Value = c.Id;
+            s1.Cell(row, 2).Value = c.TipoCorte;
+            s1.Cell(row, 3).Value = c.FolioInicial;
+            s1.Cell(row, 4).Value = c.FolioFinal;
+            s1.Cell(row, 5).Value = c.TotalMostrador;
+            s1.Cell(row, 6).Value = c.TotalDomicilio;
+            s1.Cell(row, 7).Value = c.TotalEfectivo;
+            s1.Cell(row, 8).Value = c.TotalTransferencia;
+            s1.Cell(row, 9).Value = c.TotalTarjeta;
+            s1.Cell(row, 10).Value = c.TotalPrecioAbierto;
+            s1.Cell(row, 11).Value = c.FoliosPagadosCount;
+            s1.Cell(row, 12).Value = c.FoliosPendientesCount;
+            s1.Cell(row, 13).Value = c.FoliosCanceladosCount;
+            s1.Cell(row, 14).Value = c.Usuario;
+            s1.Cell(row, 15).Value = c.FechaCorte;
+            s1.Cell(row, 16).Value = c.Notas ?? "";
+            row++;
+        }
+        s1.Columns().AdjustToContents();
+
+        IXLWorksheet s2 = wb.Worksheets.Add("Detalle_Folios");
+        WriteHeaders(s2, ["Folio", "Canal", "Estado", "MetodoPago", "Subtotal", "Anticipo", "SaldoPendiente", "Cajera", "FechaCreacion"]);
+        const string foliosSql = """
+            SELECT f.[NumeroFolioConsecutivo], f.[TipoCanal], f.[Estado], f.[MetodoPago],
+                   f.[Subtotal], f.[Anticipo], f.[SaldoPendiente], u.[Nombre], f.[FechaCreacion]
+            FROM [pos].[Folios] f
+            INNER JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            WHERE CAST(f.[FechaCreacion] AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY f.[NumeroFolioConsecutivo] DESC;
+            """;
+        await using (var cmd = new SqlCommand(foliosSql, conn))
+        {
+            cmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            row = 2;
+            while (await r.ReadAsync(ct))
+            {
+                s2.Cell(row, 1).Value = r.GetInt32(0);
+                s2.Cell(row, 2).Value = r.GetString(1);
+                s2.Cell(row, 3).Value = r.GetString(2);
+                s2.Cell(row, 4).Value = r.IsDBNull(3) ? "" : r.GetString(3);
+                s2.Cell(row, 5).Value = r.GetDecimal(4);
+                s2.Cell(row, 6).Value = r.GetDecimal(5);
+                s2.Cell(row, 7).Value = r.GetDecimal(6);
+                s2.Cell(row, 8).Value = r.GetString(7);
+                s2.Cell(row, 9).Value = r.GetDateTime(8);
+                row++;
+            }
+        }
+        s2.Columns().AdjustToContents();
+
+        IXLWorksheet s3 = wb.Worksheets.Add("Auditoria_Cambios");
+        WriteHeaders(s3, ["Id", "FolioId", "Accion", "Motivo", "Usuario", "FechaHora"]);
+        const string auditSql = """
+            SELECT [Id], [FolioId], [Accion], [Motivo], [Usuario], [FechaHora]
+            FROM [pos].[AuditoriaFolios]
+            WHERE CAST([FechaHora] AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY [FechaHora] DESC, [Id] DESC;
+            """;
+        await using (var cmd = new SqlCommand(auditSql, conn))
+        {
+            cmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            row = 2;
+            while (await r.ReadAsync(ct))
+            {
+                s3.Cell(row, 1).Value = r.GetInt32(0);
+                s3.Cell(row, 2).Value = r.GetInt32(1);
+                s3.Cell(row, 3).Value = r.GetString(2);
+                s3.Cell(row, 4).Value = r.IsDBNull(3) ? "" : r.GetString(3);
+                s3.Cell(row, 5).Value = r.GetString(4);
+                s3.Cell(row, 6).Value = r.GetDateTime(5);
+                row++;
+            }
+        }
+        s3.Columns().AdjustToContents();
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    private static async Task<CorteResumenDto> ComputeCutSummaryAsync(
+        SqlConnection conn,
+        string tipoCorte,
+        string usuario,
+        string? notas,
+        CancellationToken ct)
+    {
+        DateTime sinceUtcOrLocal = DateTime.Today;
+        const string lastZSql = "SELECT TOP 1 [FechaCorte] FROM [pos].[CortesCaja] WHERE [TipoCorte] = 'Z' ORDER BY [FechaCorte] DESC, [Id] DESC;";
+        await using (var zCmd = new SqlCommand(lastZSql, conn))
+        {
+            object? zObj = await zCmd.ExecuteScalarAsync(ct);
+            if (zObj is not null && zObj != DBNull.Value)
+            {
+                sinceUtcOrLocal = Convert.ToDateTime(zObj);
+            }
+        }
+
+        const string aggSql = """
+            SELECT
+                ISNULL(MIN([NumeroFolioConsecutivo]), 0) AS FolioIni,
+                ISNULL(MAX([NumeroFolioConsecutivo]), 0) AS FolioFin,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [TipoCanal] = N'Mostrador' THEN [Anticipo] ELSE 0 END), 0) AS TotalMostrador,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [TipoCanal] = N'Domicilio' THEN [Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Efectivo' THEN [Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Transferencia' THEN [Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Tarjeta' THEN [Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
+                ISNULL(SUM(CASE WHEN [Estado] = N'Pagada' THEN 1 ELSE 0 END), 0) AS Pagados,
+                ISNULL(SUM(CASE WHEN [Estado] IN (N'EnRuta', N'Abierta') THEN 1 ELSE 0 END), 0) AS Pendientes,
+                ISNULL(SUM(CASE WHEN [Estado] = N'Cancelada' THEN 1 ELSE 0 END), 0) AS Cancelados
+            FROM [pos].[Folios]
+            WHERE [FechaCreacion] >= @Since;
+            """;
+
+        int folioIni = 0, folioFin = 0, pagados = 0, pendientes = 0, cancelados = 0;
+        decimal totalMostrador = 0, totalDomicilio = 0, totalEfectivo = 0, totalTransferencia = 0, totalTarjeta = 0;
+
+        await using (var cmd = new SqlCommand(aggSql, conn))
+        {
+            cmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            if (await r.ReadAsync(ct))
+            {
+                folioIni = r.GetInt32(0);
+                folioFin = r.GetInt32(1);
+                totalMostrador = r.GetDecimal(2);
+                totalDomicilio = r.GetDecimal(3);
+                totalEfectivo = r.GetDecimal(4);
+                totalTransferencia = r.GetDecimal(5);
+                totalTarjeta = r.GetDecimal(6);
+                pagados = r.GetInt32(7);
+                pendientes = r.GetInt32(8);
+                cancelados = r.GetInt32(9);
+            }
+        }
+
+        const string openPriceSql = """
+            SELECT ISNULL(SUM(d.[Importe]), 0)
+            FROM [pos].[FolioDetalles] d
+            INNER JOIN [pos].[Folios] f ON f.[Id] = d.[FolioId]
+            LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
+            WHERE f.[FechaCreacion] >= @Since
+              AND f.[Estado] <> N'Cancelada'
+              AND (d.[ProductoId] IS NULL OR p.[EsPrecioAbierto] = 1);
+            """;
+
+        decimal totalPrecioAbierto = 0;
+        await using (var opCmd = new SqlCommand(openPriceSql, conn))
+        {
+            opCmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
+            totalPrecioAbierto = Convert.ToDecimal(await opCmd.ExecuteScalarAsync(ct));
+        }
+
+        return new CorteResumenDto(
+            0,
+            tipoCorte,
+            folioIni,
+            folioFin,
+            totalMostrador,
+            totalDomicilio,
+            totalEfectivo,
+            totalTransferencia,
+            totalTarjeta,
+            totalPrecioAbierto,
+            pagados,
+            pendientes,
+            cancelados,
+            usuario,
+            DateTime.Now,
+            notas);
+    }
+
+    private static void WriteHeaders(IXLWorksheet sheet, string[] headers)
+    {
+        for (int i = 0; i < headers.Length; i++)
+        {
+            IXLCell cell = sheet.Cell(1, i + 1);
+            cell.Value = headers[i];
+            cell.Style.Font.Bold = true;
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#F3ECE2");
+        }
+    }
+}

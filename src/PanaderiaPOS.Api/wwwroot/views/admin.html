@@ -2,10 +2,16 @@
   <article class="card">
     <div class="toolbar">
       <div>
-        <h2 class="card-title">Panel Maestro — Catálogos e Importación</h2>
+        <h2 class="card-title">Panel Maestro — Administración</h2>
         <p id="admin-session-info" class="card-subtitle"></p>
       </div>
-      <button id="btn-logout-admin" type="button" class="btn btn-secondary">Cerrar sesión</button>
+      <div class="form-inline">
+        <button id="tab-admin-catalogos" type="button" class="btn btn-primary btn-auto">Catálogos</button>
+        <button id="tab-admin-cortes" type="button" class="btn btn-secondary">Cortes e Historial</button>
+        <button id="tab-admin-movimientos" type="button" class="btn btn-secondary">Control Interno (Privado)</button>
+        <button id="tab-admin-soporte" type="button" class="btn btn-secondary">Tickets de Soporte</button>
+        <button id="btn-logout-admin" type="button" class="btn btn-secondary">Cerrar sesión</button>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -63,6 +69,10 @@
       </table>
     </div>
   </article>
+
+  <article id="admin-panel-cortes" class="card hidden"></article>
+  <article id="admin-panel-movimientos" class="card hidden"></article>
+  <article id="admin-panel-soporte" class="card hidden"></article>
 </section>
 
 <div id="price-history-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-history-title">

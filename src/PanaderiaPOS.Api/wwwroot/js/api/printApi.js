@@ -44,3 +44,18 @@ export async function printFolioTicket(folio, cajeraNombre = '') {
 
   return response.json();
 }
+
+export async function printCorteTicket(corte) {
+  const host = window.location.hostname || 'localhost';
+  const response = await fetch(`http://${host}:${PRINT_AGENT_PORT}/print/corte`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corte)
+  });
+
+  if (!response.ok) {
+    throw new Error(`PrintAgent HTTP ${response.status}`);
+  }
+
+  return response.json();
+}

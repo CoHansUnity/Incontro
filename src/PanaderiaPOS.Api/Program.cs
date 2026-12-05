@@ -15,6 +15,7 @@ builder.Services.AddSingleton<LoginLockoutService>();
 builder.Services.AddScoped<UserSeedService>();
 builder.Services.AddScoped<ExcelImportService>();
 builder.Services.AddScoped<FolioService>();
+builder.Services.AddScoped<CorteService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -97,5 +98,7 @@ app.MapPosEndpoints();
 app.MapAdminEndpoints();
 app.MapCatalogoEndpoints();
 app.MapFolioEndpoints();
+app.MapCorteEndpoints();
+app.MapSoporteEndpoints();
 
 app.Run();

@@ -21,3 +21,20 @@ public sealed record PrintTicketRequest(
     decimal SaldoPendiente,
     string? MetodoPago,
     IReadOnlyList<PrintTicketItem> Items);
+
+public sealed record PrintCorteRequest(
+    string TipoCorte,
+    int FolioInicial,
+    int FolioFinal,
+    decimal TotalMostrador,
+    decimal TotalDomicilio,
+    decimal TotalEfectivo,
+    decimal TotalTransferencia,
+    decimal TotalTarjeta,
+    decimal TotalPrecioAbierto,
+    int FoliosPagadosCount,
+    int FoliosPendientesCount,
+    int FoliosCanceladosCount,
+    string Usuario,
+    DateTime FechaCorte,
+    string? Notas);

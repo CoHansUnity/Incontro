@@ -43,4 +43,24 @@ app.MapPost("/print/ticket", async (
     });
 });
 
+app.MapPost("/print/corte", async (
+    PrintCorteRequest req,
+    TcpPrinterSender sender,
+    CancellationToken ct) =>
+{
+    (byte[] rawBytes, string preview) = EscPosTicketBuilder.BuildCorte(req);
+    string label = $"CORTE-{req.TipoCorte}-{req.FolioFinal}";
+    (bool simulated, string target, string? savedFile) = await sender.SendAsync(rawBytes, preview, label, ct);
+
+    return Results.Ok(new
+    {
+        printed = true,
+        simulated,
+        target,
+        savedFile,
+        bytes = rawBytes.Length,
+        preview
+    });
+});
+
 app.Run();

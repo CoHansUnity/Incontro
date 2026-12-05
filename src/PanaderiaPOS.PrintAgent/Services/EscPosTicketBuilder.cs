@@ -136,6 +136,58 @@ public static class EscPosTicketBuilder
         }
     }
 
+    public static (byte[] RawBytes, string PreviewText) BuildCorte(PrintCorteRequest req)
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        Encoding cp850 = Encoding.GetEncoding(850);
+
+        using var ms = new MemoryStream();
+        var preview = new StringBuilder();
+
+        void WriteBytes(byte[] bytes) => ms.Write(bytes, 0, bytes.Length);
+        void WriteLine(string text = "")
+        {
+            byte[] encoded = cp850.GetBytes(text + "\n");
+            ms.Write(encoded, 0, encoded.Length);
+            preview.AppendLine(text);
+        }
+
+        string title = string.Equals(req.TipoCorte, "Z", StringComparison.OrdinalIgnoreCase)
+            ? "*** CORTE Z (FINAL) ***"
+            : "*** CORTE X (PARCIAL) ***";
+
+        WriteBytes(EscInit);
+        WriteBytes(AlignCenter);
+        WriteBytes(ReverseOn);
+        WriteBytes(DoubleSizeOn);
+        WriteLine(title);
+        WriteBytes(NormalSize);
+        WriteBytes(ReverseOff);
+        WriteLine("PANADERIA INCONTRO");
+        WriteBytes(AlignLeft);
+        WriteLine(new string('-', LineWidth));
+        WriteLine($"Fecha: {req.FechaCorte:yyyy-MM-dd HH:mm}");
+        WriteLine($"Cajera/Resp: {req.Usuario}");
+        WriteLine($"Folios: #{req.FolioInicial} a #{req.FolioFinal}");
+        WriteLine(new string('-', LineWidth));
+        WriteLine(FormatTotal("MOSTRADOR:", $"${req.TotalMostrador:0.00}"));
+        WriteLine(FormatTotal("DOMICILIO:", $"${req.TotalDomicilio:0.00}"));
+        WriteLine(new string('-', LineWidth));
+        WriteLine(FormatTotal("EFECTIVO:", $"${req.TotalEfectivo:0.00}"));
+        WriteLine(FormatTotal("TRANSFERENCIA:", $"${req.TotalTransferencia:0.00}"));
+        WriteLine(FormatTotal("TARJETA:", $"${req.TotalTarjeta:0.00}"));
+        WriteLine(FormatTotal("PRECIO ABIERTO:", $"${req.TotalPrecioAbierto:0.00}"));
+        WriteLine(new string('-', LineWidth));
+        WriteLine($"Pagados: {req.FoliosPagadosCount} | Pendientes: {req.FoliosPendientesCount} | Cancelados: {req.FoliosCanceladosCount}");
+        if (!string.IsNullOrWhiteSpace(req.Notas))
+            WriteLine($"Notas: {req.Notas}");
+        WriteLine();
+        WriteLine();
+        WriteBytes(CutPaper);
+
+        return (ms.ToArray(), preview.ToString());
+    }
+
     private static string FormatTotal(string label, string amount)
     {
         int pad = Math.Max(1, LineWidth - label.Length - amount.Length);

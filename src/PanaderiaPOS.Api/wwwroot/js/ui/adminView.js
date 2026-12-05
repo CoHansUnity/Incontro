@@ -6,6 +6,9 @@ import {
   importExcelFile
 } from '../api/catalogoApi.js';
 import { syncOrLoadLocalCatalog } from '../api/syncApi.js';
+import { mountAdminCortesPanel } from './cortesView.js';
+import { mountMovimientosView } from './movimientosView.js';
+import { mountSoporteView } from './soporteView.js';
 import { showToast } from './toast.js';
 
 function renderCatalogRows(tbody, productos, onOpenHistory) {
@@ -215,6 +218,33 @@ export async function renderAdminView(container, session, onLogout) {
     } catch (err) {
       showToast(err.message || 'Error al crear producto', 'error');
     }
+  });
+
+  const panelCortes = document.getElementById('admin-panel-cortes');
+  const panelMovimientos = document.getElementById('admin-panel-movimientos');
+  const panelSoporte = document.getElementById('admin-panel-soporte');
+  const catalogCards = Array.from(container.querySelectorAll('section.panel-grid > article.card')).slice(0, 2);
+
+  function showAdminSection(target) {
+    const showCatalogs = target === 'catalogos';
+    for (const c of catalogCards) c.classList.toggle('hidden', !showCatalogs && c !== catalogCards[0]);
+    panelCortes?.classList.toggle('hidden', target !== 'cortes');
+    panelMovimientos?.classList.toggle('hidden', target !== 'movimientos');
+    panelSoporte?.classList.toggle('hidden', target !== 'soporte');
+  }
+
+  document.getElementById('tab-admin-catalogos')?.addEventListener('click', () => showAdminSection('catalogos'));
+  document.getElementById('tab-admin-cortes')?.addEventListener('click', async () => {
+    showAdminSection('cortes');
+    await mountAdminCortesPanel(panelCortes);
+  });
+  document.getElementById('tab-admin-movimientos')?.addEventListener('click', async () => {
+    showAdminSection('movimientos');
+    await mountMovimientosView(panelMovimientos);
+  });
+  document.getElementById('tab-admin-soporte')?.addEventListener('click', async () => {
+    showAdminSection('soporte');
+    await mountSoporteView(panelSoporte, true);
   });
 
   await refreshCatalog();

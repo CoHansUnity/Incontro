@@ -1,8 +1,135 @@
-<section class="panel-grid" aria-label="Operación POS">
-  <article class="card">
-    <h2 class="card-title">Mostrador y Domicilio</h2>
-    <p class="card-subtitle">Módulo operativo POS listo para Fase 2.</p>
-    <p id="pos-session-info"></p>
-    <button id="btn-logout-pos" type="button" class="btn btn-secondary">Cerrar sesión</button>
-  </article>
+<section class="pos-shell" aria-label="Operación POS">
+  <div class="card pos-header-card">
+    <div class="toolbar">
+      <div>
+        <h2 class="card-title">Punto de Venta — Mostrador y Domicilio</h2>
+        <p id="pos-session-info" class="card-subtitle"></p>
+      </div>
+      <div class="form-inline">
+        <button id="tab-pos-venta" type="button" class="btn btn-primary btn-auto">Nueva Venta</button>
+        <button id="tab-pos-pendientes" type="button" class="btn btn-secondary">Notas en Ruta y Pendientes</button>
+        <button id="btn-logout-pos" type="button" class="btn btn-secondary">Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pos-panel-venta" class="pos-workspace">
+    <div class="card pos-catalog-panel">
+      <div class="toolbar">
+        <div class="channel-toggle" role="group" aria-label="Canal de venta">
+          <button id="btn-canal-mostrador" type="button" class="btn btn-channel active">Mostrador</button>
+          <button id="btn-canal-domicilio" type="button" class="btn btn-channel">Domicilio</button>
+        </div>
+        <button id="btn-open-price" type="button" class="btn btn-warning btn-auto">+ Precio Abierto</button>
+      </div>
+
+      <div id="domicilio-client-box" class="summary-box hidden">
+        <div class="form-inline">
+          <select id="domicilio-cliente-select" class="input-compact">
+            <option value="">-- Seleccionar cliente frecuente --</option>
+          </select>
+          <input id="domicilio-nombre" type="text" class="input-compact" placeholder="Nombre cliente *" />
+          <input id="domicilio-telefono" type="text" class="input-compact" placeholder="Teléfono" />
+          <input id="domicilio-direccion" type="text" class="input-compact input-wide" placeholder="Dirección de entrega *" />
+        </div>
+      </div>
+
+      <div id="pos-category-pills" class="category-pills"></div>
+      <div id="pos-product-grid" class="product-grid"></div>
+    </div>
+
+    <aside class="card pos-cart-panel">
+      <h3 class="card-title">Comanda Actual</h3>
+      <div id="pos-cart-items" class="cart-list"></div>
+
+      <div class="cart-totals">
+        <div class="total-row">
+          <span>Subtotal:</span>
+          <strong id="pos-subtotal">$0.00</strong>
+        </div>
+
+        <div class="form-group">
+          <label for="pos-anticipo">Anticipo / Pago inicial ($)</label>
+          <input id="pos-anticipo" type="number" step="0.01" min="0" class="input-compact" placeholder="0.00 ( vacío = contado )" />
+        </div>
+
+        <div class="total-row">
+          <span>Saldo Pendiente:</span>
+          <strong id="pos-saldo">$0.00</strong>
+        </div>
+
+        <div class="form-group">
+          <label for="pos-metodo-pago">Método de pago</label>
+          <select id="pos-metodo-pago" class="input-compact">
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+            <option value="Tarjeta">Tarjeta</option>
+          </select>
+        </div>
+
+        <button id="btn-confirm-folio" type="button" class="btn btn-primary">Confirmar Folio e Imprimir</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="pos-panel-pendientes" class="card hidden">
+    <div class="toolbar">
+      <h3 class="card-title">Notas en Ruta y Pendientes (Hoy y Abiertas)</h3>
+      <button id="btn-refresh-folios" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Canal</th>
+            <th>Estado</th>
+            <th>Cliente</th>
+            <th>Subtotal</th>
+            <th>Anticipo</th>
+            <th>Saldo</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="pos-folios-body"></tbody>
+      </table>
+    </div>
+  </div>
 </section>
+
+<div id="open-price-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="open-price-title">
+  <div class="card modal-card">
+    <div class="toolbar">
+      <h3 id="open-price-title" class="card-title">Agregar Precio Abierto</h3>
+      <button id="btn-close-open-price" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+    </div>
+    <form id="open-price-form">
+      <div class="form-group">
+        <label for="op-descripcion">Descripción (opcional)</label>
+        <input id="op-descripcion" type="text" class="input-compact" placeholder="Ej. Pastel especial 3 leches" />
+      </div>
+      <div class="form-group">
+        <label for="op-monto">Monto ($)</label>
+        <input id="op-monto" type="number" step="0.01" min="0.01" class="input-compact" required />
+      </div>
+      <button type="submit" class="btn btn-primary">Agregar a Comanda</button>
+    </form>
+  </div>
+</div>
+
+<div id="folio-motivo-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="motivo-modal-title">
+  <div class="card modal-card">
+    <div class="toolbar">
+      <h3 id="motivo-modal-title" class="card-title">Cancelar Folio</h3>
+      <button id="btn-close-motivo-modal" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+    </div>
+    <p id="motivo-modal-subtitle" class="card-subtitle"></p>
+    <form id="folio-motivo-form">
+      <div class="form-group">
+        <label for="folio-motivo-input">Motivo obligatorio (se registra en Auditoría)</label>
+        <input id="folio-motivo-input" type="text" class="input-compact" placeholder="Describe el motivo..." required />
+      </div>
+      <button type="submit" class="btn btn-primary">Confirmar Cancelación</button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,46 @@
+using PanaderiaPOS.PrintAgent.Models;
+using PanaderiaPOS.PrintAgent.Services;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+string listenUrl = builder.Configuration["ListenUrl"] ?? "http://0.0.0.0:5155";
+builder.WebHost.UseUrls(listenUrl);
+
+builder.Services.AddSingleton<TcpPrinterSender>();
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+});
+
+WebApplication app = builder.Build();
+app.UseCors();
+
+app.MapGet("/health", (IConfiguration cfg) => Results.Ok(new
+{
+    status = "ok",
+    service = "PanaderiaPOS.PrintAgent",
+    dryRun = cfg.GetValue("Printer:DryRun", true),
+    printerTarget = $"{cfg["Printer:IpAddress"]}:{cfg.GetValue("Printer:Port", 9100)}"
+}));
+
+app.MapPost("/print/ticket", async (
+    PrintTicketRequest req,
+    TcpPrinterSender sender,
+    CancellationToken ct) =>
+{
+    (byte[] rawBytes, string preview) = EscPosTicketBuilder.Build(req);
+    (bool simulated, string target, string? savedFile) = await sender.SendAsync(rawBytes, preview, req.FolioDisplay, ct);
+
+    return Results.Ok(new
+    {
+        printed = true,
+        simulated,
+        target,
+        savedFile,
+        bytes = rawBytes.Length,
+        preview
+    });
+});
+
+app.Run();

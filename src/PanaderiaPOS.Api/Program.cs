@@ -14,6 +14,7 @@ builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddSingleton<LoginLockoutService>();
 builder.Services.AddScoped<UserSeedService>();
 builder.Services.AddScoped<ExcelImportService>();
+builder.Services.AddScoped<FolioService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -95,5 +96,6 @@ app.MapAuthEndpoints();
 app.MapPosEndpoints();
 app.MapAdminEndpoints();
 app.MapCatalogoEndpoints();
+app.MapFolioEndpoints();
 
 app.Run();

@@ -1,0 +1,595 @@
+using System.Data;
+using System.Text.Json;
+using Microsoft.Data.SqlClient;
+using PanaderiaPOS.Api.Data;
+using PanaderiaPOS.Api.Models;
+
+namespace PanaderiaPOS.Api.Services;
+
+/// <summary>
+/// Manages atomic consecutive folio numbering, offline idempotency, settlements, edits, cancellations, and mandatory audit logging.
+/// </summary>
+public sealed class FolioService
+{
+    private static readonly HashSet<string> ValidCanales = new(StringComparer.OrdinalIgnoreCase) { "Mostrador", "Domicilio" };
+    private static readonly HashSet<string> ValidMetodosPago = new(StringComparer.OrdinalIgnoreCase) { "Efectivo", "Transferencia", "Tarjeta" };
+
+    private readonly SqlConnectionFactory _connectionFactory;
+
+    public FolioService(SqlConnectionFactory connectionFactory)
+    {
+        _connectionFactory = connectionFactory;
+    }
+
+    public async Task<(FolioDto Folio, bool Deduplicated)> CreateFolioAsync(
+        CreateFolioRequest req,
+        int cajeraId,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        if (!ValidCanales.Contains(req.TipoCanal))
+            throw new ArgumentException("TipoCanal debe ser 'Mostrador' o 'Domicilio'.");
+
+        if (req.Detalles is null || req.Detalles.Count == 0)
+            throw new ArgumentException("El folio debe contener al menos una línea de detalle.");
+
+        if (req.Anticipo < 0)
+            throw new ArgumentException("El anticipo no puede ser negativo.");
+
+        if (!string.IsNullOrWhiteSpace(req.MetodoPago) && !ValidMetodosPago.Contains(req.MetodoPago))
+            throw new ArgumentException("MetodoPago debe ser 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+
+        decimal subtotal = 0m;
+        foreach (FolioDetalleInput line in req.Detalles)
+        {
+            if (line.Cantidad <= 0 || line.PrecioUnitario < 0)
+                throw new ArgumentException("Cantidad debe ser > 0 y PrecioUnitario >= 0.");
+            subtotal += Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+        }
+
+        if (req.Anticipo > subtotal)
+            throw new ArgumentException("El anticipo no puede superar el subtotal.");
+
+        decimal saldoPendiente = subtotal - req.Anticipo;
+        string tipoCanal = NormalizeCanal(req.TipoCanal);
+        string estado = DetermineInitialEstado(tipoCanal, saldoPendiente);
+        string? metodoPago = req.Anticipo > 0 || estado == "Pagada"
+            ? NormalizeMetodoPago(req.MetodoPago ?? "Efectivo")
+            : null;
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(req.ClienteUuid))
+            {
+                FolioDto? existing = await FindByClienteUuidAsync(conn, tx, req.ClienteUuid.Trim(), ct);
+                if (existing is not null)
+                {
+                    await tx.CommitAsync(ct);
+                    return (existing, true);
+                }
+            }
+
+            const string nextSeqSql = "SELECT ISNULL(MAX([NumeroFolioConsecutivo]), 0) + 1 FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK);";
+            int nextConsecutivo;
+            await using (var seqCmd = new SqlCommand(nextSeqSql, conn, tx))
+            {
+                nextConsecutivo = Convert.ToInt32(await seqCmd.ExecuteScalarAsync(ct));
+            }
+
+            const string insertFolioSql = """
+                INSERT INTO [pos].[Folios] (
+                    [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
+                    [Subtotal], [Anticipo], [SaldoPendiente], [MetodoPago],
+                    [FechaCierre], [CajeraId], [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion]
+                )
+                OUTPUT INSERTED.[Id]
+                VALUES (
+                    @NumeroFolioConsecutivo, @ClienteUuid, @TipoCanal, @Estado,
+                    @Subtotal, @Anticipo, @SaldoPendiente, @MetodoPago,
+                    CASE WHEN @Estado = N'Pagada' THEN SYSDATETIME() ELSE NULL END,
+                    @CajeraId, @ClienteId, @ClienteNombre, @ClienteTelefono, @ClienteDireccion
+                );
+                """;
+
+            int folioId;
+            await using (var cmd = new SqlCommand(insertFolioSql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@NumeroFolioConsecutivo", nextConsecutivo);
+                cmd.Parameters.AddWithValue("@ClienteUuid", (object?)req.ClienteUuid?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@TipoCanal", tipoCanal);
+                cmd.Parameters.AddWithValue("@Estado", estado);
+                cmd.Parameters.AddWithValue("@Subtotal", subtotal);
+                cmd.Parameters.AddWithValue("@Anticipo", req.Anticipo);
+                cmd.Parameters.AddWithValue("@SaldoPendiente", saldoPendiente);
+                cmd.Parameters.AddWithValue("@MetodoPago", (object?)metodoPago ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@CajeraId", cajeraId);
+                cmd.Parameters.AddWithValue("@ClienteId", (object?)req.ClienteId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClienteNombre", (object?)NullIfEmpty(req.ClienteNombre) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClienteTelefono", (object?)NullIfEmpty(req.ClienteTelefono) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClienteDireccion", (object?)NullIfEmpty(req.ClienteDireccion) ?? DBNull.Value);
+                folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+            }
+
+            await InsertDetallesAsync(conn, tx, folioId, req.Detalles, ct);
+
+            FolioDto created = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("No se pudo recargar el folio recién creado.");
+
+            await InsertAuditoriaAsync(
+                conn,
+                tx,
+                folioId,
+                "CREACION",
+                valorAnterior: null,
+                valorNuevo: JsonSerializer.Serialize(created),
+                motivo: "Creación de folio",
+                usuario: usuario,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return (created, false);
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<FolioDto> LiquidarFolioAsync(
+        int folioId,
+        LiquidarFolioRequest req,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        if (!ValidMetodosPago.Contains(req.MetodoPago))
+            throw new ArgumentException("MetodoPago debe ser 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+
+        string metodoPago = NormalizeMetodoPago(req.MetodoPago);
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+
+        try
+        {
+            FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new KeyNotFoundException("Folio no encontrado.");
+
+            if (before.Estado is not ("EnRuta" or "Abierta"))
+                throw new InvalidOperationException($"Solo se pueden liquidar folios en estado 'EnRuta' o 'Abierta' (estado actual: '{before.Estado}').");
+
+            const string sql = """
+                UPDATE [pos].[Folios]
+                SET [Anticipo] = [Subtotal],
+                    [SaldoPendiente] = 0,
+                    [Estado] = N'Pagada',
+                    [MetodoPago] = @MetodoPago,
+                    [FechaCierre] = SYSDATETIME()
+                WHERE [Id] = @Id;
+                """;
+
+            await using (var cmd = new SqlCommand(sql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", folioId);
+                cmd.Parameters.AddWithValue("@MetodoPago", metodoPago);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("Error al recargar folio liquidado.");
+
+            await InsertAuditoriaAsync(
+                conn,
+                tx,
+                folioId,
+                "LIQUIDACION",
+                JsonSerializer.Serialize(before),
+                JsonSerializer.Serialize(after),
+                string.IsNullOrWhiteSpace(req.Motivo) ? $"Liquidación ({metodoPago})" : req.Motivo.Trim(),
+                usuario,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return after;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<FolioDto> EditarFolioAsync(
+        int folioId,
+        EditarFolioRequest req,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.Motivo))
+            throw new ArgumentException("El campo 'Motivo' es obligatorio para editar un folio.");
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+
+        try
+        {
+            FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new KeyNotFoundException("Folio no encontrado.");
+
+            if (before.Estado == "Cancelada")
+                throw new InvalidOperationException("No se puede editar un folio cancelado.");
+
+            string canal = !string.IsNullOrWhiteSpace(req.TipoCanal)
+                ? NormalizeCanal(req.TipoCanal)
+                : before.TipoCanal;
+
+            decimal subtotal = before.Subtotal;
+            if (req.Detalles is { Count: > 0 })
+            {
+                subtotal = 0m;
+                foreach (FolioDetalleInput line in req.Detalles)
+                {
+                    if (line.Cantidad <= 0 || line.PrecioUnitario < 0)
+                        throw new ArgumentException("Cantidad debe ser > 0 y PrecioUnitario >= 0.");
+                    subtotal += Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+                }
+
+                await using (var delCmd = new SqlCommand("DELETE FROM [pos].[FolioDetalles] WHERE [FolioId] = @FolioId;", conn, tx))
+                {
+                    delCmd.Parameters.AddWithValue("@FolioId", folioId);
+                    await delCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                await InsertDetallesAsync(conn, tx, folioId, req.Detalles, ct);
+            }
+
+            decimal anticipo = req.Anticipo ?? before.Anticipo;
+            if (anticipo < 0 || anticipo > subtotal)
+                throw new ArgumentException("El anticipo debe estar entre 0 y el subtotal.");
+
+            decimal saldoPendiente = subtotal - anticipo;
+            string estado = DetermineInitialEstado(canal, saldoPendiente);
+            string? metodoPago = !string.IsNullOrWhiteSpace(req.MetodoPago)
+                ? NormalizeMetodoPago(req.MetodoPago)
+                : before.MetodoPago;
+
+            const string updSql = """
+                UPDATE [pos].[Folios]
+                SET [TipoCanal] = @TipoCanal,
+                    [Subtotal] = @Subtotal,
+                    [Anticipo] = @Anticipo,
+                    [SaldoPendiente] = @SaldoPendiente,
+                    [Estado] = @Estado,
+                    [MetodoPago] = @MetodoPago,
+                    [FechaCierre] = CASE WHEN @Estado = N'Pagada' THEN ISNULL([FechaCierre], SYSDATETIME()) ELSE NULL END,
+                    [ClienteNombre] = COALESCE(@ClienteNombre, [ClienteNombre]),
+                    [ClienteTelefono] = COALESCE(@ClienteTelefono, [ClienteTelefono]),
+                    [ClienteDireccion] = COALESCE(@ClienteDireccion, [ClienteDireccion])
+                WHERE [Id] = @Id;
+                """;
+
+            await using (var cmd = new SqlCommand(updSql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", folioId);
+                cmd.Parameters.AddWithValue("@TipoCanal", canal);
+                cmd.Parameters.AddWithValue("@Subtotal", subtotal);
+                cmd.Parameters.AddWithValue("@Anticipo", anticipo);
+                cmd.Parameters.AddWithValue("@SaldoPendiente", saldoPendiente);
+                cmd.Parameters.AddWithValue("@Estado", estado);
+                cmd.Parameters.AddWithValue("@MetodoPago", (object?)metodoPago ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClienteNombre", (object?)NullIfEmpty(req.ClienteNombre) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClienteTelefono", (object?)NullIfEmpty(req.ClienteTelefono) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClienteDireccion", (object?)NullIfEmpty(req.ClienteDireccion) ?? DBNull.Value);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("Error al recargar folio editado.");
+
+            await InsertAuditoriaAsync(
+                conn,
+                tx,
+                folioId,
+                "EDICION",
+                JsonSerializer.Serialize(before),
+                JsonSerializer.Serialize(after),
+                req.Motivo.Trim(),
+                usuario,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return after;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<FolioDto> CancelarFolioAsync(
+        int folioId,
+        CancelarFolioRequest req,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.Motivo))
+            throw new ArgumentException("El campo 'Motivo' es obligatorio para cancelar un folio.");
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+
+        try
+        {
+            FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new KeyNotFoundException("Folio no encontrado.");
+
+            if (before.Estado == "Cancelada")
+                throw new InvalidOperationException("El folio ya se encuentra cancelado.");
+
+            const string sql = """
+                UPDATE [pos].[Folios]
+                SET [Estado] = N'Cancelada',
+                    [FechaCierre] = SYSDATETIME()
+                WHERE [Id] = @Id;
+                """;
+
+            await using (var cmd = new SqlCommand(sql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", folioId);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("Error al recargar folio cancelado.");
+
+            await InsertAuditoriaAsync(
+                conn,
+                tx,
+                folioId,
+                "CANCELACION",
+                JsonSerializer.Serialize(before),
+                JsonSerializer.Serialize(after),
+                req.Motivo.Trim(),
+                usuario,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return after;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<IReadOnlyList<FolioDto>> GetFoliosActivosAsync(CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id]
+            FROM [pos].[Folios]
+            WHERE CAST([FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
+               OR [Estado] IN (N'EnRuta', N'Abierta')
+            ORDER BY [NumeroFolioConsecutivo] DESC;
+            """;
+
+        var ids = new List<int>();
+        await using (var cmd = new SqlCommand(sql, conn))
+        await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
+        {
+            while (await r.ReadAsync(ct))
+            {
+                ids.Add(r.GetInt32(0));
+            }
+        }
+
+        var result = new List<FolioDto>(ids.Count);
+        foreach (int id in ids)
+        {
+            FolioDto? dto = await LoadFolioByIdAsync(conn, null, id, ct);
+            if (dto is not null) result.Add(dto);
+        }
+
+        return result;
+    }
+
+    public async Task<IReadOnlyList<AuditoriaFolioDto>> GetAuditoriaByFolioIdAsync(int folioId, CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id], [FolioId], [Accion], [ValorAnterior], [ValorNuevo], [Motivo], [Usuario], [FechaHora]
+            FROM [pos].[AuditoriaFolios]
+            WHERE [FolioId] = @FolioId
+            ORDER BY [FechaHora] DESC, [Id] DESC;
+            """;
+
+        var list = new List<AuditoriaFolioDto>();
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@FolioId", folioId);
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new AuditoriaFolioDto(
+                r.GetInt32(0),
+                r.GetInt32(1),
+                r.GetString(2),
+                r.IsDBNull(3) ? null : r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetString(4),
+                r.IsDBNull(5) ? null : r.GetString(5),
+                r.GetString(6),
+                r.GetDateTime(7)));
+        }
+
+        return list;
+    }
+
+    private static async Task<FolioDto?> FindByClienteUuidAsync(SqlConnection conn, SqlTransaction tx, string clienteUuid, CancellationToken ct)
+    {
+        const string sql = "SELECT [Id] FROM [pos].[Folios] WHERE [ClienteUuid] = @ClienteUuid;";
+        await using var cmd = new SqlCommand(sql, conn, tx);
+        cmd.Parameters.AddWithValue("@ClienteUuid", clienteUuid);
+        object? idObj = await cmd.ExecuteScalarAsync(ct);
+        if (idObj is null || idObj == DBNull.Value) return null;
+        return await LoadFolioByIdAsync(conn, tx, Convert.ToInt32(idObj), ct);
+    }
+
+    private static async Task InsertDetallesAsync(
+        SqlConnection conn,
+        SqlTransaction tx,
+        int folioId,
+        IReadOnlyList<FolioDetalleInput> lines,
+        CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO [pos].[FolioDetalles] ([FolioId], [ProductoId], [DescripcionLibre], [Cantidad], [PrecioUnitario], [Importe])
+            VALUES (@FolioId, @ProductoId, @DescripcionLibre, @Cantidad, @PrecioUnitario, @Importe);
+            """;
+
+        foreach (FolioDetalleInput line in lines)
+        {
+            decimal importe = Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+            await using var cmd = new SqlCommand(sql, conn, tx);
+            cmd.Parameters.AddWithValue("@FolioId", folioId);
+            cmd.Parameters.AddWithValue("@ProductoId", (object?)line.ProductoId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@DescripcionLibre", (object?)NullIfEmpty(line.DescripcionLibre) ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Cantidad", line.Cantidad);
+            cmd.Parameters.AddWithValue("@PrecioUnitario", line.PrecioUnitario);
+            cmd.Parameters.AddWithValue("@Importe", importe);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+    }
+
+    private static async Task<FolioDto?> LoadFolioByIdAsync(SqlConnection conn, SqlTransaction? tx, int folioId, CancellationToken ct)
+    {
+        const string headSql = """
+            SELECT [Id], [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
+                   [Subtotal], [Anticipo], [SaldoPendiente], [MetodoPago],
+                   [FechaCreacion], [FechaCierre], [CajeraId],
+                   [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion]
+            FROM [pos].[Folios]
+            WHERE [Id] = @Id;
+            """;
+
+        FolioDto? head = null;
+        await using (var cmd = new SqlCommand(headSql, conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@Id", folioId);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct)) return null;
+
+            head = new FolioDto(
+                r.GetInt32(0),
+                r.GetInt32(1),
+                r.IsDBNull(2) ? null : r.GetString(2),
+                r.GetString(3),
+                r.GetString(4),
+                r.GetDecimal(5),
+                r.GetDecimal(6),
+                r.GetDecimal(7),
+                r.IsDBNull(8) ? null : r.GetString(8),
+                r.GetDateTime(9),
+                r.IsDBNull(10) ? null : r.GetDateTime(10),
+                r.GetInt32(11),
+                r.IsDBNull(12) ? null : r.GetInt32(12),
+                r.IsDBNull(13) ? null : r.GetString(13),
+                r.IsDBNull(14) ? null : r.GetString(14),
+                r.IsDBNull(15) ? null : r.GetString(15),
+                Array.Empty<FolioDetalleDto>());
+        }
+
+        const string detSql = """
+            SELECT d.[Id], d.[FolioId], d.[ProductoId], p.[Nombre], c.[DestinoImpresion],
+                   d.[DescripcionLibre], d.[Cantidad], d.[PrecioUnitario], d.[Importe]
+            FROM [pos].[FolioDetalles] d
+            LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
+            LEFT JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
+            WHERE d.[FolioId] = @FolioId
+            ORDER BY d.[Id];
+            """;
+
+        var detalles = new List<FolioDetalleDto>();
+        await using (var cmd = new SqlCommand(detSql, conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@FolioId", folioId);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                detalles.Add(new FolioDetalleDto(
+                    r.GetInt32(0),
+                    r.GetInt32(1),
+                    r.IsDBNull(2) ? null : r.GetInt32(2),
+                    r.IsDBNull(3) ? null : r.GetString(3),
+                    r.IsDBNull(4) ? "Cocina" : r.GetString(4),
+                    r.IsDBNull(5) ? null : r.GetString(5),
+                    r.GetDecimal(6),
+                    r.GetDecimal(7),
+                    r.GetDecimal(8)));
+            }
+        }
+
+        return head with { Detalles = detalles };
+    }
+
+    private static async Task InsertAuditoriaAsync(
+        SqlConnection conn,
+        SqlTransaction tx,
+        int folioId,
+        string accion,
+        string? valorAnterior,
+        string? valorNuevo,
+        string? motivo,
+        string usuario,
+        CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO [pos].[AuditoriaFolios] ([FolioId], [Accion], [ValorAnterior], [ValorNuevo], [Motivo], [Usuario])
+            VALUES (@FolioId, @Accion, @ValorAnterior, @ValorNuevo, @Motivo, @Usuario);
+            """;
+
+        await using var cmd = new SqlCommand(sql, conn, tx);
+        cmd.Parameters.AddWithValue("@FolioId", folioId);
+        cmd.Parameters.AddWithValue("@Accion", accion);
+        cmd.Parameters.AddWithValue("@ValorAnterior", (object?)valorAnterior ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@ValorNuevo", (object?)valorNuevo ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Motivo", (object?)motivo ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Usuario", usuario);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    private static string DetermineInitialEstado(string tipoCanal, decimal saldoPendiente)
+    {
+        if (tipoCanal == "Domicilio")
+            return saldoPendiente > 0 ? "EnRuta" : "Pagada";
+
+        return saldoPendiente == 0 ? "Pagada" : "Abierta";
+    }
+
+    private static string NormalizeCanal(string raw) =>
+        string.Equals(raw, "Domicilio", StringComparison.OrdinalIgnoreCase) ? "Domicilio" : "Mostrador";
+
+    private static string NormalizeMetodoPago(string raw)
+    {
+        if (string.Equals(raw, "Transferencia", StringComparison.OrdinalIgnoreCase)) return "Transferencia";
+        if (string.Equals(raw, "Tarjeta", StringComparison.OrdinalIgnoreCase)) return "Tarjeta";
+        return "Efectivo";
+    }
+
+    private static string? NullIfEmpty(string? s)
+    {
+        string trimmed = s?.Trim() ?? string.Empty;
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+}

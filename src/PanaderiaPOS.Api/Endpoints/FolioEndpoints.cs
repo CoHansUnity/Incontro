@@ -1,0 +1,125 @@
+using System.Security.Claims;
+using PanaderiaPOS.Api.Models;
+using PanaderiaPOS.Api.Services;
+
+namespace PanaderiaPOS.Api.Endpoints;
+
+public static class FolioEndpoints
+{
+    public static IEndpointRouteBuilder MapFolioEndpoints(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder group = app.MapGroup("/api/folios").WithTags("Folios");
+
+        group.MapPost("/", async (
+            CreateFolioRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out int cajeraId))
+                return Results.Unauthorized();
+
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                (FolioDto folio, bool deduplicated) = await folioService.CreateFolioAsync(req, cajeraId, operatorName, ct);
+                return deduplicated
+                    ? Results.Ok(new { folio, deduplicated = true })
+                    : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPatch("/{id:int}/liquidar", async (
+            int id,
+            LiquidarFolioRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.LiquidarFolioAsync(id, req, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPatch("/{id:int}/editar", async (
+            int id,
+            EditarFolioRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.EditarFolioAsync(id, req, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPatch("/{id:int}/cancelar", async (
+            int id,
+            CancelarFolioRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.CancelarFolioAsync(id, req, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapGet("/activos", async (FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<FolioDto> activos = await folioService.GetFoliosActivosAsync(ct);
+            return Results.Ok(activos);
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapGet("/{id:int}/auditoria", async (int id, FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<AuditoriaFolioDto> audit = await folioService.GetAuditoriaByFolioIdAsync(id, ct);
+            return Results.Ok(audit);
+        })
+        .RequireAuthorization("AdminAccess");
+
+        return app;
+    }
+}

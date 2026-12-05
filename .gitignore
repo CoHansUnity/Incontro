@@ -11,6 +11,7 @@ out/
 .idea/
 *.log
 *.tmp
+tickets/
 
 # User-specific / secrets
 appsettings.*.local.json

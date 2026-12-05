@@ -1,8 +1,11 @@
+import { createFolio } from './api/folioApi.js';
+import { getAuthToken } from './api/httpClient.js';
 import { sqliteClient } from './offline/sqliteClient.js';
 import { syncQueue } from './offline/syncQueue.js';
 import { renderAuthView } from './ui/authView.js';
 import { renderPosView } from './ui/posView.js';
 import { renderAdminView } from './ui/adminView.js';
+import { showToast } from './ui/toast.js';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -27,6 +30,15 @@ async function updateSyncQueueBadge() {
   }
 }
 
+async function tryFlushOutbox() {
+  if (!navigator.onLine || !getAuthToken()) return;
+  const result = await syncQueue.flushPendingFolios(createFolio);
+  if (result.synced > 0) {
+    showToast(`${result.synced} folio(s) offline sincronizados con SQL Server.`, 'success');
+  }
+  await updateSyncQueueBadge();
+}
+
 async function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     try {
@@ -42,16 +54,20 @@ async function showLogin() {
 }
 
 async function handleAuthenticated(session) {
+  await tryFlushOutbox();
   if (session.rol === 'Maestro') {
     await renderAdminView(appRoot, session, showLogin);
   } else {
-    await renderPosView(appRoot, session, showLogin);
+    await renderPosView(appRoot, session, showLogin, updateSyncQueueBadge);
   }
   await updateSyncQueueBadge();
 }
 
 async function bootstrap() {
-  window.addEventListener('online', updateNetworkStatus);
+  window.addEventListener('online', async () => {
+    updateNetworkStatus();
+    await tryFlushOutbox();
+  });
   window.addEventListener('offline', updateNetworkStatus);
   updateNetworkStatus();
 

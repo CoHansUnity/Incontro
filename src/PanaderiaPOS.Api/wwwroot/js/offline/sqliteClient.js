@@ -140,6 +140,26 @@ class OfflineDatabaseClient {
     return runTx(db, ['meta'], 'readonly', (tx) => getOneFromStore(tx.objectStore('meta'), 'lastCatalogSync'));
   }
 
+  async saveOfflineFolio(folio) {
+    const db = await this.ensureDb();
+    return runTx(db, ['folios'], 'readwrite', (tx) => {
+      tx.objectStore('folios').put(folio);
+      return folio;
+    });
+  }
+
+  async getOfflineFolios() {
+    const db = await this.ensureDb();
+    return runTx(db, ['folios'], 'readonly', (tx) => getAllFromStore(tx.objectStore('folios')));
+  }
+
+  async deleteOfflineFolio(localId) {
+    const db = await this.ensureDb();
+    return runTx(db, ['folios'], 'readwrite', (tx) => {
+      tx.objectStore('folios').delete(localId);
+    });
+  }
+
   getStatus() {
     return {
       initialized: this.initialized,

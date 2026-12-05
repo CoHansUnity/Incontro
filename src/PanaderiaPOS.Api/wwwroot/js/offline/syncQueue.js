@@ -32,6 +32,37 @@ export class SyncQueue {
     });
   }
 
+  async removeEntry(id) {
+    const db = await sqliteClient.ensureDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(['syncOutbox'], 'readwrite');
+      tx.objectStore('syncOutbox').delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async flushPendingFolios(createFolioFn) {
+    if (!navigator.onLine) return { synced: 0 };
+    const entries = await this.listPending();
+    let synced = 0;
+
+    for (const entry of entries) {
+      if (entry.entityType !== 'Folio' || entry.operation !== 'CREATE') continue;
+      try {
+        const payload = JSON.parse(entry.payloadJson);
+        await createFolioFn(payload);
+        await this.removeEntry(entry.id);
+        await sqliteClient.deleteOfflineFolio(entry.entityLocalId);
+        synced += 1;
+      } catch {
+        // Keep in outbox to retry on next connectivity window
+      }
+    }
+
+    return { synced };
+  }
+
   async getPendingCount() {
     const db = await sqliteClient.ensureDb();
     return new Promise((resolve, reject) => {

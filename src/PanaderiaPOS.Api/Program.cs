@@ -102,5 +102,6 @@ app.MapFolioEndpoints();
 app.MapCorteEndpoints();
 app.MapSoporteEndpoints();
 app.MapUsuariosEndpoints();
+app.MapGet("/favicon.ico", () => Results.Redirect("/favicon.svg", permanent: false)).AllowAnonymous();
 
 app.Run();

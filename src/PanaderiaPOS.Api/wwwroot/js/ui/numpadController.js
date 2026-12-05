@@ -8,12 +8,18 @@ function formatDisplayAmount(raw) {
 }
 
 export function createOpenPriceNumpadController(modalEl, onConfirm) {
-  const displayEl = modalEl.querySelector('#numpad-amount-display');
-  const descInput = modalEl.querySelector('#op-descripcion');
-  const closeBtn = modalEl.querySelector('#btn-close-open-price');
-  const clearBtn = modalEl.querySelector('#btn-numpad-clear');
-  const backspaceBtn = modalEl.querySelector('#btn-numpad-backspace');
-  const submitBtn = modalEl.querySelector('#btn-numpad-submit');
+  const targetModal = modalEl || document.getElementById('modal-precio-abierto');
+  if (!targetModal) {
+    console.warn('No se encontró #modal-precio-abierto en el DOM.');
+    return { open: () => {}, close: () => {} };
+  }
+
+  const displayEl = targetModal.querySelector('#numpad-amount-display');
+  const descInput = targetModal.querySelector('#op-descripcion');
+  const closeBtn = targetModal.querySelector('#btn-close-open-price');
+  const clearBtn = targetModal.querySelector('#btn-numpad-clear');
+  const backspaceBtn = targetModal.querySelector('#btn-numpad-backspace');
+  const submitBtn = targetModal.querySelector('#btn-numpad-submit');
 
   let rawAmount = '';
 
@@ -88,7 +94,7 @@ export function createOpenPriceNumpadController(modalEl, onConfirm) {
   }
 
   function handleKeyDown(event) {
-    if (modalEl.classList.contains('hidden')) return;
+    if (targetModal.classList.contains('hidden')) return;
     if (document.activeElement === descInput) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -115,25 +121,25 @@ export function createOpenPriceNumpadController(modalEl, onConfirm) {
   function open(defaultConcept = '') {
     clear();
     if (descInput) descInput.value = defaultConcept;
-    modalEl.classList.remove('hidden');
+    targetModal.classList.remove('hidden');
     document.addEventListener('keydown', handleKeyDown);
   }
 
   function close() {
-    modalEl.classList.add('hidden');
+    targetModal.classList.add('hidden');
     clear();
     document.removeEventListener('keydown', handleKeyDown);
   }
 
-  for (const btn of modalEl.querySelectorAll('[data-numpad-key]')) {
+  for (const btn of targetModal.querySelectorAll('[data-numpad-key]')) {
     btn.addEventListener('click', () => appendKey(btn.dataset.numpadKey));
   }
 
-  for (const btn of modalEl.querySelectorAll('[data-quick-add]')) {
+  for (const btn of targetModal.querySelectorAll('[data-quick-add]')) {
     btn.addEventListener('click', () => quickAdd(Number(btn.dataset.quickAdd)));
   }
 
-  for (const chip of modalEl.querySelectorAll('[data-concept]')) {
+  for (const chip of targetModal.querySelectorAll('[data-concept]')) {
     chip.addEventListener('click', () => {
       if (descInput) descInput.value = chip.dataset.concept;
     });

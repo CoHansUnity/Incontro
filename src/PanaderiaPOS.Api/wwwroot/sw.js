@@ -1,7 +1,8 @@
-const CACHE_NAME = 'panaderia-pos-shell-v9';
+const CACHE_NAME = 'panaderia-pos-shell-v10';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
+  '/favicon.svg',
   '/manifest.webmanifest',
   '/assets/incontro-hero-bg.jpg',
   '/assets/incontro-logo.jpg',
@@ -64,7 +65,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-First with Cache Fallback so online clients always get latest HTML/CSS/JS
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request))
+    fetch(request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.ok) {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(request))
   );
 });

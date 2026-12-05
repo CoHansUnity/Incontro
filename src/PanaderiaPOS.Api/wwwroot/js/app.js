@@ -61,9 +61,14 @@ async function showLogin() {
 
 async function navigateSuperAdmin(target) {
   if (!activeSession) return;
+  const appShell = appRoot.closest('.app-shell');
   if (target === 'superadmin') {
+    appShell?.classList.remove('pos-mode');
+    appRoot.classList.remove('app-main-pos');
     await renderSuperAdminView(appRoot, activeSession, showLogin);
   } else if (target === 'admin') {
+    appShell?.classList.remove('pos-mode');
+    appRoot.classList.remove('app-main-pos');
     await renderAdminView(appRoot, activeSession, showLogin);
   } else {
     await renderPosView(appRoot, activeSession, showLogin, updateSyncQueueBadge);

@@ -22,6 +22,8 @@ function formatMxn(amount) {
 }
 
 export async function renderPosView(container, session, onLogout, onQueueChanged) {
+  const appShell = container.closest('.app-shell');
+  appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
   const response = await fetch('/views/pos.html');
@@ -52,6 +54,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   document.getElementById('btn-logout-pos')?.addEventListener('click', () => {
+    appShell?.classList.remove('pos-mode');
     container.classList.remove('app-main-pos');
     logoutSession();
     onLogout();

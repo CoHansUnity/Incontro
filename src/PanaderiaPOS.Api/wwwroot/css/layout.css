@@ -69,7 +69,8 @@
   padding: 0;
 }
 
-.app-shell.auth-mode > .topbar {
+.app-shell.auth-mode > .topbar,
+.app-shell.pos-mode > .topbar {
   display: none;
 }
 

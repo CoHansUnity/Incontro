@@ -1,0 +1,10 @@
+{
+  "name": "Panadería POS Offline-First",
+  "short_name": "PanaderíaPOS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdfaf5",
+  "theme_color": "#b45309",
+  "lang": "es-MX",
+  "icons": []
+}

@@ -1,0 +1,32 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+.idea/
+*.log
+*.tmp
+
+# User-specific / secrets
+appsettings.*.local.json
+*.pfx
+*.key
+
+# SQL Server local artifacts
+*.mdf
+*.ldf
+*.ndf
+
+# Node / Frontend tooling
+node_modules/
+dist/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

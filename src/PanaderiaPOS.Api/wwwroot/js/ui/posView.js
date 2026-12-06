@@ -1,16 +1,16 @@
-import { logoutSession } from '../api/authApi.js?v=33';
-import { createCliente } from '../api/clientesApi.js?v=33';
-import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=33';
-import { printFolioTicket } from '../api/printApi.js?v=33';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=33';
-import { sqliteClient } from '../offline/sqliteClient.js?v=33';
-import { syncQueue } from '../offline/syncQueue.js?v=33';
-import { CartManager } from './cartManager.js?v=33';
-import { mountPosCortesPanel } from './cortesView.js?v=33';
-import { createOpenPriceNumpadController } from './numpadController.js?v=33';
-import { mountSoporteView } from './soporteView.js?v=33';
-import { showToast } from './toast.js?v=33';
-import { uiModal } from './uiModal.js?v=33';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=34';
+import { createCliente } from '../api/clientesApi.js?v=34';
+import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=34';
+import { printFolioTicket } from '../api/printApi.js?v=34';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=34';
+import { sqliteClient } from '../offline/sqliteClient.js?v=34';
+import { syncQueue } from '../offline/syncQueue.js?v=34';
+import { CartManager } from './cartManager.js?v=34';
+import { mountPosCortesPanel } from './cortesView.js?v=34';
+import { createOpenPriceNumpadController } from './numpadController.js?v=34';
+import { mountSoporteView } from './soporteView.js?v=34';
+import { showToast } from './toast.js?v=34';
+import { uiModal } from './uiModal.js?v=34';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -46,7 +46,7 @@ function createCategorySvg(destinoOrName = '', className = 'cat-card-icon') {
   return svg;
 }
 
-export async function renderPosView(container, session, onLogout, onQueueChanged, onNavigate) {
+export async function renderPosView(container, session, onLogout, onQueueChanged, onNavigate, onSessionChanged) {
   const appShell = container.closest('.app-shell');
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
@@ -123,18 +123,105 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   const btnToAdmin = document.getElementById('btn-pos-to-admin');
   const btnToSuper = document.getElementById('btn-pos-to-superadmin');
-  const isAdminOrSuper = session?.rol === 'Administrador' || session?.rol === 'SuperAdmin' || session?.rol === 'Maestro';
-  const isSuper = session?.rol === 'SuperAdmin';
 
-  if (btnToAdmin && isAdminOrSuper && typeof onNavigate === 'function') {
-    btnToAdmin.classList.remove('hidden');
-    btnToAdmin.addEventListener('click', () => onNavigate('admin'));
+  function updateRoleNavButtons() {
+    const isAdminOrSuper = session?.rol === 'Administrador' || session?.rol === 'SuperAdmin' || session?.rol === 'Maestro';
+    const isSuper = session?.rol === 'SuperAdmin';
+    btnToAdmin?.classList.toggle('hidden', !(isAdminOrSuper && typeof onNavigate === 'function'));
+    btnToSuper?.classList.toggle('hidden', !(isSuper && typeof onNavigate === 'function'));
   }
 
-  if (btnToSuper && isSuper && typeof onNavigate === 'function') {
-    btnToSuper.classList.remove('hidden');
-    btnToSuper.addEventListener('click', () => onNavigate('superadmin'));
+  btnToAdmin?.addEventListener('click', () => onNavigate?.('admin'));
+  btnToSuper?.addEventListener('click', () => onNavigate?.('superadmin'));
+  updateRoleNavButtons();
+
+  // Cambio rápido de cajera por PIN sin perder el carrito actual
+  const switchBtn = document.getElementById('btn-switch-cashier');
+  const switchModal = document.getElementById('switch-cashier-modal');
+  const switchCloseBtn = document.getElementById('btn-close-switch-cashier');
+  const switchDisplay = document.getElementById('switch-pin-display');
+  const switchError = document.getElementById('switch-pin-error');
+  const switchGrid = document.getElementById('switch-pin-grid');
+  let switchPin = '';
+  let switchBusy = false;
+
+  function renderSwitchPin() {
+    if (!switchDisplay) return;
+    switchDisplay.textContent = switchPin.length > 0 ? '●'.repeat(switchPin.length) : '······';
   }
+
+  function openSwitchModal() {
+    switchPin = '';
+    renderSwitchPin();
+    switchError?.classList.add('hidden');
+    if (switchError) switchError.textContent = '';
+    if (typeof switchModal?.showModal === 'function') {
+      switchModal.showModal();
+    } else {
+      switchModal?.setAttribute('open', '');
+    }
+  }
+
+  function closeSwitchModal() {
+    if (typeof switchModal?.close === 'function') {
+      switchModal.close();
+    } else {
+      switchModal?.removeAttribute('open');
+    }
+  }
+
+  async function submitSwitchPin() {
+    if (switchBusy) return;
+    if (switchPin.length < 6) {
+      if (switchError) {
+        switchError.textContent = 'Ingresa un PIN de al menos 6 dígitos.';
+        switchError.classList.remove('hidden');
+      }
+      return;
+    }
+
+    switchBusy = true;
+    switchError?.classList.add('hidden');
+    try {
+      const nextSession = await loginWithPin(switchPin);
+      session = Object.assign(session || {}, nextSession);
+      if (typeof onSessionChanged === 'function') {
+        onSessionChanged(session);
+      }
+      updateRoleNavButtons();
+      await refreshStatusPill();
+      closeSwitchModal();
+      showToast(`Turno activo: ${session.nombre} (${session.rol})`, 'success');
+    } catch (err) {
+      switchPin = '';
+      renderSwitchPin();
+      if (switchError) {
+        switchError.textContent = err.message || 'PIN incorrecto.';
+        switchError.classList.remove('hidden');
+      }
+    } finally {
+      switchBusy = false;
+    }
+  }
+
+  switchBtn?.addEventListener('click', openSwitchModal);
+  switchCloseBtn?.addEventListener('click', closeSwitchModal);
+  switchGrid?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-key]');
+    if (!btn || switchBusy) return;
+    const key = btn.getAttribute('data-key');
+    if (key === 'clear') {
+      switchPin = '';
+      renderSwitchPin();
+      switchError?.classList.add('hidden');
+    } else if (key === 'enter') {
+      submitSwitchPin();
+    } else if (switchPin.length < 12) {
+      switchPin += key;
+      renderSwitchPin();
+      switchError?.classList.add('hidden');
+    }
+  });
 
   const panelVenta = document.getElementById('pos-panel-venta');
   const panelPendientes = document.getElementById('pos-panel-pendientes');

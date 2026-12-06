@@ -1,5 +1,5 @@
-import { apiRequest } from './httpClient.js?v=33';
-import { sqliteClient } from '../offline/sqliteClient.js?v=33';
+import { apiRequest } from './httpClient.js?v=34';
+import { sqliteClient } from '../offline/sqliteClient.js?v=34';
 
 export async function checkServerHealth() {
   return apiRequest('/api/health', { method: 'GET' });

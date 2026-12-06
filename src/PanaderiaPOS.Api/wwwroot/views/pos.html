@@ -78,6 +78,7 @@
       <div class="pos-status-chip">
         <span id="pos-net-dot" class="status-dot"></span>
         <span id="pos-operator-name">Cajera</span>
+        <button id="btn-switch-cashier" type="button" class="btn-switch-cashier" title="Cambiar cajera sin perder la comanda">Cambiar Cajera (PIN)</button>
         <span id="pos-net-pill">En línea · Cola: 0</span>
       </div>
 
@@ -283,3 +284,29 @@
     </form>
   </div>
 </div>
+
+<dialog id="switch-cashier-modal" class="pos-modal switch-cashier-modal" aria-labelledby="switch-cashier-title">
+  <div class="pos-modal-header">
+    <div>
+      <h3 id="switch-cashier-title" class="pos-modal-title">Cambiar Cajera</h3>
+      <p class="pos-modal-subtitle">Ingresa el PIN de 6+ dígitos. La comanda actual se conserva intacta.</p>
+    </div>
+    <button id="btn-close-switch-cashier" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+  </div>
+  <div id="switch-pin-display" class="switch-pin-display" aria-live="polite">······</div>
+  <div id="switch-pin-error" class="pos-modal-error hidden"></div>
+  <div id="switch-pin-grid" class="switch-pin-grid">
+    <button type="button" class="switch-pin-key" data-key="1">1</button>
+    <button type="button" class="switch-pin-key" data-key="2">2</button>
+    <button type="button" class="switch-pin-key" data-key="3">3</button>
+    <button type="button" class="switch-pin-key" data-key="4">4</button>
+    <button type="button" class="switch-pin-key" data-key="5">5</button>
+    <button type="button" class="switch-pin-key" data-key="6">6</button>
+    <button type="button" class="switch-pin-key" data-key="7">7</button>
+    <button type="button" class="switch-pin-key" data-key="8">8</button>
+    <button type="button" class="switch-pin-key" data-key="9">9</button>
+    <button type="button" class="switch-pin-key" data-key="clear">Borrar</button>
+    <button type="button" class="switch-pin-key" data-key="0">0</button>
+    <button type="button" class="switch-pin-key switch-pin-key-confirm" data-key="enter">Cambiar</button>
+  </div>
+</dialog>

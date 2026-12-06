@@ -18,7 +18,7 @@ public sealed class JwtTokenService
         _configuration = configuration;
     }
 
-    public AuthSessionResponse CreateToken(UsuarioRecord user)
+    public AuthSessionResponse CreateToken(UsuarioRecord user, bool fromLinkedTerminal = false)
     {
         IConfigurationSection jwtSection = _configuration.GetSection("Jwt");
         string issuer = jwtSection["Issuer"] ?? "PanaderiaPOS.Api";
@@ -26,25 +26,24 @@ public sealed class JwtTokenService
         string signingKey = jwtSection["SigningKey"]
             ?? throw new InvalidOperationException("Jwt:SigningKey is not configured.");
 
-        int expirationMinutes;
         string schemaScope;
-
         if (string.Equals(user.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
         {
-            expirationMinutes = jwtSection.GetValue("SuperAdminExpirationMinutes", 10);
             schemaScope = "pos,admin,superadmin";
         }
         else if (string.Equals(user.Rol, "Administrador", StringComparison.OrdinalIgnoreCase) ||
                  string.Equals(user.Rol, "Maestro", StringComparison.OrdinalIgnoreCase))
         {
-            expirationMinutes = jwtSection.GetValue("AdministradorExpirationMinutes", 3);
             schemaScope = "pos,admin";
         }
         else
         {
-            expirationMinutes = jwtSection.GetValue("CajeraExpirationMinutes", 480);
             schemaScope = "pos";
         }
+
+        int expirationMinutes = fromLinkedTerminal
+            ? jwtSection.GetValue("TerminalShiftExpirationMinutes", 840) // 14 horas
+            : jwtSection.GetValue("RemoteSessionExpirationMinutes", 120); // 2 horas
 
         DateTime expiresAtUtc = DateTime.UtcNow.AddMinutes(expirationMinutes);
 
@@ -54,7 +53,8 @@ public sealed class JwtTokenService
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Nombre),
             new(ClaimTypes.Role, user.Rol),
-            new("schema_scope", schemaScope)
+            new("schema_scope", schemaScope),
+            new("terminal_linked", fromLinkedTerminal ? "true" : "false")
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));

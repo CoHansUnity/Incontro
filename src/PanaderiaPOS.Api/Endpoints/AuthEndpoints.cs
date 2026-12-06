@@ -84,7 +84,7 @@ public static class AuthEndpoints
             }
 
             lockoutService.Reset(clientIp);
-            return Results.Ok(tokenService.CreateToken(matchedUser));
+            return Results.Ok(tokenService.CreateToken(matchedUser, fromLinkedTerminal: true));
         })
         .AllowAnonymous()
         .RequireRateLimiting("auth-login-policy");
@@ -154,7 +154,13 @@ public static class AuthEndpoints
             }
 
             lockoutService.Reset(clientIp);
-            AuthSessionResponse session = tokenService.CreateToken(user);
+            string? terminalToken = httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+            bool hasLinkedTerminal = !string.IsNullOrWhiteSpace(terminalToken) &&
+                await terminalService.ValidateAndTouchTerminalAsync(terminalToken, ct);
+
+            AuthSessionResponse session = tokenService.CreateToken(
+                user,
+                fromLinkedTerminal: hasLinkedTerminal || request.RecordarDispositivo);
 
             if (request.RecordarDispositivo)
             {
@@ -170,6 +176,68 @@ public static class AuthEndpoints
         })
         .AllowAnonymous()
         .RequireRateLimiting("auth-login-policy");
+
+        group.MapPost("/renovar", async (
+            ClaimsPrincipal principal,
+            HttpContext httpContext,
+            SqlConnectionFactory dbFactory,
+            JwtTokenService tokenService,
+            TerminalService terminalService,
+            CancellationToken ct) =>
+        {
+            if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            {
+                return Results.Json(new { message = "Sesión inválida." }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            string? terminalToken = httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+            bool fromLinkedTerminal = false;
+            if (!string.IsNullOrWhiteSpace(terminalToken))
+            {
+                bool terminalOk = await terminalService.ValidateAndTouchTerminalAsync(terminalToken, ct);
+                if (!terminalOk)
+                {
+                    return Results.Json(
+                        new { code = "TERMINAL_NO_AUTORIZADA", message = "Este dispositivo ya no está autorizado." },
+                        statusCode: StatusCodes.Status403Forbidden);
+                }
+                fromLinkedTerminal = true;
+            }
+            else if (string.Equals(principal.FindFirstValue("terminal_linked"), "true", StringComparison.OrdinalIgnoreCase))
+            {
+                fromLinkedTerminal = true;
+            }
+
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            const string sql = """
+                SELECT [Id], [Nombre], [PinHash], [Rol], [Activo]
+                FROM [admin].[Usuarios]
+                WHERE [Id] = @Id AND [Activo] = 1;
+                """;
+
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@Id", userId);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+
+            if (!await r.ReadAsync(ct))
+            {
+                return Results.Json(
+                    new { message = "Tu usuario ya no se encuentra activo." },
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            var user = new UsuarioRecord(
+                r.GetInt32(0),
+                r.GetString(1),
+                r.GetString(2),
+                r.GetString(3),
+                r.GetBoolean(4));
+
+            return Results.Ok(tokenService.CreateToken(user, fromLinkedTerminal));
+        })
+        .RequireAuthorization("PosAccess");
 
         group.MapPost("/vincular-terminal", async (
             VincularTerminalRequest request,

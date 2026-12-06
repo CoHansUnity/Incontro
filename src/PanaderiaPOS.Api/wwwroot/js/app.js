@@ -1,14 +1,14 @@
-import { fetchCurrentSession, logoutSession } from './api/authApi.js?v=33';
-import { createFolio } from './api/folioApi.js?v=33';
-import { getAuthToken } from './api/httpClient.js?v=33';
-import { checkServerHealth } from './api/syncApi.js?v=33';
-import { sqliteClient } from './offline/sqliteClient.js?v=33';
-import { syncQueue } from './offline/syncQueue.js?v=33';
-import { renderAuthView } from './ui/authView.js?v=33';
-import { renderPosView } from './ui/posView.js?v=33';
-import { renderAdminView } from './ui/adminView.js?v=33';
-import { renderSuperAdminView } from './ui/superadminView.js?v=33';
-import { showToast } from './ui/toast.js?v=33';
+import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=34';
+import { createFolio } from './api/folioApi.js?v=34';
+import { getAuthToken } from './api/httpClient.js?v=34';
+import { checkServerHealth } from './api/syncApi.js?v=34';
+import { sqliteClient } from './offline/sqliteClient.js?v=34';
+import { syncQueue } from './offline/syncQueue.js?v=34';
+import { renderAuthView } from './ui/authView.js?v=34';
+import { renderPosView } from './ui/posView.js?v=34';
+import { renderAdminView } from './ui/adminView.js?v=34';
+import { renderSuperAdminView } from './ui/superadminView.js?v=34';
+import { showToast } from './ui/toast.js?v=34';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -103,7 +103,9 @@ async function navigateSuperAdmin(target) {
     await renderAdminView(appRoot, activeSession, showLogin);
   } else {
     appRoot.classList.remove('app-main-fluid');
-    await renderPosView(appRoot, activeSession, showLogin, updateSyncQueueBadge, navigateSuperAdmin);
+    await renderPosView(appRoot, activeSession, showLogin, updateSyncQueueBadge, navigateSuperAdmin, (newSession) => {
+      activeSession = newSession;
+    });
   }
 }
 
@@ -119,9 +121,66 @@ async function handleAuthenticated(session) {
     await renderAdminView(appRoot, session, showLogin);
   } else {
     superAdminNav?.classList.add('hidden');
-    await renderPosView(appRoot, session, showLogin, updateSyncQueueBadge, navigateSuperAdmin);
+    await renderPosView(appRoot, session, showLogin, updateSyncQueueBadge, navigateSuperAdmin, (newSession) => {
+      activeSession = newSession;
+    });
   }
   await updateSyncQueueBadge();
+}
+
+let lastActivityAt = Date.now();
+function touchActivity() {
+  lastActivityAt = Date.now();
+}
+
+function setupSilentSessionRenewal() {
+  const events = ['pointerdown', 'keydown', 'touchstart', 'click'];
+  for (const evt of events) {
+    window.addEventListener(evt, touchActivity, { passive: true });
+  }
+
+  const THIRTY_MIN_MS = 30 * 60 * 1000;
+  setInterval(async () => {
+    if (!activeSession || !getAuthToken() || !navigator.onLine) return;
+    if (Date.now() - lastActivityAt > 35 * 60 * 1000) return;
+    try {
+      const renewed = await renovarSesion();
+      if (renewed && renewed.token) {
+        activeSession = { ...activeSession, ...renewed };
+      }
+    } catch {
+      // Ignorar errores transitorios para no interrumpir operación en mostrador
+    }
+  }, THIRTY_MIN_MS);
+}
+
+function setupAboutModal() {
+  const aboutModal = document.getElementById('about-modal');
+  const openBtn = document.getElementById('btn-open-about');
+  const closeBtn = document.getElementById('btn-close-about');
+  if (!aboutModal || !openBtn) return;
+
+  openBtn.addEventListener('click', () => {
+    if (typeof aboutModal.showModal === 'function') {
+      aboutModal.showModal();
+    } else {
+      aboutModal.setAttribute('open', '');
+    }
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    if (typeof aboutModal.close === 'function') {
+      aboutModal.close();
+    } else {
+      aboutModal.removeAttribute('open');
+    }
+  });
+
+  aboutModal.addEventListener('click', (e) => {
+    if (e.target === aboutModal && typeof aboutModal.close === 'function') {
+      aboutModal.close();
+    }
+  });
 }
 
 async function bootstrap() {
@@ -142,6 +201,9 @@ async function bootstrap() {
   document.getElementById('nav-superadmin')?.addEventListener('click', () => navigateSuperAdmin('superadmin'));
   document.getElementById('nav-admin')?.addEventListener('click', () => navigateSuperAdmin('admin'));
   document.getElementById('nav-pos')?.addEventListener('click', () => navigateSuperAdmin('pos'));
+
+  setupAboutModal();
+  setupSilentSessionRenewal();
 
   await registerServiceWorker();
 

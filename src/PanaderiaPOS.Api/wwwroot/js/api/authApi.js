@@ -1,5 +1,5 @@
-import { apiRequest, setAuthToken } from './httpClient.js?v=33';
-import { sqliteClient } from '../offline/sqliteClient.js?v=33';
+import { apiRequest, setAuthToken } from './httpClient.js?v=34';
+import { sqliteClient } from '../offline/sqliteClient.js?v=34';
 
 const TERMINAL_TOKEN_KEY = 'incontro_terminal_token';
 
@@ -73,6 +73,17 @@ export async function vincularTerminal(codigo, nombreTerminal) {
 
 export function logoutSession() {
   setAuthToken(null);
+}
+
+export async function renovarSesion() {
+  const terminalToken = await getStoredTerminalToken();
+  const headers = terminalToken ? { 'X-Terminal-Token': terminalToken } : {};
+  const result = await apiRequest('/api/auth/renovar', {
+    method: 'POST',
+    headers
+  });
+  setAuthToken(result.token);
+  return result;
 }
 
 export async function fetchCurrentSession() {

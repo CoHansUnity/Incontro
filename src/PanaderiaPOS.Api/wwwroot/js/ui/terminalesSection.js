@@ -95,6 +95,16 @@ function ensureWizardModal() {
   return modalEl;
 }
 
+export function normalizeListResponse(payload, candidateKeys = []) {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== 'object') return [];
+  const keys = [...candidateKeys, 'items', 'Items', 'data', 'Data'];
+  for (const key of keys) {
+    if (Array.isArray(payload[key])) return payload[key];
+  }
+  return [];
+}
+
 export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
   if (!hostEl) return { reload: async () => {} };
 
@@ -139,12 +149,13 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
     const loadingTr = document.createElement('tr');
     const loadingTd = document.createElement('td');
     loadingTd.colSpan = 6;
-    loadingTd.textContent = 'Cargando dispositivos...';
+    loadingTd.textContent = 'Cargando registros...';
     loadingTr.appendChild(loadingTd);
     terminalsBody.appendChild(loadingTr);
 
     try {
-      const list = await fetchTerminales();
+      const raw = await fetchTerminales();
+      const list = normalizeListResponse(raw, ['terminales', 'Terminales']);
       terminalsBody.innerHTML = '';
       const activeCount = list.filter((t) => t.activa).length;
       if (terminalsCountPill) {

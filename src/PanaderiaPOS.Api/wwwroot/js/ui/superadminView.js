@@ -7,7 +7,7 @@ import {
   fetchUsuarios,
   updateUsuario
 } from '../api/usuariosApi.js';
-import { mountTerminalesSection } from './terminalesSection.js';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js';
 import { showToast } from './toast.js';
 import { uiModal } from './uiModal.js';
 
@@ -126,6 +126,16 @@ export async function renderSuperAdminView(container, session, onLogout) {
 
     const showInactive = Boolean(showInactiveCheck?.checked) || activeCount === 0;
     const visibleUsers = showInactive ? cachedUsers : cachedUsers.filter((u) => u.activo);
+
+    if (!visibleUsers.length) {
+      const emptyTr = document.createElement('tr');
+      const emptyTd = document.createElement('td');
+      emptyTd.colSpan = 5;
+      emptyTd.textContent = 'No hay usuarios registrados.';
+      emptyTr.appendChild(emptyTd);
+      tbody.appendChild(emptyTr);
+      return;
+    }
 
     for (const u of visibleUsers) {
         const tr = document.createElement('tr');
@@ -317,12 +327,13 @@ export async function renderSuperAdminView(container, session, onLogout) {
     const loadingTr = document.createElement('tr');
     const loadingTd = document.createElement('td');
     loadingTd.colSpan = 5;
-    loadingTd.textContent = 'Cargando usuarios...';
+    loadingTd.textContent = 'Cargando registros...';
     loadingTr.appendChild(loadingTd);
     tbody.appendChild(loadingTr);
 
     try {
-      cachedUsers = await fetchUsuarios();
+      const raw = await fetchUsuarios();
+      cachedUsers = normalizeListResponse(raw, ['usuarios', 'Usuarios']);
       renderUsersTable();
     } catch (err) {
       const msg = err.message || 'Error al cargar usuarios';

@@ -1,4 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=29';
+import { logoutSession } from '../api/authApi.js?v=30';
+import { checkServerHealth } from '../api/syncApi.js?v=30';
 import {
   changeUsuarioEstado,
   changeUsuarioPin,
@@ -6,10 +7,11 @@ import {
   deleteUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=29';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=29';
-import { showToast } from './toast.js?v=29';
-import { uiModal } from './uiModal.js?v=29';
+} from '../api/usuariosApi.js?v=30';
+import { syncQueue } from '../offline/syncQueue.js?v=30';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=30';
+import { showToast } from './toast.js?v=30';
+import { uiModal } from './uiModal.js?v=30';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -29,9 +31,9 @@ function formatSessionExpiration(isoDate) {
     hour12: true
   });
 
-  if (sameDay) return `Sesión activa hasta hoy, ${timeStr}`;
+  if (sameDay) return `Expira hoy, ${timeStr}`;
   const dateStr = exp.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
-  return `Sesión activa hasta ${dateStr}, ${timeStr}`;
+  return `Expira ${dateStr}, ${timeStr}`;
 }
 
 function getRoleBadgeClass(rol) {
@@ -40,15 +42,17 @@ function getRoleBadgeClass(rol) {
   return 'badge-role badge-role-cajera';
 }
 
-export async function renderSuperAdminView(container, session, onLogout) {
+export async function renderSuperAdminView(container, session, onLogout, onNavigate) {
   container.classList.add('app-main-fluid');
 
   const response = await fetch('/views/superadmin.html', { cache: 'no-cache' });
   container.innerHTML = await response.text();
 
+  const profileNameEl = document.getElementById('superadmin-profile-name');
   const info = document.getElementById('superadmin-session-info');
+  if (profileNameEl) profileNameEl.textContent = session?.nombre || 'Super Usuario';
   if (info) {
-    info.textContent = `${session.nombre} · ${formatSessionExpiration(session.expiresAtUtc)}`;
+    info.textContent = `${session?.rol || 'SuperAdmin'} · ${formatSessionExpiration(session?.expiresAtUtc)}`;
   }
 
   document.getElementById('btn-logout-superadmin')?.addEventListener('click', () => {
@@ -60,21 +64,77 @@ export async function renderSuperAdminView(container, session, onLogout) {
   const tbody = document.getElementById('superadmin-users-body');
   const usersCountPill = document.getElementById('sa-users-count');
   const showInactiveCheck = document.getElementById('sa-show-inactive');
+  const dynamicTitle = document.getElementById('sa-dynamic-title');
+
   const tabUsersBtn = document.getElementById('tab-sa-usuarios');
   const tabTerminalsBtn = document.getElementById('tab-sa-terminales');
+  const tabHaBtn = document.getElementById('tab-sa-ha');
   const tabUsersCount = document.getElementById('sa-tab-users-count');
   const tabTerminalsCount = document.getElementById('sa-tab-terminals-count');
+
+  const kpiUsersEl = document.getElementById('sa-kpi-users');
+  const kpiTerminalsEl = document.getElementById('sa-kpi-terminals');
+  const kpiNodeEl = document.getElementById('sa-kpi-node');
+  const kpiQueueEl = document.getElementById('sa-kpi-queue');
+
   const panelUsuarios = document.getElementById('sa-panel-usuarios');
   const panelTerminales = document.getElementById('sa-panel-terminales');
+  const panelHa = document.getElementById('sa-panel-ha');
 
   let cachedUsers = [];
 
+  const sectionTitles = {
+    usuarios: 'Usuarios y Roles',
+    terminales: 'Dispositivos Autorizados',
+    ha: 'Estado HA y Nodos'
+  };
+
   function showSaTab(tab) {
-    const isUsers = tab === 'usuarios';
-    panelUsuarios?.classList.toggle('hidden', !isUsers);
-    panelTerminales?.classList.toggle('hidden', isUsers);
-    tabUsersBtn?.classList.toggle('active', isUsers);
-    tabTerminalsBtn?.classList.toggle('active', !isUsers);
+    panelUsuarios?.classList.toggle('hidden', tab !== 'usuarios');
+    panelTerminales?.classList.toggle('hidden', tab !== 'terminales');
+    panelHa?.classList.toggle('hidden', tab !== 'ha');
+
+    tabUsersBtn?.classList.toggle('active', tab === 'usuarios');
+    tabTerminalsBtn?.classList.toggle('active', tab === 'terminales');
+    tabHaBtn?.classList.toggle('active', tab === 'ha');
+
+    if (dynamicTitle && sectionTitles[tab]) {
+      dynamicTitle.textContent = sectionTitles[tab];
+    }
+  }
+
+  async function loadHaDiagnostics() {
+    const statusEl = document.getElementById('ha-nodoa-status');
+    const dbEl = document.getElementById('ha-nodoa-db');
+    const nodeNameEl = document.getElementById('ha-nodoa-name');
+    const queueEl = document.getElementById('ha-local-queue');
+
+    try {
+      const pending = await syncQueue.getPendingCount();
+      if (kpiQueueEl) kpiQueueEl.textContent = String(pending);
+      if (queueEl) queueEl.textContent = `${pending} pendiente${pending === 1 ? '' : 's'}`;
+    } catch {
+      if (kpiQueueEl) kpiQueueEl.textContent = '0';
+    }
+
+    if (!navigator.onLine) {
+      if (kpiNodeEl) kpiNodeEl.textContent = 'Offline';
+      if (statusEl) statusEl.textContent = 'Sin conexión';
+      if (nodeNameEl) nodeNameEl.textContent = 'Modo Local';
+      return;
+    }
+
+    try {
+      const health = await checkServerHealth();
+      const nodeLabel = health?.node || 'NODO-A (Principal)';
+      if (kpiNodeEl) kpiNodeEl.textContent = nodeLabel.replace(/\s*\(.*\)/, '');
+      if (statusEl) statusEl.textContent = '200 OK (En línea)';
+      if (dbEl) dbEl.textContent = health?.database || 'PanaderiaPOS_DB';
+      if (nodeNameEl) nodeNameEl.textContent = nodeLabel;
+    } catch {
+      if (kpiNodeEl) kpiNodeEl.textContent = 'Sin respuesta';
+      if (statusEl) statusEl.textContent = 'No responde';
+    }
   }
 
   let terminalesCtrl = { reload: async () => {} };
@@ -82,6 +142,7 @@ export async function renderSuperAdminView(container, session, onLogout) {
     terminalesCtrl = mountTerminalesSection(panelTerminales, {
       onCountChange: (activeCount) => {
         if (tabTerminalsCount) tabTerminalsCount.textContent = String(activeCount);
+        if (kpiTerminalsEl) kpiTerminalsEl.textContent = String(activeCount);
       }
     });
   } catch (err) {
@@ -92,6 +153,23 @@ export async function renderSuperAdminView(container, session, onLogout) {
   tabTerminalsBtn?.addEventListener('click', async () => {
     showSaTab('terminales');
     await terminalesCtrl.reload();
+  });
+  tabHaBtn?.addEventListener('click', async () => {
+    showSaTab('ha');
+    await loadHaDiagnostics();
+  });
+
+  document.getElementById('btn-sa-refresh-ha')?.addEventListener('click', loadHaDiagnostics);
+  document.getElementById('btn-sa-to-admin')?.addEventListener('click', () => {
+    container.classList.remove('app-main-fluid');
+    onNavigate?.('admin');
+  });
+  document.getElementById('btn-sa-to-pos')?.addEventListener('click', () => {
+    container.classList.remove('app-main-fluid');
+    onNavigate?.('pos');
+  });
+  document.getElementById('btn-sa-quick-pair')?.addEventListener('click', () => {
+    panelTerminales?.querySelector('.js-open-pairing-wizard')?.click();
   });
 
   const rolSelect = document.getElementById('cu-rol');
@@ -125,9 +203,8 @@ export async function renderSuperAdminView(container, session, onLogout) {
     if (usersCountPill) {
       usersCountPill.textContent = `${activeCount} activo${activeCount === 1 ? '' : 's'} · ${inactiveCount} inactivo${inactiveCount === 1 ? '' : 's'}`;
     }
-    if (tabUsersCount) {
-      tabUsersCount.textContent = String(activeCount);
-    }
+    if (tabUsersCount) tabUsersCount.textContent = String(activeCount);
+    if (kpiUsersEl) kpiUsersEl.textContent = String(activeCount);
 
     const showInactive = Boolean(showInactiveCheck?.checked) || activeCount === 0;
     const visibleUsers = showInactive ? cachedUsers : cachedUsers.filter((u) => u.activo);
@@ -374,5 +451,5 @@ export async function renderSuperAdminView(container, session, onLogout) {
     }
   });
 
-  await Promise.allSettled([loadUsers(), terminalesCtrl.reload()]);
+  await Promise.allSettled([loadUsers(), terminalesCtrl.reload(), loadHaDiagnostics()]);
 }

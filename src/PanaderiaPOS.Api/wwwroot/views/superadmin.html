@@ -1,94 +1,252 @@
-<section class="superadmin-container" aria-label="Super Usuario">
-  <header class="sa-header-card">
+<section class="admin-shell" aria-label="Panel Super Usuario">
+  <aside class="admin-sidebar sa-sidebar" aria-label="Menú Super Usuario">
     <div>
-      <h1 class="sa-title">Panel Super Usuario</h1>
-      <p id="superadmin-session-info" class="sa-subtitle">Verificando sesión...</p>
+      <div class="admin-brand">
+        <h2 class="admin-brand-title">Incontro</h2>
+        <p class="admin-brand-sub">Control Maestro · SuperAdmin</p>
+      </div>
+
+      <nav class="admin-nav-groups" aria-label="Secciones Super Usuario">
+        <div>
+          <div class="admin-nav-group-label">Seguridad y Clúster</div>
+          <div class="admin-nav-list">
+            <button id="tab-sa-usuarios" type="button" class="admin-nav-btn active">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <span>Usuarios y Roles</span>
+              </span>
+              <span id="sa-tab-users-count" class="admin-nav-badge">0</span>
+            </button>
+
+            <button id="tab-sa-terminales" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="14" rx="2" />
+                  <path d="M8 21h8M12 18v3" />
+                </svg>
+                <span>Dispositivos Autorizados</span>
+              </span>
+              <span id="sa-tab-terminals-count" class="admin-nav-badge">0</span>
+            </button>
+
+            <button id="tab-sa-ha" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+                <span>Estado HA y Nodos</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="admin-nav-group-label">Accesos Rápidos</div>
+          <div class="admin-nav-list">
+            <button id="btn-sa-to-admin" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="9" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="5" rx="1.5" />
+                  <rect x="14" y="12" width="7" height="9" rx="1.5" />
+                  <rect x="3" y="16" width="7" height="5" rx="1.5" />
+                </svg>
+                <span>Ir a Administración</span>
+              </span>
+            </button>
+
+            <button id="btn-sa-to-pos" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="M6 10h12M6 14h6" />
+                </svg>
+                <span>Ir a Caja POS</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
     </div>
-    <button id="btn-logout-superadmin" type="button" class="btn btn-secondary">Cerrar sesión</button>
-  </header>
 
-  <nav class="sa-tabs-bar" aria-label="Secciones Super Usuario">
-    <button id="tab-sa-usuarios" type="button" class="sa-tab-btn active">
-      <span>Usuarios y Roles</span>
-      <span id="sa-tab-users-count" class="sa-count-pill">0</span>
-    </button>
-    <button id="tab-sa-terminales" type="button" class="sa-tab-btn">
-      <span>Dispositivos Autorizados (+ Vincular)</span>
-      <span id="sa-tab-terminals-count" class="sa-count-pill">0</span>
-    </button>
-  </nav>
-
-  <!-- Sección 1: Gestión de Usuarios y Roles -->
-  <article id="sa-panel-usuarios" class="sa-section-card">
-    <div class="sa-section-header">
-      <div class="sa-section-title-group">
-        <h2 class="sa-section-title">Gestión de Usuarios y Roles</h2>
-        <span id="sa-users-count" class="sa-count-pill">0 activos · 0 inactivos</span>
+    <div class="admin-profile-card">
+      <div>
+        <p id="superadmin-profile-name" class="admin-profile-name">Super Usuario</p>
+        <p id="superadmin-session-info" class="admin-profile-meta">SuperAdmin · Sesión activa</p>
       </div>
-      <label class="checkbox-inline">
-        <input id="sa-show-inactive" type="checkbox" />
-        <span>Mostrar inactivos</span>
-      </label>
+      <button id="btn-logout-superadmin" type="button" class="admin-logout-btn">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <div class="admin-content">
+    <header class="dash-header">
+      <div>
+        <h1 id="sa-dynamic-title" class="dash-title">Usuarios y Roles</h1>
+        <p class="dash-breadcrumb">Super Usuario &gt; Control de Accesos y Seguridad</p>
+      </div>
+      <button id="btn-sa-quick-pair" type="button" class="btn-sa-primary btn-auto">
+        + Vincular Nuevo Dispositivo
+      </button>
+    </header>
+
+    <div class="sa-kpi-strip" aria-label="Resumen de Clúster y Seguridad">
+      <article class="sa-kpi-card">
+        <span class="sa-kpi-label">Usuarios Activos</span>
+        <span id="sa-kpi-users" class="sa-kpi-value">0</span>
+      </article>
+      <article class="sa-kpi-card">
+        <span class="sa-kpi-label">Terminales Autorizadas</span>
+        <span id="sa-kpi-terminals" class="sa-kpi-value">0</span>
+      </article>
+      <article class="sa-kpi-card">
+        <span class="sa-kpi-label">Nodo Activo</span>
+        <span id="sa-kpi-node" class="sa-kpi-value">Verificando...</span>
+      </article>
+      <article class="sa-kpi-card">
+        <span class="sa-kpi-label">Cola Offline</span>
+        <span id="sa-kpi-queue" class="sa-kpi-value">0</span>
+      </article>
     </div>
 
-    <form id="create-user-form" class="sa-user-form">
-      <div class="sa-field">
-        <label for="cu-nombre">Nombre completo</label>
-        <input id="cu-nombre" type="text" class="input-compact" placeholder="Ej. Ana López" required />
+    <!-- Sección 1: Gestión de Usuarios y Roles -->
+    <article id="sa-panel-usuarios" class="sa-section-card">
+      <div class="sa-section-header">
+        <div class="sa-section-title-group">
+          <h2 class="sa-section-title">Gestión de Usuarios y Roles</h2>
+          <span id="sa-users-count" class="sa-count-pill">0 activos · 0 inactivos</span>
+        </div>
+        <label class="checkbox-inline">
+          <input id="sa-show-inactive" type="checkbox" />
+          <span>Mostrar inactivos</span>
+        </label>
       </div>
 
-      <div class="sa-field">
-        <label for="cu-rol">Rol del sistema</label>
-        <select id="cu-rol" class="input-compact" required>
-          <option value="Cajera">Cajera</option>
-          <option value="Administrador">Administrador</option>
-          <option value="SuperAdmin">SuperAdmin</option>
-        </select>
+      <form id="create-user-form" class="sa-user-form">
+        <div class="sa-field">
+          <label for="cu-nombre">Nombre completo</label>
+          <input id="cu-nombre" type="text" class="input-compact" placeholder="Ej. Ana López" required />
+        </div>
+
+        <div class="sa-field">
+          <label for="cu-rol">Rol del sistema</label>
+          <select id="cu-rol" class="input-compact" required>
+            <option value="Cajera">Cajera</option>
+            <option value="Administrador">Administrador</option>
+            <option value="SuperAdmin">SuperAdmin</option>
+          </select>
+        </div>
+
+        <div class="sa-field">
+          <label for="cu-pin">PIN de acceso (6 a 8 dígitos)</label>
+          <input
+            id="cu-pin"
+            type="password"
+            inputmode="numeric"
+            minlength="6"
+            maxlength="8"
+            class="input-compact"
+            placeholder="••••••"
+            required
+          />
+        </div>
+
+        <div id="cu-username-field" class="sa-field sa-field-disabled">
+          <label for="cu-username">Usuario remoto</label>
+          <input id="cu-username" type="text" class="input-compact" placeholder="Solo Admin / SuperAdmin" disabled />
+        </div>
+
+        <div id="cu-password-field" class="sa-field sa-field-disabled">
+          <label for="cu-password">Contraseña remota (mín. 8 car.)</label>
+          <input id="cu-password" type="password" minlength="8" class="input-compact" placeholder="••••••••" disabled />
+        </div>
+
+        <div class="sa-form-submit-wrap">
+          <button type="submit" class="btn-sa-primary">+ Crear Usuario</button>
+        </div>
+      </form>
+
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Acceso Remoto</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="superadmin-users-body"></tbody>
+      </table>
+    </article>
+
+    <!-- Sección 2: Dispositivos Autorizados y Wizard -->
+    <article id="sa-panel-terminales" class="sa-section-card hidden"></article>
+
+    <!-- Sección 3: Estado HA y Nodos -->
+    <article id="sa-panel-ha" class="sa-section-card hidden">
+      <div class="sa-section-header">
+        <div>
+          <h2 class="sa-section-title">Estado de Alta Disponibilidad (HA) y Nodos</h2>
+          <p class="sa-subtitle">Diagnóstico en vivo del clúster SQL Express y almacenamiento local</p>
+        </div>
+        <button id="btn-sa-refresh-ha" type="button" class="btn btn-secondary">
+          Actualizar diagnóstico
+        </button>
       </div>
 
-      <div class="sa-field">
-        <label for="cu-pin">PIN de acceso (6 a 8 dígitos)</label>
-        <input
-          id="cu-pin"
-          type="password"
-          inputmode="numeric"
-          minlength="6"
-          maxlength="8"
-          class="input-compact"
-          placeholder="••••••"
-          required
-        />
+      <div class="sa-ha-grid">
+        <div class="sa-ha-card">
+          <h3 class="sa-ha-card-title">Nodo A — Principal (100.127.7.44)</h3>
+          <div class="sa-ha-row">
+            <span>Estado API</span>
+            <strong id="ha-nodoa-status">Verificando...</strong>
+          </div>
+          <div class="sa-ha-row">
+            <span>Base de Datos</span>
+            <strong id="ha-nodoa-db">PanaderiaPOS_DB</strong>
+          </div>
+          <div class="sa-ha-row">
+            <span>Nodo Reportado</span>
+            <strong id="ha-nodoa-name">-</strong>
+          </div>
+        </div>
+
+        <div class="sa-ha-card">
+          <h3 class="sa-ha-card-title">Nodo B — Hot Standby (100.89.70.21)</h3>
+          <div class="sa-ha-row">
+            <span>Rol Esperado</span>
+            <strong>Hot Standby (RESTORING)</strong>
+          </div>
+          <div class="sa-ha-row">
+            <span>Replicación SQL</span>
+            <strong>Log Shipping cada 5 min</strong>
+          </div>
+          <div class="sa-ha-row">
+            <span>Auto-Failback</span>
+            <strong>Habilitado vía Tailscale</strong>
+          </div>
+        </div>
+
+        <div class="sa-ha-card">
+          <h3 class="sa-ha-card-title">Sincronización Local y PWA</h3>
+          <div class="sa-ha-row">
+            <span>Almacenamiento</span>
+            <strong id="ha-local-storage">IndexedDB</strong>
+          </div>
+          <div class="sa-ha-row">
+            <span>Cola Offline</span>
+            <strong id="ha-local-queue">0 pendientes</strong>
+          </div>
+          <div class="sa-ha-row">
+            <span>Versión App Shell</span>
+            <strong id="ha-sw-version">v30</strong>
+          </div>
+        </div>
       </div>
-
-      <div id="cu-username-field" class="sa-field sa-field-disabled">
-        <label for="cu-username">Usuario remoto</label>
-        <input id="cu-username" type="text" class="input-compact" placeholder="Solo Admin / SuperAdmin" disabled />
-      </div>
-
-      <div id="cu-password-field" class="sa-field sa-field-disabled">
-        <label for="cu-password">Contraseña remota (mín. 8 car.)</label>
-        <input id="cu-password" type="password" minlength="8" class="input-compact" placeholder="••••••••" disabled />
-      </div>
-
-      <div class="sa-form-submit-wrap">
-        <button type="submit" class="btn-sa-primary">+ Crear Usuario</button>
-      </div>
-    </form>
-
-    <table class="sa-table">
-      <thead>
-        <tr>
-          <th>Usuario</th>
-          <th>Rol</th>
-          <th>Acceso Remoto</th>
-          <th>Estado</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody id="superadmin-users-body"></tbody>
-    </table>
-  </article>
-
-  <!-- Sección 2: Dispositivos Autorizados y Wizard (compartida con Administración) -->
-  <article id="sa-panel-terminales" class="sa-section-card hidden"></article>
+    </article>
+  </div>
 </section>

@@ -3,9 +3,9 @@ import {
   ejecutarCorte,
   fetchCortePreviewX,
   fetchCortesHistorial
-} from '../api/corteApi.js?v=29';
-import { printCorteTicket } from '../api/printApi.js?v=29';
-import { showToast } from './toast.js?v=29';
+} from '../api/corteApi.js?v=30';
+import { printCorteTicket } from '../api/printApi.js?v=30';
+import { showToast } from './toast.js?v=30';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';

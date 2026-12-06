@@ -1,14 +1,14 @@
-import { fetchCurrentSession, logoutSession } from './api/authApi.js?v=29';
-import { createFolio } from './api/folioApi.js?v=29';
-import { getAuthToken } from './api/httpClient.js?v=29';
-import { checkServerHealth } from './api/syncApi.js?v=29';
-import { sqliteClient } from './offline/sqliteClient.js?v=29';
-import { syncQueue } from './offline/syncQueue.js?v=29';
-import { renderAuthView } from './ui/authView.js?v=29';
-import { renderPosView } from './ui/posView.js?v=29';
-import { renderAdminView } from './ui/adminView.js?v=29';
-import { renderSuperAdminView } from './ui/superadminView.js?v=29';
-import { showToast } from './ui/toast.js?v=29';
+import { fetchCurrentSession, logoutSession } from './api/authApi.js?v=30';
+import { createFolio } from './api/folioApi.js?v=30';
+import { getAuthToken } from './api/httpClient.js?v=30';
+import { checkServerHealth } from './api/syncApi.js?v=30';
+import { sqliteClient } from './offline/sqliteClient.js?v=30';
+import { syncQueue } from './offline/syncQueue.js?v=30';
+import { renderAuthView } from './ui/authView.js?v=30';
+import { renderPosView } from './ui/posView.js?v=30';
+import { renderAdminView } from './ui/adminView.js?v=30';
+import { renderSuperAdminView } from './ui/superadminView.js?v=30';
+import { showToast } from './ui/toast.js?v=30';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -96,7 +96,7 @@ async function navigateSuperAdmin(target) {
   if (target === 'superadmin') {
     appShell?.classList.remove('pos-mode');
     appRoot.classList.remove('app-main-pos');
-    await renderSuperAdminView(appRoot, activeSession, showLogin);
+    await renderSuperAdminView(appRoot, activeSession, showLogin, navigateSuperAdmin);
   } else if (target === 'admin') {
     appShell?.classList.remove('pos-mode');
     appRoot.classList.remove('app-main-pos', 'app-main-fluid');
@@ -113,7 +113,7 @@ async function handleAuthenticated(session) {
 
   if (session.rol === 'SuperAdmin') {
     superAdminNav?.classList.remove('hidden');
-    await renderSuperAdminView(appRoot, session, showLogin);
+    await renderSuperAdminView(appRoot, session, showLogin, navigateSuperAdmin);
   } else if (session.rol === 'Administrador' || session.rol === 'Maestro') {
     superAdminNav?.classList.add('hidden');
     await renderAdminView(appRoot, session, showLogin);

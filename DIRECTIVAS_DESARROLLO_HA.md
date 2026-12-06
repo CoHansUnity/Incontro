@@ -27,6 +27,7 @@
 - **Integridad de cadena LSN:** `PanaderiaPOS_DB` y `kookayBD` operan en modelo de recuperación `FULL` enviando respaldos de log (`.trn`) cada 5 minutos al Nodo B. Está **prohibido** cambiar el modelo a `SIMPLE`, truncar logs manualmente o restaurar un `.bak` en Nodo A sin reinicializar el Nodo B mediante `01_init_standby_dbs.ps1`.
 - **Migraciones idempotentes:** Prohibido duplicar migraciones o ejecutar resets destructivos (`EnsureDeleted`). Todo script SQL debe ser idempotente (`IF NOT EXISTS`, `IF OBJECT_ID(...) IS NULL`, `COL_LENGTH(...) IS NULL`).
 - **Límite de 10 GB (SQL Server Express):** Evitar almacenar archivos binarios pesados en tablas y respetar las tareas programadas de purga de respaldos antiguos.
+- **Logins de IIS en SQL Server Express:** Cualquier nodo nuevo o reinstalación de SQL Express debe incluir los logins de servidor `IIS APPPOOL\PanaderiaPOS` (y `IIS APPPOOL\PanaderiaPOSPool` si aplica) e `IIS APPPOOL\Kookay` con permisos de acceso a sus respectivas bases para que sobrevivan sin interrupciones tras restauraciones `.bak`.
 
 ---
 

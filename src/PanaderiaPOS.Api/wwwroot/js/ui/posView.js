@@ -1,7 +1,7 @@
 import { logoutSession } from '../api/authApi.js';
 import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js';
 import { printFolioTicket } from '../api/printApi.js';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js';
 import { sqliteClient } from '../offline/sqliteClient.js';
 import { syncQueue } from '../offline/syncQueue.js';
 import { CartManager } from './cartManager.js';
@@ -71,12 +71,25 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const netDotEl = document.getElementById('pos-net-dot');
   const enRutaBadgeEl = document.getElementById('badge-en-ruta');
 
+  let activeNodeName = '';
+
   async function refreshStatusPill() {
     const pending = await syncQueue.getPendingCount();
     const online = navigator.onLine;
+    if (online && !activeNodeName) {
+      try {
+        const h = await checkServerHealth();
+        activeNodeName = h.node || '';
+      } catch {
+        // Ignore health check errors in offline transition
+      }
+    }
+
+    const isBackup = /nodo-b|respaldo/i.test(activeNodeName);
+    const nodeLabel = activeNodeName ? ` · ${activeNodeName}` : '';
     if (operatorNameEl) operatorNameEl.textContent = session.nombre;
-    if (netPillEl) netPillEl.textContent = `${online ? 'En línea' : 'Offline'} · Cola: ${pending}`;
-    netDotEl?.classList.toggle('offline', !online);
+    if (netPillEl) netPillEl.textContent = `${online ? 'En línea' : 'Offline'}${nodeLabel} · Cola: ${pending}`;
+    netDotEl?.classList.toggle('offline', !online || isBackup);
   }
 
   async function refreshEnRutaBadge() {

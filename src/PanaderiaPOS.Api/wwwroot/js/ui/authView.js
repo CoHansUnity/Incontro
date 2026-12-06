@@ -61,7 +61,13 @@ export async function renderAuthView(container, onAuthenticated) {
   if (navigator.onLine) {
     checkServerHealth()
       .then((h) => {
-        if (serverStatusEl) serverStatusEl.textContent = `Conectado (${h.database})`;
+        const nodeName = h.node || 'NODO-LOCAL';
+        const isBackup = /nodo-b|respaldo/i.test(nodeName);
+        if (netPill) {
+          netPill.textContent = `En línea · ${nodeName}`;
+          netPill.className = `badge ${isBackup ? 'badge-offline' : 'badge-online'}`;
+        }
+        if (serverStatusEl) serverStatusEl.textContent = `${nodeName} (${h.database})`;
       })
       .catch(() => {
         if (serverStatusEl) serverStatusEl.textContent = 'Sin conexión (Modo Local)';

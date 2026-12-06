@@ -64,9 +64,11 @@
 }
 
 .app-main.app-main-pos,
-.app-main.app-main-auth {
+.app-main.app-main-auth,
+.app-main.app-main-fluid {
   display: block;
   padding: 0;
+  overflow-x: hidden;
 }
 
 .app-shell.auth-mode > .topbar,

@@ -1,5 +1,6 @@
 import { createFolio } from './api/folioApi.js';
 import { getAuthToken } from './api/httpClient.js';
+import { checkServerHealth } from './api/syncApi.js';
 import { sqliteClient } from './offline/sqliteClient.js';
 import { syncQueue } from './offline/syncQueue.js';
 import { renderAuthView } from './ui/authView.js';
@@ -15,12 +16,23 @@ const syncQueueBadge = document.getElementById('sync-queue-badge');
 const superAdminNav = document.getElementById('superadmin-nav');
 
 let activeSession = null;
+let cachedNodeName = '';
 
-function updateNetworkStatus() {
+async function updateNetworkStatus() {
   if (!networkBadge) return;
   const online = navigator.onLine;
-  networkBadge.textContent = online ? 'En línea' : 'Modo Offline';
-  networkBadge.className = `badge ${online ? 'badge-online' : 'badge-offline'}`;
+  if (online && !cachedNodeName) {
+    try {
+      const h = await checkServerHealth();
+      cachedNodeName = h.node || '';
+    } catch {
+      // Ignore transient health errors
+    }
+  }
+  const isBackup = /nodo-b|respaldo/i.test(cachedNodeName);
+  const nodeSuffix = cachedNodeName ? ` · ${cachedNodeName}` : '';
+  networkBadge.textContent = online ? `En línea${nodeSuffix}` : 'Modo Offline';
+  networkBadge.className = `badge ${online && !isBackup ? 'badge-online' : 'badge-offline'}`;
 }
 
 async function updateSyncQueueBadge() {
@@ -76,9 +88,10 @@ async function navigateSuperAdmin(target) {
     await renderSuperAdminView(appRoot, activeSession, showLogin);
   } else if (target === 'admin') {
     appShell?.classList.remove('pos-mode');
-    appRoot.classList.remove('app-main-pos');
+    appRoot.classList.remove('app-main-pos', 'app-main-fluid');
     await renderAdminView(appRoot, activeSession, showLogin);
   } else {
+    appRoot.classList.remove('app-main-fluid');
     await renderPosView(appRoot, activeSession, showLogin, updateSyncQueueBadge);
   }
 }

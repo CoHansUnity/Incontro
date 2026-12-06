@@ -1,5 +1,313 @@
-/* Estilos del Panel SuperAdmin y Wizard de Vinculación — Incontro */
+/* Diseño Fluido Sin Scroll Horizontal — SuperAdmin Incontro */
 
+.superadmin-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  overflow-x: hidden;
+}
+
+.sa-header-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background-color: var(--brand-cream-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.sa-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--brand-olive-dark);
+}
+
+.sa-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.sa-section-card {
+  background-color: var(--brand-cream-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.sa-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sa-section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.sa-section-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--brand-olive-dark);
+}
+
+.sa-count-pill {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--bg-muted);
+  color: var(--brand-olive-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Formulario explícito con labels */
+.sa-user-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.9rem;
+  align-items: end;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--brand-cream);
+  border: 1px solid var(--border-color);
+}
+
+.sa-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sa-field label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--brand-olive-dark);
+}
+
+.sa-field .input-compact {
+  width: 100%;
+  min-height: 40px;
+}
+
+.sa-field-remote-active .input-compact {
+  border-color: var(--brand-olive-sage);
+  background-color: #ffffff;
+}
+
+.sa-field-disabled {
+  opacity: 0.55;
+}
+
+.sa-form-submit-wrap {
+  display: flex;
+  align-items: flex-end;
+}
+
+.btn-sa-primary {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.55rem 1.1rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: var(--brand-caramel);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-sa-primary:hover {
+  background-color: var(--brand-caramel-hover);
+}
+
+/* Tablas limpias sin desbordamiento */
+.sa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.sa-table th,
+.sa-table td {
+  padding: 0.75rem 0.65rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.sa-table th {
+  background-color: var(--bg-muted);
+  color: var(--brand-olive-dark);
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Badges semánticos */
+.badge-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.badge-role-cajera {
+  background-color: #E7ECD8;
+  color: var(--brand-olive-dark);
+}
+
+.badge-role-admin {
+  background-color: #F6E6D5;
+  color: #8A5828;
+}
+
+.badge-role-super {
+  background-color: var(--brand-olive-dark);
+  color: var(--brand-cream);
+}
+
+.badge-state-active {
+  background-color: #DCE9D5;
+  color: var(--success);
+}
+
+.badge-state-inactive {
+  background-color: #FDECEA;
+  color: var(--danger);
+}
+
+.sa-remote-handle {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--brand-olive-dark);
+  font-weight: 600;
+}
+
+.sa-remote-pin-only {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.sa-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.btn-sa-action {
+  padding: 0.38rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-sa-action:hover {
+  background-color: var(--bg-muted);
+}
+
+.btn-sa-danger {
+  border-color: #F3B8B2;
+  background-color: #FDECEA;
+  color: var(--danger);
+}
+
+.btn-sa-danger:hover {
+  background-color: #FAD7D3;
+}
+
+.ua-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Responsive Móvil (< 768px): Filas a tarjetas táctiles sin scroll horizontal */
+@media (max-width: 767px) {
+  .superadmin-container {
+    padding: 0.85rem;
+    gap: 1rem;
+  }
+
+  .sa-header-card,
+  .sa-section-card {
+    padding: 1rem;
+  }
+
+  .sa-table thead {
+    display: none;
+  }
+
+  .sa-table,
+  .sa-table tbody,
+  .sa-table tr,
+  .sa-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .sa-table tr {
+    margin-bottom: 0.85rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: #ffffff;
+  }
+
+  .sa-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px dashed var(--border-color);
+  }
+
+  .sa-table td:last-child {
+    border-bottom: none;
+    padding-top: 0.6rem;
+    justify-content: flex-start;
+  }
+
+  .sa-table td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+}
+
+/* Wizard Modal */
 .wizard-modal-card {
   width: 100%;
   max-width: 520px;
@@ -38,6 +346,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
+  margin-bottom: 0.85rem;
 }
 
 .wizard-code-box {
@@ -77,4 +386,5 @@
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+  margin-bottom: 0.75rem;
 }

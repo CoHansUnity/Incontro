@@ -44,7 +44,7 @@ function createCategorySvg(destinoOrName = '', className = 'cat-card-icon') {
   return svg;
 }
 
-export async function renderPosView(container, session, onLogout, onQueueChanged) {
+export async function renderPosView(container, session, onLogout, onQueueChanged, onNavigate) {
   const appShell = container.closest('.app-shell');
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
@@ -118,6 +118,21 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   document.getElementById('btn-logout-pos')?.addEventListener('click', handleLogout);
   document.getElementById('btn-logout-pos-mobile')?.addEventListener('click', handleLogout);
+
+  const btnToAdmin = document.getElementById('btn-pos-to-admin');
+  const btnToSuper = document.getElementById('btn-pos-to-superadmin');
+  const isAdminOrSuper = session?.rol === 'Administrador' || session?.rol === 'SuperAdmin' || session?.rol === 'Maestro';
+  const isSuper = session?.rol === 'SuperAdmin';
+
+  if (btnToAdmin && isAdminOrSuper && typeof onNavigate === 'function') {
+    btnToAdmin.classList.remove('hidden');
+    btnToAdmin.addEventListener('click', () => onNavigate('admin'));
+  }
+
+  if (btnToSuper && isSuper && typeof onNavigate === 'function') {
+    btnToSuper.classList.remove('hidden');
+    btnToSuper.addEventListener('click', () => onNavigate('superadmin'));
+  }
 
   const panelVenta = document.getElementById('pos-panel-venta');
   const panelPendientes = document.getElementById('pos-panel-pendientes');

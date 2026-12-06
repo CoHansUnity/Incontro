@@ -102,7 +102,7 @@ async function navigateSuperAdmin(target) {
     await renderAdminView(appRoot, activeSession, showLogin);
   } else {
     appRoot.classList.remove('app-main-fluid');
-    await renderPosView(appRoot, activeSession, showLogin, updateSyncQueueBadge);
+    await renderPosView(appRoot, activeSession, showLogin, updateSyncQueueBadge, navigateSuperAdmin);
   }
 }
 
@@ -118,7 +118,7 @@ async function handleAuthenticated(session) {
     await renderAdminView(appRoot, session, showLogin);
   } else {
     superAdminNav?.classList.add('hidden');
-    await renderPosView(appRoot, session, showLogin, updateSyncQueueBadge);
+    await renderPosView(appRoot, session, showLogin, updateSyncQueueBadge, navigateSuperAdmin);
   }
   await updateSyncQueueBadge();
 }

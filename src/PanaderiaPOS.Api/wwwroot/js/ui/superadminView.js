@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js';
+import { logoutSession } from '../api/authApi.js?v=27';
 import {
   changeUsuarioEstado,
   changeUsuarioPin,
@@ -6,10 +6,10 @@ import {
   deleteUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js';
-import { showToast } from './toast.js';
-import { uiModal } from './uiModal.js';
+} from '../api/usuariosApi.js?v=27';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=27';
+import { showToast } from './toast.js?v=27';
+import { uiModal } from './uiModal.js?v=27';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',

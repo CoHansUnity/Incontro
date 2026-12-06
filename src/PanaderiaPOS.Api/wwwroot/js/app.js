@@ -1,14 +1,14 @@
-import { fetchCurrentSession, logoutSession } from './api/authApi.js';
-import { createFolio } from './api/folioApi.js';
-import { getAuthToken } from './api/httpClient.js';
-import { checkServerHealth } from './api/syncApi.js';
-import { sqliteClient } from './offline/sqliteClient.js';
-import { syncQueue } from './offline/syncQueue.js';
-import { renderAuthView } from './ui/authView.js';
-import { renderPosView } from './ui/posView.js';
-import { renderAdminView } from './ui/adminView.js';
-import { renderSuperAdminView } from './ui/superadminView.js';
-import { showToast } from './ui/toast.js';
+import { fetchCurrentSession, logoutSession } from './api/authApi.js?v=27';
+import { createFolio } from './api/folioApi.js?v=27';
+import { getAuthToken } from './api/httpClient.js?v=27';
+import { checkServerHealth } from './api/syncApi.js?v=27';
+import { sqliteClient } from './offline/sqliteClient.js?v=27';
+import { syncQueue } from './offline/syncQueue.js?v=27';
+import { renderAuthView } from './ui/authView.js?v=27';
+import { renderPosView } from './ui/posView.js?v=27';
+import { renderAdminView } from './ui/adminView.js?v=27';
+import { renderSuperAdminView } from './ui/superadminView.js?v=27';
+import { showToast } from './ui/toast.js?v=27';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');

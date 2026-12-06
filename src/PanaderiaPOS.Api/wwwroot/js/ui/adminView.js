@@ -1,16 +1,16 @@
-import { logoutSession } from '../api/authApi.js';
+import { logoutSession } from '../api/authApi.js?v=27';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile
-} from '../api/catalogoApi.js';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js';
-import { mountAdminCortesPanel } from './cortesView.js';
-import { mountMovimientosView } from './movimientosView.js';
-import { mountSoporteView } from './soporteView.js';
-import { mountTerminalesSection } from './terminalesSection.js';
-import { showToast } from './toast.js';
+} from '../api/catalogoApi.js?v=27';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=27';
+import { mountAdminCortesPanel } from './cortesView.js?v=27';
+import { mountMovimientosView } from './movimientosView.js?v=27';
+import { mountSoporteView } from './soporteView.js?v=27';
+import { mountTerminalesSection } from './terminalesSection.js?v=27';
+import { showToast } from './toast.js?v=27';
 
 function renderCatalogRows(tbody, productos, onOpenHistory) {
   tbody.innerHTML = '';

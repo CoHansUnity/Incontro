@@ -895,3 +895,80 @@ dialog.pending-balances-modal {
   flex-direction: column;
   gap: 0.5rem;
 }
+
+.liquidate-quick-cash {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.liquidate-quick-btn {
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  color: var(--brand-olive-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.liquidate-quick-btn:active {
+  background-color: var(--bg-muted);
+}
+
+.liquidate-change-box {
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.liquidate-change-box.is-ready {
+  background-color: #e9f5ec;
+  border: 1px solid #9bd0a8;
+  color: #1b5e20;
+}
+
+.liquidate-change-box.is-short {
+  background-color: #fff3e0;
+  border: 1px solid #ffb74d;
+  color: #b45309;
+}
+
+.liquidated-receipt-card {
+  padding: 1.1rem;
+  border-radius: 14px;
+  background-color: #ffffff;
+  border: 1px solid #9bd0a8;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.liquidated-receipt-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  color: #1b5e20;
+}
+
+.liquidated-receipt-rows p {
+  margin: 0.25rem 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.liquidated-receipt-change {
+  padding: 0.85rem;
+  border-radius: 10px;
+  background-color: #e9f5ec;
+  border: 1px solid #9bd0a8;
+  color: #1b5e20;
+  font-size: 1.35rem;
+  font-weight: 800;
+}

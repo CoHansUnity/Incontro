@@ -1,16 +1,16 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=38';
-import { createCliente } from '../api/clientesApi.js?v=38';
-import { cancelarFolio, createFolio, fetchFoliosActivos, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=38';
-import { printFolioTicket } from '../api/printApi.js?v=38';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=38';
-import { sqliteClient } from '../offline/sqliteClient.js?v=38';
-import { syncQueue } from '../offline/syncQueue.js?v=38';
-import { CartManager } from './cartManager.js?v=38';
-import { mountPosCortesPanel } from './cortesView.js?v=38';
-import { createOpenPriceNumpadController } from './numpadController.js?v=38';
-import { mountSoporteView } from './soporteView.js?v=38';
-import { showToast } from './toast.js?v=38';
-import { uiModal } from './uiModal.js?v=38';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=39';
+import { createCliente } from '../api/clientesApi.js?v=39';
+import { cancelarFolio, createFolio, fetchFoliosActivos, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=39';
+import { printFolioTicket } from '../api/printApi.js?v=39';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=39';
+import { sqliteClient } from '../offline/sqliteClient.js?v=39';
+import { syncQueue } from '../offline/syncQueue.js?v=39';
+import { CartManager } from './cartManager.js?v=39';
+import { mountPosCortesPanel } from './cortesView.js?v=39';
+import { createOpenPriceNumpadController } from './numpadController.js?v=39';
+import { mountSoporteView } from './soporteView.js?v=39';
+import { showToast } from './toast.js?v=39';
+import { uiModal } from './uiModal.js?v=39';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -988,18 +988,46 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       }
 
       const cashRow = document.createElement('div');
-      cashRow.className = 'form-inline';
+      cashRow.className = 'stack-sm';
+
+      const cashLabel = document.createElement('label');
+      cashLabel.className = 'pending-balance-meta';
+      cashLabel.textContent = 'Efectivo recibido ($)';
+
       const cashInput = document.createElement('input');
       cashInput.type = 'number';
       cashInput.setAttribute('inputmode', 'decimal');
       cashInput.step = '0.01';
       cashInput.min = '0';
       cashInput.className = 'input-compact';
-      cashInput.placeholder = `Efectivo recibido (mín. ${Number(f.saldoPendiente).toFixed(2)})`;
-      const changeSpan = document.createElement('span');
-      changeSpan.className = 'pending-balance-meta';
-      changeSpan.textContent = 'Cambio: $0.00';
-      cashRow.append(cashInput, changeSpan);
+      cashInput.placeholder = `Mín. ${Number(f.saldoPendiente).toFixed(2)}`;
+
+      const quickRow = document.createElement('div');
+      quickRow.className = 'liquidate-quick-cash';
+      const quickOptions = [
+        { label: 'Exacto', value: Number(f.saldoPendiente) },
+        { label: '$50', value: 50 },
+        { label: '$100', value: 100 },
+        { label: '$200', value: 200 },
+        { label: '$500', value: 500 }
+      ];
+      for (const q of quickOptions) {
+        const qb = document.createElement('button');
+        qb.type = 'button';
+        qb.className = 'liquidate-quick-btn';
+        qb.textContent = q.label;
+        qb.addEventListener('click', () => {
+          cashInput.value = q.value.toFixed(2);
+          updateCashState();
+        });
+        quickRow.appendChild(qb);
+      }
+
+      const changeBox = document.createElement('div');
+      changeBox.className = 'liquidate-change-box is-short';
+      changeBox.textContent = `Falta por recibir: ${formatMxn(f.saldoPendiente)}`;
+
+      cashRow.append(cashLabel, cashInput, quickRow, changeBox);
 
       const transferRow = document.createElement('div');
       transferRow.className = 'form-inline hidden';
@@ -1018,31 +1046,62 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       confirmLiqBtn.type = 'button';
       confirmLiqBtn.className = 'btn btn-primary btn-sm';
       confirmLiqBtn.textContent = `Confirmar Cobro (${formatMxn(f.saldoPendiente)})`;
+      confirmLiqBtn.disabled = true;
 
-      cashInput.addEventListener('input', () => {
+      function updateCashState() {
+        const due = Number(f.saldoPendiente);
+        const isCash = methodSelect.value === 'Efectivo';
+        if (!isCash) {
+          confirmLiqBtn.disabled = false;
+          return;
+        }
         const rec = Number(cashInput.value) || 0;
-        const change = Math.max(0, rec - Number(f.saldoPendiente));
-        changeSpan.textContent = `Cambio: ${formatMxn(change)}`;
-      });
+        if (rec >= due) {
+          const change = rec - due;
+          changeBox.className = 'liquidate-change-box is-ready';
+          changeBox.textContent = `Cambio a entregar: ${formatMxn(change)}`;
+          confirmLiqBtn.disabled = false;
+        } else {
+          const missing = due - rec;
+          changeBox.className = 'liquidate-change-box is-short';
+          changeBox.textContent = `Falta por recibir: ${formatMxn(missing)}`;
+          confirmLiqBtn.disabled = true;
+        }
+      }
+
+      cashInput.addEventListener('input', updateCashState);
 
       methodSelect.addEventListener('change', () => {
         const m = methodSelect.value;
         cashRow.classList.toggle('hidden', m !== 'Efectivo');
         transferRow.classList.toggle('hidden', m !== 'Transferencia');
+        updateCashState();
       });
 
       liqBtn.addEventListener('click', () => {
         inlinePanel.classList.toggle('hidden');
+        if (!inlinePanel.classList.contains('hidden')) {
+          updateCashState();
+          if (methodSelect.value === 'Efectivo') cashInput.focus();
+        }
       });
 
       confirmLiqBtn.addEventListener('click', async () => {
         const metodo = methodSelect.value;
         const banco = bankInput.value.trim();
         const referencia = refInput.value.trim();
+        const due = Number(f.saldoPendiente);
+        const recibido = metodo === 'Efectivo' ? (Number(cashInput.value) || 0) : due;
+
+        if (metodo === 'Efectivo' && recibido < due) {
+          showToast('El efectivo recibido es menor al saldo pendiente.', 'error');
+          return;
+        }
         if (metodo === 'Transferencia' && referencia.length < 4) {
           showToast('Ingresa la referencia de transferencia (mín. 4 caracteres).', 'error');
           return;
         }
+
         confirmLiqBtn.disabled = true;
         try {
           await liquidarFolio(f.id, {
@@ -1051,11 +1110,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
             referencia: metodo === 'Transferencia' ? referencia : null,
             motivo: 'Liquidación de saldo pendiente en Caja POS'
           });
-          showToast(`Folio #${f.numeroFolioConsecutivo} liquidado (${metodo}).`, 'success');
           await refreshPendingBalances();
-          renderPendingBalancesModal();
           await loadPendingFolios();
           await refreshEnRutaBadge();
+
+          const cambio = Math.max(0, recibido - due);
+          renderLiquidatedConfirmation({
+            folioNum: f.numeroFolioConsecutivo,
+            saldoCobrado: due,
+            metodo,
+            efectivoRecibido: recibido,
+            cambio
+          });
         } catch (err) {
           confirmLiqBtn.disabled = false;
           showToast(err.message || 'No se pudo liquidar el saldo.', 'error');
@@ -1066,6 +1132,53 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       card.append(head, meta, amounts, liqBtn, inlinePanel);
       pendingBalancesList.appendChild(card);
     }
+  }
+
+  function renderLiquidatedConfirmation({ folioNum, saldoCobrado, metodo, efectivoRecibido, cambio }) {
+    if (!pendingBalancesList) return;
+    if (pendingBalancesSubtitle) {
+      pendingBalancesSubtitle.textContent = `Folio #${folioNum}`;
+    }
+
+    pendingBalancesList.innerHTML = '';
+    const receipt = document.createElement('div');
+    receipt.className = 'liquidated-receipt-card';
+
+    const title = document.createElement('h4');
+    title.className = 'liquidated-receipt-title';
+    title.textContent = `Saldo Liquidado · Folio #${folioNum}`;
+
+    const rows = document.createElement('div');
+    rows.className = 'liquidated-receipt-rows';
+    rows.innerHTML = `
+      <p><span>Saldo cobrado:</span> <strong>${formatMxn(saldoCobrado)}</strong></p>
+      <p><span>Método:</span> <strong>${metodo}</strong></p>
+      ${metodo === 'Efectivo' ? `<p><span>Efectivo recibido:</span> <strong>${formatMxn(efectivoRecibido)}</strong></p>` : ''}
+    `;
+
+    receipt.append(title, rows);
+
+    if (metodo === 'Efectivo') {
+      const changeEl = document.createElement('div');
+      changeEl.className = 'liquidated-receipt-change';
+      changeEl.textContent = `Cambio a entregar: ${formatMxn(cambio)}`;
+      receipt.appendChild(changeEl);
+    }
+
+    const doneBtn = document.createElement('button');
+    doneBtn.type = 'button';
+    doneBtn.className = 'btn btn-primary';
+    doneBtn.textContent = 'Listo / Cerrar';
+    doneBtn.addEventListener('click', () => {
+      if (typeof pendingBalancesModal?.close === 'function') {
+        pendingBalancesModal.close();
+      } else {
+        pendingBalancesModal?.removeAttribute('open');
+      }
+    });
+
+    receipt.appendChild(doneBtn);
+    pendingBalancesList.appendChild(receipt);
   }
 
   async function openPendingBalancesModal() {

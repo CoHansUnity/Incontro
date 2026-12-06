@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace PanaderiaPOS.Api.Services;
 
 /// <summary>
-/// Tracks consecutive failed login attempts per IP and enforces a global circuit breaker against distributed brute-force.
+/// Tracks consecutive failed login attempts per IP and enforces a global sliding-window circuit breaker.
 /// </summary>
 public sealed class LoginLockoutService
 {
@@ -14,53 +14,47 @@ public sealed class LoginLockoutService
     }
 
     private readonly ConcurrentDictionary<string, AttemptState> _attempts = new();
-    private readonly Queue<DateTimeOffset> _globalFailureWindow = new();
+    private readonly Queue<DateTimeOffset> _globalFailures = new();
     private readonly object _globalLock = new();
-    private DateTimeOffset? _globalCircuitOpenUntilUtc;
+    private DateTimeOffset? _globalLockedUntilUtc;
 
     private readonly int _maxFailures;
     private readonly TimeSpan _lockoutDuration;
-    private readonly int _globalCircuitThreshold;
-    private readonly TimeSpan _globalCircuitWindow;
-    private readonly TimeSpan _globalCircuitDuration;
+    private readonly int _circuitMaxFailures;
+    private readonly TimeSpan _circuitWindow;
+    private readonly TimeSpan _circuitLockout;
 
     public LoginLockoutService(IConfiguration configuration)
     {
         _maxFailures = configuration.GetValue("Security:MaxConsecutiveFailedLogins", 5);
-        int lockoutMinutes = configuration.GetValue("Security:LockoutMinutes", 5);
-        _lockoutDuration = TimeSpan.FromMinutes(lockoutMinutes);
-
-        _globalCircuitThreshold = configuration.GetValue("Security:GlobalCircuitBreakerThreshold", 15);
-        _globalCircuitWindow = TimeSpan.FromMinutes(configuration.GetValue("Security:GlobalCircuitBreakerWindowMinutes", 5));
-        _globalCircuitDuration = TimeSpan.FromMinutes(configuration.GetValue("Security:GlobalCircuitBreakerDurationMinutes", 15));
+        _lockoutDuration = TimeSpan.FromMinutes(configuration.GetValue("Security:LockoutMinutes", 5));
+        _circuitMaxFailures = configuration.GetValue("Security:CircuitBreakerMaxFailures", 15);
+        _circuitWindow = TimeSpan.FromMinutes(configuration.GetValue("Security:CircuitBreakerWindowMinutes", 5));
+        _circuitLockout = TimeSpan.FromMinutes(configuration.GetValue("Security:CircuitBreakerLockoutMinutes", 15));
     }
 
-    public bool IsLockedOut(string ipAddress, out TimeSpan remaining, out bool isGlobalCircuitBreaker)
+    public bool IsLockedOut(string ipAddress, out TimeSpan remaining)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-
         lock (_globalLock)
         {
-            if (_globalCircuitOpenUntilUtc is { } globalUntil)
+            if (_globalLockedUntilUtc is { } globalUntil)
             {
-                if (globalUntil > now)
+                if (globalUntil > DateTimeOffset.UtcNow)
                 {
-                    remaining = globalUntil - now;
-                    isGlobalCircuitBreaker = true;
+                    remaining = globalUntil - DateTimeOffset.UtcNow;
                     return true;
                 }
 
-                _globalCircuitOpenUntilUtc = null;
-                _globalFailureWindow.Clear();
+                _globalLockedUntilUtc = null;
+                _globalFailures.Clear();
             }
         }
 
         if (_attempts.TryGetValue(ipAddress, out AttemptState? state) && state.LockedUntilUtc is { } until)
         {
-            if (until > now)
+            if (until > DateTimeOffset.UtcNow)
             {
-                remaining = until - now;
-                isGlobalCircuitBreaker = false;
+                remaining = until - DateTimeOffset.UtcNow;
                 return true;
             }
 
@@ -69,7 +63,6 @@ public sealed class LoginLockoutService
         }
 
         remaining = TimeSpan.Zero;
-        isGlobalCircuitBreaker = false;
         return false;
     }
 
@@ -89,16 +82,16 @@ public sealed class LoginLockoutService
 
         lock (_globalLock)
         {
-            DateTimeOffset cutoff = now - _globalCircuitWindow;
-            while (_globalFailureWindow.Count > 0 && _globalFailureWindow.Peek() < cutoff)
+            _globalFailures.Enqueue(now);
+            DateTimeOffset cutoff = now - _circuitWindow;
+            while (_globalFailures.Count > 0 && _globalFailures.Peek() < cutoff)
             {
-                _globalFailureWindow.Dequeue();
+                _globalFailures.Dequeue();
             }
 
-            _globalFailureWindow.Enqueue(now);
-            if (_globalFailureWindow.Count > _globalCircuitThreshold)
+            if (_globalFailures.Count >= _circuitMaxFailures)
             {
-                _globalCircuitOpenUntilUtc = now.Add(_globalCircuitDuration);
+                _globalLockedUntilUtc = now.Add(_circuitLockout);
             }
         }
     }

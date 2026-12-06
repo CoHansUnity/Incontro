@@ -3,40 +3,38 @@ using System.Net;
 namespace PanaderiaPOS.Api.Services;
 
 /// <summary>
-/// Resolves the real client IP address, trusting Cloudflare/proxy headers only when the socket originates from loopback.
+/// Resolves real client IP safely from Cloudflare/proxy headers only when originating from loopback (cloudflared).
 /// </summary>
 public static class ClientIpResolver
 {
-    public static string Resolve(HttpContext httpContext)
+    public static string Resolve(HttpContext context)
     {
-        IPAddress? remoteIp = httpContext.Connection.RemoteIpAddress;
-        if (remoteIp is null)
+        IPAddress? remoteIp = context.Connection.RemoteIpAddress;
+        if (remoteIp is not null && IsLoopbackAddress(remoteIp))
         {
-            return "unknown";
-        }
-
-        bool isLoopback = IPAddress.IsLoopback(remoteIp) ||
-                          (remoteIp.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(remoteIp.MapToIPv4()));
-
-        if (isLoopback)
-        {
-            string? cfIp = httpContext.Request.Headers["CF-Connecting-IP"].FirstOrDefault();
+            string? cfIp = context.Request.Headers["CF-Connecting-IP"].FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(cfIp) && IPAddress.TryParse(cfIp.Trim(), out IPAddress? parsedCf))
             {
                 return parsedCf.ToString();
             }
 
-            string? forwarded = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(forwarded))
+            string? xff = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(xff))
             {
-                string firstIp = forwarded.Split(',')[0].Trim();
-                if (IPAddress.TryParse(firstIp, out IPAddress? parsedFwd))
+                string first = xff.Split(',')[0].Trim();
+                if (IPAddress.TryParse(first, out IPAddress? parsedXff))
                 {
-                    return parsedFwd.ToString();
+                    return parsedXff.ToString();
                 }
             }
         }
 
-        return remoteIp.IsIPv4MappedToIPv6 ? remoteIp.MapToIPv4().ToString() : remoteIp.ToString();
+        return remoteIp?.ToString() ?? "unknown";
+    }
+
+    private static bool IsLoopbackAddress(IPAddress ip)
+    {
+        if (IPAddress.IsLoopback(ip)) return true;
+        return ip.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(ip.MapToIPv4());
     }
 }

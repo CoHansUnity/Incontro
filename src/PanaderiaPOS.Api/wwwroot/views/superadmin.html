@@ -6,7 +6,9 @@
         <p id="superadmin-session-info" class="card-subtitle"></p>
       </div>
       <div class="form-inline">
-        <button id="btn-open-pairing-wizard" type="button" class="btn btn-pair-cta">+ Vincular Nuevo Dispositivo</button>
+        <button id="btn-open-pairing-wizard" type="button" class="btn btn-primary btn-auto">
+          + Vincular Nuevo Dispositivo
+        </button>
         <button id="btn-logout-superadmin" type="button" class="btn btn-secondary">Cerrar sesión</button>
       </div>
     </div>
@@ -28,10 +30,8 @@
         placeholder="PIN (6-8 dígitos)"
         required
       />
-      <div id="cu-remote-fields" class="sa-remote-fields hidden">
-        <input id="cu-username" type="text" class="input-compact" maxlength="60" placeholder="Usuario remoto (opcional)" />
-        <input id="cu-password" type="password" class="input-compact" minlength="8" placeholder="Contraseña remota (8+)" />
-      </div>
+      <input id="cu-username" type="text" class="input-compact" placeholder="Usuario remoto (Admin/Super)" />
+      <input id="cu-password" type="password" minlength="8" class="input-compact" placeholder="Contraseña remota (mín 8)" />
       <button type="submit" class="btn btn-primary btn-auto">Crear Usuario</button>
     </form>
 
@@ -42,7 +42,7 @@
             <th>ID</th>
             <th>Nombre</th>
             <th>Rol</th>
-            <th>Acceso Remoto</th>
+            <th>Usuario Remoto</th>
             <th>Estado</th>
             <th>Acciones</th>
           </tr>
@@ -55,17 +55,16 @@
   <article class="card">
     <div class="toolbar">
       <div>
-        <h2 class="card-title">Terminales Autorizadas</h2>
-        <p class="card-subtitle">Equipos con permiso de acceso rápido por PIN (X-Terminal-Token)</p>
+        <h3 class="card-title">Terminales Autorizadas</h3>
+        <p class="card-subtitle">Dispositivos habilitados para acceso rápido con PIN</p>
       </div>
-      <button id="btn-refresh-terminales" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
     </div>
 
     <div class="table-wrap">
       <table class="data-table">
         <thead>
           <tr>
-            <th>Nombre</th>
+            <th>Terminal</th>
             <th>Navegador / SO</th>
             <th>IP Registro</th>
             <th>Último Acceso</th>
@@ -73,67 +72,56 @@
             <th>Acción</th>
           </tr>
         </thead>
-        <tbody id="superadmin-terminales-body"></tbody>
+        <tbody id="superadmin-terminals-body"></tbody>
       </table>
     </div>
   </article>
 </section>
 
-<div id="pairing-wizard-modal" class="wizard-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
-  <div class="wizard-modal">
-    <div class="wizard-header">
-      <div>
-        <h3 id="wizard-title" class="card-title">Vincular Nuevo Dispositivo</h3>
-        <p class="card-subtitle">Asistente guiado de autorización</p>
-      </div>
-      <button id="btn-close-wizard" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+<div id="pairing-wizard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+  <div class="card wizard-modal-card">
+    <div class="toolbar">
+      <h3 id="wiz-title" class="card-title">Vincular Nuevo Dispositivo</h3>
+      <button id="btn-wiz-close" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
     </div>
 
     <div class="wizard-steps-bar">
-      <div id="wiz-pill-1" class="wizard-step-pill active">1. Equipo</div>
-      <div id="wiz-pill-2" class="wizard-step-pill">2. Código / QR</div>
-      <div id="wiz-pill-3" class="wizard-step-pill">3. Confirmación</div>
+      <span id="wiz-pill-1" class="wizard-step-pill active">1. Equipo</span>
+      <span id="wiz-pill-2" class="wizard-step-pill">2. Código y QR</span>
+      <span id="wiz-pill-3" class="wizard-step-pill">3. Listo</span>
     </div>
 
-    <!-- Paso 1 -->
-    <form id="wizard-step-1" class="auth-form-stack">
-      <div class="wizard-type-grid">
-        <button type="button" class="wizard-type-btn active" data-device-type="Tablet de Caja">Tablet de Caja</button>
-        <button type="button" class="wizard-type-btn" data-device-type="Móvil Administración">Móvil Administración</button>
+    <div id="wizard-step-1">
+      <div class="form-group">
+        <label for="wiz-device-name">Nombre del dispositivo</label>
+        <input id="wiz-device-name" type="text" class="input-compact" placeholder="Ej. Tablet Mostrador 1" />
       </div>
-      <div class="auth-field">
-        <label for="wiz-device-name" class="auth-label">Nombre del dispositivo</label>
-        <input id="wiz-device-name" type="text" class="auth-input" maxlength="100" placeholder="Ej. Tablet Mostrador 1" required />
+      <div class="wizard-type-toggle">
+        <button id="wiz-type-pos" type="button" class="btn btn-secondary btn-sm">Tablet de Caja</button>
+        <button id="wiz-type-admin" type="button" class="btn btn-secondary btn-sm">Móvil Administración</button>
       </div>
-      <div class="wizard-actions-row">
-        <button id="btn-wiz-generate" type="submit" class="btn btn-primary btn-auto">Generar Código y QR</button>
-      </div>
-    </form>
-
-    <!-- Paso 2 -->
-    <div id="wizard-step-2" class="auth-form-stack hidden">
-      <div class="wizard-qr-box">
-        <div id="wiz-code-display" class="wizard-code-display">INC-XXXX</div>
-        <div id="wiz-qr-container"></div>
-        <div id="wiz-countdown" class="wizard-countdown">Válido por 30:00</div>
-      </div>
-      <p class="card-subtitle">
-        Escanea el QR con la cámara de la tablet/celular o envía el enlace directo. Esperando confirmación en vivo...
-      </p>
-      <div class="wizard-actions-row">
-        <button id="btn-wiz-copy-link" type="button" class="btn btn-secondary">Copiar Enlace Directo</button>
-      </div>
+      <button id="btn-wiz-generate" type="button" class="btn btn-primary" style="margin-top:0.85rem">
+        Generar Código y QR
+      </button>
     </div>
 
-    <!-- Paso 3 -->
+    <div id="wizard-step-2" class="hidden">
+      <div class="wizard-code-box">
+        <div>Código temporal de vinculación</div>
+        <div id="wiz-code-display" class="wizard-code-big">INC-XXXX</div>
+        <small id="wiz-countdown">Válido por 30:00</small>
+      </div>
+      <div id="wiz-qr-container" class="wizard-qr-wrap"></div>
+      <button id="btn-wiz-copy-link" type="button" class="btn btn-secondary">Copiar Enlace Directo</button>
+      <p class="card-subtitle">Esperando confirmación del dispositivo en vivo...</p>
+    </div>
+
     <div id="wizard-step-3" class="hidden">
       <div class="wizard-success-box">
-        <h4 class="wizard-success-title">¡Dispositivo vinculado y listo para operar!</h4>
-        <p id="wiz-success-detail" class="card-subtitle"></p>
+        <h3>¡Dispositivo vinculado y listo para operar!</h3>
+        <p id="wiz-success-name"></p>
       </div>
-      <div class="wizard-actions-row">
-        <button id="btn-wiz-finish" type="button" class="btn btn-primary btn-auto">Finalizar</button>
-      </div>
+      <button id="btn-wiz-done" type="button" class="btn btn-primary" style="margin-top:0.75rem">Finalizar</button>
     </div>
   </div>
 </div>

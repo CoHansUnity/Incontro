@@ -285,6 +285,66 @@
   box-shadow: 0 2px 0 #8A5828;
 }
 
+.auth-discreet-link {
+  margin-top: 0.75rem;
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  color: var(--brand-olive-sage);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.auth-hybrid-card {
+  align-items: stretch;
+  gap: 0.9rem;
+}
+
+.auth-hybrid-header {
+  text-align: left;
+}
+
+.auth-title-compact {
+  font-size: 2rem;
+}
+
+.hybrid-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-muted);
+}
+
+.hybrid-tab {
+  padding: 0.5rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.hybrid-tab.active {
+  background-color: var(--brand-olive-dark);
+  color: var(--brand-cream);
+}
+
+.hybrid-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hybrid-form .form-group {
+  margin-bottom: 0;
+}
+
 /* Tablet y Escritorio (>= 768px): Fondo panorámico anclado a la derecha */
 @media (min-width: 768px) {
   .auth-editorial {

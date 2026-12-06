@@ -5,12 +5,16 @@ public sealed record PinLoginRequest(string Pin);
 public sealed record RemoteLoginRequest(
     string Username,
     string Password,
-    bool RecordarDispositivo = false,
-    string? NombreDispositivo = null);
+    bool RecordarDispositivo,
+    string? NombreDispositivo);
 
 public sealed record VincularTerminalRequest(
-    string NombreTerminal,
-    string CodigoVinculacion);
+    string Codigo,
+    string NombreTerminal);
+
+public sealed record VincularTerminalResponse(
+    string TerminalToken,
+    string NombreTerminal);
 
 public sealed record AuthSessionResponse(
     string Token,

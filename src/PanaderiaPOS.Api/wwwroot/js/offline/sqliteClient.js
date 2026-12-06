@@ -160,6 +160,26 @@ class OfflineDatabaseClient {
     });
   }
 
+  async saveTerminalToken(token) {
+    const db = await this.ensureDb();
+    return runTx(db, ['meta'], 'readwrite', (tx) => {
+      tx.objectStore('meta').put({ key: 'terminalToken', value: token });
+    });
+  }
+
+  async getTerminalToken() {
+    const db = await this.ensureDb();
+    const row = await runTx(db, ['meta'], 'readonly', (tx) => getOneFromStore(tx.objectStore('meta'), 'terminalToken'));
+    return row?.value || null;
+  }
+
+  async clearTerminalToken() {
+    const db = await this.ensureDb();
+    return runTx(db, ['meta'], 'readwrite', (tx) => {
+      tx.objectStore('meta').delete('terminalToken');
+    });
+  }
+
   getStatus() {
     return {
       initialized: this.initialized,

@@ -16,6 +16,7 @@ builder.Services.AddScoped<UserSeedService>();
 builder.Services.AddScoped<ExcelImportService>();
 builder.Services.AddScoped<FolioService>();
 builder.Services.AddScoped<CorteService>();
+builder.Services.AddScoped<TerminalService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

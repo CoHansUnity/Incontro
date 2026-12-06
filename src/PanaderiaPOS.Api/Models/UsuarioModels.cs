@@ -5,8 +5,7 @@ public sealed record UsuarioPublicDto(
     string Nombre,
     string Rol,
     bool Activo,
-    string? Username = null,
-    bool TienePassword = false);
+    string? Username = null);
 
 public sealed record CreateUsuarioRequest(
     string Nombre,
@@ -23,17 +22,25 @@ public sealed record UpdateUsuarioRequest(
 
 public sealed record ChangePinRequest(string Pin);
 
-public sealed record ChangeCredencialesRequest(string? Username, string? Password);
-
 public sealed record ChangeEstadoRequest(bool Activo);
 
-public sealed record TerminalAutorizadaDto(
+public sealed record TerminalDto(
     int Id,
     string NombreTerminal,
-    string UserAgentResumen,
-    string IpRegistro,
+    string? UserAgentResumen,
+    string? IpRegistro,
     bool Activa,
     DateTime FechaRegistro,
     DateTime? UltimoAcceso);
 
-public sealed record GenerarCodigoTerminalRequest(string NombreTerminalSugerido);
+public sealed record GenerarCodigoRequest(string NombreTerminalSugerido);
+
+public sealed record GenerarCodigoResponse(
+    int CodigoId,
+    string Codigo,
+    DateTime ExpiraEn);
+
+public sealed record CodigoEstadoResponse(
+    bool Usado,
+    DateTime ExpiraEn,
+    string NombreTerminal);

@@ -1,147 +1,120 @@
-import { consultarEstadoCodigo, generarCodigoTerminal } from '../api/usuariosApi.js';
+import { fetchCodigoEstado, generarCodigoVinculacion } from '../api/usuariosApi.js';
 import { renderQrSvg } from './qrGenerator.js';
 import { showToast } from './toast.js';
 
-export function initTerminalesWizard(onTerminalLinked) {
-  const modal = document.getElementById('pairing-wizard-modal');
-  const openBtn = document.getElementById('btn-open-pairing-wizard');
-  const closeBtn = document.getElementById('btn-close-wizard');
-  const finishBtn = document.getElementById('btn-wiz-finish');
+export function createTerminalesWizard(modalEl, onPaired) {
+  const step1 = modalEl.querySelector('#wizard-step-1');
+  const step2 = modalEl.querySelector('#wizard-step-2');
+  const step3 = modalEl.querySelector('#wizard-step-3');
+  const pill1 = modalEl.querySelector('#wiz-pill-1');
+  const pill2 = modalEl.querySelector('#wiz-pill-2');
+  const pill3 = modalEl.querySelector('#wiz-pill-3');
 
-  const pill1 = document.getElementById('wiz-pill-1');
-  const pill2 = document.getElementById('wiz-pill-2');
-  const pill3 = document.getElementById('wiz-pill-3');
-
-  const step1 = document.getElementById('wizard-step-1');
-  const step2 = document.getElementById('wizard-step-2');
-  const step3 = document.getElementById('wizard-step-3');
-
-  const deviceNameInput = document.getElementById('wiz-device-name');
-  const codeDisplay = document.getElementById('wiz-code-display');
-  const qrContainer = document.getElementById('wiz-qr-container');
-  const countdownEl = document.getElementById('wiz-countdown');
-  const copyBtn = document.getElementById('btn-wiz-copy-link');
-  const successDetail = document.getElementById('wiz-success-detail');
+  const nameInput = modalEl.querySelector('#wiz-device-name');
+  const typePosBtn = modalEl.querySelector('#wiz-type-pos');
+  const typeAdminBtn = modalEl.querySelector('#wiz-type-admin');
+  const codeTextEl = modalEl.querySelector('#wiz-code-display');
+  const qrContainer = modalEl.querySelector('#wiz-qr-container');
+  const countdownEl = modalEl.querySelector('#wiz-countdown');
+  const successNameEl = modalEl.querySelector('#wiz-success-name');
 
   let pollTimerId = null;
   let countdownTimerId = null;
-  let currentShareUrl = '';
-  let selectedType = 'Tablet de Caja';
+  let generatedUrl = '';
 
   function stopTimers() {
-    if (pollTimerId) {
-      clearInterval(pollTimerId);
-      pollTimerId = null;
-    }
-    if (countdownTimerId) {
-      clearInterval(countdownTimerId);
-      countdownTimerId = null;
-    }
+    if (pollTimerId) clearInterval(pollTimerId);
+    if (countdownTimerId) clearInterval(countdownTimerId);
+    pollTimerId = null;
+    countdownTimerId = null;
   }
 
-  function setStep(stepNum) {
+  function showStep(stepNum) {
     step1?.classList.toggle('hidden', stepNum !== 1);
     step2?.classList.toggle('hidden', stepNum !== 2);
     step3?.classList.toggle('hidden', stepNum !== 3);
 
-    pill1?.classList.toggle('active', stepNum === 1);
-    pill1?.classList.toggle('done', stepNum > 1);
-    pill2?.classList.toggle('active', stepNum === 2);
-    pill2?.classList.toggle('done', stepNum > 2);
-    pill3?.classList.toggle('active', stepNum === 3);
-    pill3?.classList.toggle('done', stepNum === 3);
+    pill1.className = `wizard-step-pill ${stepNum === 1 ? 'active' : 'done'}`;
+    pill2.className = `wizard-step-pill ${stepNum === 2 ? 'active' : stepNum > 2 ? 'done' : ''}`;
+    pill3.className = `wizard-step-pill ${stepNum === 3 ? 'done' : ''}`;
   }
 
-  function closeWizard() {
+  function open() {
     stopTimers();
-    modal?.classList.add('hidden');
+    nameInput.value = '';
+    showStep(1);
+    modalEl.classList.remove('hidden');
+    nameInput.focus();
   }
 
-  function openWizard() {
+  function close() {
     stopTimers();
-    setStep(1);
-    if (deviceNameInput) {
-      deviceNameInput.value = selectedType === 'Tablet de Caja' ? 'Tablet Mostrador 1' : 'Celular Administración';
-    }
-    modal?.classList.remove('hidden');
+    modalEl.classList.add('hidden');
   }
 
-  for (const btn of modal?.querySelectorAll('.wizard-type-btn') || []) {
-    btn.addEventListener('click', () => {
-      for (const b of modal.querySelectorAll('.wizard-type-btn')) b.classList.remove('active');
-      btn.classList.add('active');
-      selectedType = btn.getAttribute('data-device-type') || 'Tablet de Caja';
-      if (deviceNameInput) {
-        deviceNameInput.value = selectedType === 'Tablet de Caja' ? 'Tablet Mostrador 1' : 'Celular Administración';
-      }
-    });
-  }
-
-  openBtn?.addEventListener('click', openWizard);
-  closeBtn?.addEventListener('click', closeWizard);
-  finishBtn?.addEventListener('click', closeWizard);
-
-  copyBtn?.addEventListener('click', async () => {
-    if (!currentShareUrl) return;
-    try {
-      await navigator.clipboard.writeText(currentShareUrl);
-      showToast('Enlace directo copiado al portapapeles', 'success');
-    } catch {
-      window.prompt('Copia este enlace de vinculación:', currentShareUrl);
-    }
+  typePosBtn?.addEventListener('click', () => {
+    if (!nameInput.value.trim()) nameInput.value = 'Tablet Mostrador 1';
   });
 
-  step1?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const nombre = deviceNameInput?.value.trim() || selectedType;
-    const genBtn = document.getElementById('btn-wiz-generate');
-    if (genBtn) genBtn.disabled = true;
+  typeAdminBtn?.addEventListener('click', () => {
+    if (!nameInput.value.trim()) nameInput.value = 'Móvil Administración';
+  });
+
+  modalEl.querySelector('#btn-wiz-generate')?.addEventListener('click', async () => {
+    const nombre = nameInput.value.trim();
+    if (!nombre) {
+      showToast('Escribe un nombre para identificar el equipo.', 'error');
+      return;
+    }
 
     try {
-      const data = await generarCodigoTerminal(nombre);
-      const codigo = data.codigo;
-      const codigoId = data.codigoId;
-      const expiraMs = new Date(data.expiraEn).getTime();
+      const res = await generarCodigoVinculacion(nombre);
+      generatedUrl = `${window.location.origin}/?pair=${encodeURIComponent(res.codigo)}&name=${encodeURIComponent(nombre)}`;
 
-      currentShareUrl = `${window.location.origin}/?pair=${encodeURIComponent(codigo)}&name=${encodeURIComponent(nombre)}`;
-      if (codeDisplay) codeDisplay.textContent = codigo;
-      if (qrContainer) qrContainer.innerHTML = renderQrSvg(currentShareUrl, 196);
+      codeTextEl.textContent = res.codigo;
+      qrContainer.innerHTML = '';
+      qrContainer.appendChild(renderQrSvg(generatedUrl, 176));
+      showStep(2);
 
-      setStep(2);
-
+      const expiresMs = new Date(res.expiraEn).getTime();
       countdownTimerId = setInterval(() => {
-        const diffSec = Math.max(0, Math.floor((expiraMs - Date.now()) / 1000));
-        const mm = String(Math.floor(diffSec / 60)).padStart(2, '0');
-        const ss = String(diffSec % 60).padStart(2, '0');
-        if (countdownEl) {
-          countdownEl.textContent = diffSec > 0 ? `Válido por ${mm}:${ss}` : 'Código expirado';
-        }
+        const diffSec = Math.max(0, Math.floor((expiresMs - Date.now()) / 1000));
+        const min = Math.floor(diffSec / 60);
+        const sec = String(diffSec % 60).padStart(2, '0');
+        countdownEl.textContent = `Válido por ${min}:${sec}`;
         if (diffSec === 0) stopTimers();
       }, 1000);
 
       pollTimerId = setInterval(async () => {
         try {
-          const status = await consultarEstadoCodigo(codigoId);
+          const status = await fetchCodigoEstado(res.codigoId);
           if (status.usado) {
             stopTimers();
-            if (successDetail) {
-              successDetail.textContent = `Equipo "${status.nombreTerminal || nombre}" autorizado correctamente.`;
-            }
-            setStep(3);
-            if (typeof onTerminalLinked === 'function') {
-              await onTerminalLinked();
-            }
+            successNameEl.textContent = `Equipo '${status.nombreTerminal}' vinculado correctamente.`;
+            showStep(3);
+            if (onPaired) await onPaired();
           }
         } catch {
-          // Ignore transient poll errors
+          // Ignore transient polling failures
         }
       }, 3000);
     } catch (err) {
-      showToast(err.message || 'No se pudo generar el código de vinculación', 'error');
-    } finally {
-      if (genBtn) genBtn.disabled = false;
+      showToast(err.message || 'No se pudo generar el código.', 'error');
     }
   });
 
-  return { destroy: stopTimers };
+  modalEl.querySelector('#btn-wiz-copy-link')?.addEventListener('click', async () => {
+    if (!generatedUrl) return;
+    try {
+      await navigator.clipboard.writeText(generatedUrl);
+      showToast('Enlace directo copiado al portapapeles', 'success');
+    } catch {
+      window.prompt('Copia este enlace directo:', generatedUrl);
+    }
+  });
+
+  modalEl.querySelector('#btn-wiz-close')?.addEventListener('click', close);
+  modalEl.querySelector('#btn-wiz-done')?.addEventListener('click', close);
+
+  return { open, close };
 }

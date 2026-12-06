@@ -65,6 +65,19 @@
   <!-- Zona 2: Área Central -->
   <main class="pos-main-area">
     <header class="pos-center-header">
+      <div class="pos-status-chip pos-header-status-row">
+        <div class="pos-status-group">
+          <span id="pos-net-dot" class="status-dot"></span>
+          <span id="pos-operator-name">Cajera</span>
+          <button id="btn-switch-cashier" type="button" class="btn-switch-cashier" title="Cambiar cajera sin perder la comanda">Cambiar PIN</button>
+        </div>
+        <div class="pos-status-group">
+          <button id="btn-pending-balances" type="button" class="btn-pending-balances">Por Cobrar: 0 · $0.00</button>
+          <span id="pos-net-pill">En línea · Cola: 0</span>
+          <button id="btn-logout-pos-mobile" type="button" class="btn-mobile-logout">Salir</button>
+        </div>
+      </div>
+
       <div class="pos-search-wrap">
         <div class="pos-search-field">
           <input
@@ -80,16 +93,6 @@
         </div>
         <button id="btn-open-price" type="button" class="btn-open-price">+ Precio Abierto</button>
       </div>
-
-      <div class="pos-status-chip">
-        <span id="pos-net-dot" class="status-dot"></span>
-        <span id="pos-operator-name">Cajera</span>
-        <button id="btn-switch-cashier" type="button" class="btn-switch-cashier" title="Cambiar cajera sin perder la comanda">Cambiar Cajera (PIN)</button>
-        <button id="btn-pending-balances" type="button" class="btn-pending-balances">Por Cobrar: 0 · $0.00</button>
-        <span id="pos-net-pill">En línea · Cola: 0</span>
-      </div>
-
-      <button id="btn-logout-pos-mobile" type="button" class="btn-mobile-logout">Salir</button>
     </header>
 
     <div id="pos-panel-venta">

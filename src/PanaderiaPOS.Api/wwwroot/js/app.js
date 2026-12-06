@@ -46,7 +46,15 @@ async function tryFlushOutbox() {
 async function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     try {
-      await navigator.serviceWorker.register('/sw.js');
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
+      const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+      await reg.update();
     } catch {
       // Service worker registration failure does not block app boot
     }
@@ -93,6 +101,13 @@ async function handleAuthenticated(session) {
 }
 
 async function bootstrap() {
+  if (window.location.search.includes('pin=')) {
+    const cleanParams = new URLSearchParams(window.location.search);
+    cleanParams.delete('pin');
+    const qs = cleanParams.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  }
+
   window.addEventListener('online', async () => {
     updateNetworkStatus();
     await tryFlushOutbox();

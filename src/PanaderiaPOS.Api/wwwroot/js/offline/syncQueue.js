@@ -1,4 +1,4 @@
-import { sqliteClient } from './sqliteClient.js?v=27';
+import { sqliteClient } from './sqliteClient.js?v=28';
 
 export class SyncQueue {
   async enqueue(entityType, entityLocalId, operation, payload) {

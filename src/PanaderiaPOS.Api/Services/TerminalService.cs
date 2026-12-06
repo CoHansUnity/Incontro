@@ -247,6 +247,76 @@ public sealed class TerminalService
         return await cmd.ExecuteNonQueryAsync(ct) > 0;
     }
 
+    public async Task<(int StatusCode, string Message)> DeleteTerminalIfUnusedAsync(int id, CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string checkSql = "SELECT [Activa] FROM [admin].[TerminalesAutorizadas] WHERE [Id] = @Id;";
+        bool? activa = null;
+        await using (var checkCmd = new SqlCommand(checkSql, conn))
+        {
+            checkCmd.Parameters.AddWithValue("@Id", id);
+            object? res = await checkCmd.ExecuteScalarAsync(ct);
+            if (res is not null && res != DBNull.Value)
+            {
+                activa = Convert.ToBoolean(res);
+            }
+        }
+
+        if (activa is null)
+        {
+            return (StatusCodes.Status404NotFound, "Terminal no encontrada.");
+        }
+
+        if (activa.Value)
+        {
+            return (StatusCodes.Status400BadRequest, "Primero revoca el acceso del dispositivo antes de eliminarlo.");
+        }
+
+        const string historySql = """
+            DECLARE @total INT = 0, @tmp INT = 0;
+            IF COL_LENGTH('pos.Folios', 'TerminalId') IS NOT NULL
+            BEGIN
+                EXEC sp_executesql N'SELECT @c = COUNT(1) FROM [pos].[Folios] WHERE [TerminalId] = @Id', N'@Id INT, @c INT OUTPUT', @Id = @Id, @c = @tmp OUTPUT;
+                SET @total += ISNULL(@tmp, 0);
+            END
+            IF COL_LENGTH('pos.CortesCaja', 'TerminalId') IS NOT NULL
+            BEGIN
+                EXEC sp_executesql N'SELECT @c = COUNT(1) FROM [pos].[CortesCaja] WHERE [TerminalId] = @Id', N'@Id INT, @c INT OUTPUT', @Id = @Id, @c = @tmp OUTPUT;
+                SET @total += ISNULL(@tmp, 0);
+            END
+            IF COL_LENGTH('pos.AuditoriaFolios', 'TerminalId') IS NOT NULL
+            BEGIN
+                EXEC sp_executesql N'SELECT @c = COUNT(1) FROM [pos].[AuditoriaFolios] WHERE [TerminalId] = @Id', N'@Id INT, @c INT OUTPUT', @Id = @Id, @c = @tmp OUTPUT;
+                SET @total += ISNULL(@tmp, 0);
+            END
+            SELECT @total;
+            """;
+
+        int historyCount;
+        await using (var histCmd = new SqlCommand(historySql, conn))
+        {
+            histCmd.Parameters.AddWithValue("@Id", id);
+            historyCount = Convert.ToInt32(await histCmd.ExecuteScalarAsync(ct));
+        }
+
+        if (historyCount > 0)
+        {
+            return (StatusCodes.Status409Conflict, "Este dispositivo tiene ventas o cortes registrados y no puede eliminarse para conservar la trazabilidad. Déjalo como Revocado.");
+        }
+
+        const string deleteSql = """
+            UPDATE [admin].[CodigosVinculacion] SET [TerminalIdVinculada] = NULL WHERE [TerminalIdVinculada] = @Id;
+            DELETE FROM [admin].[TerminalesAutorizadas] WHERE [Id] = @Id;
+            """;
+        await using var delCmd = new SqlCommand(deleteSql, conn);
+        delCmd.Parameters.AddWithValue("@Id", id);
+        await delCmd.ExecuteNonQueryAsync(ct);
+
+        return (StatusCodes.Status200OK, "Dispositivo eliminado.");
+    }
+
     private static string GenerateShortCode()
     {
         const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

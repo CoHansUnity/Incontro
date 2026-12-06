@@ -339,6 +339,31 @@ public static class UsuariosEndpoints
             bool ok = await terminalService.RevokeTerminalAsync(id, ct);
             return ok ? Results.Ok(new { id, activa = false }) : Results.NotFound();
         });
+
+        termGroup.MapDelete("/{id:int}", async (
+            int id,
+            HttpContext httpContext,
+            TerminalService terminalService,
+            CancellationToken ct) =>
+        {
+            string? rawTerminalToken = httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+            int? currentTerminalId = await terminalService.GetTerminalIdByTokenAsync(rawTerminalToken, ct);
+            if (currentTerminalId == id)
+            {
+                return Results.BadRequest(new
+                {
+                    message = "No puedes eliminar la terminal desde la cual estás operando actualmente."
+                });
+            }
+
+            (int statusCode, string message) = await terminalService.DeleteTerminalIfUnusedAsync(id, ct);
+            if (statusCode == StatusCodes.Status200OK)
+            {
+                return Results.Ok(new { id, deleted = true });
+            }
+
+            return Results.Json(new { message }, statusCode: statusCode);
+        });
     }
 
     private static bool IsStrongPin(string? pin, out string? error)

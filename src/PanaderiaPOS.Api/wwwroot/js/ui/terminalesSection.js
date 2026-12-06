@@ -1,7 +1,7 @@
-import { fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=27';
-import { createTerminalesWizard } from './terminalesWizard.js?v=27';
-import { showToast } from './toast.js?v=27';
-import { uiModal } from './uiModal.js?v=27';
+import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=28';
+import { createTerminalesWizard } from './terminalesWizard.js?v=28';
+import { showToast } from './toast.js?v=28';
+import { uiModal } from './uiModal.js?v=28';
 
 function formatShortDate(isoDate) {
   if (!isoDate) return 'Sin accesos aún';
@@ -115,13 +115,19 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
         <div>
           <div class="sa-section-title-group">
             <h2 class="sa-section-title">Terminales Autorizadas</h2>
-            <span class="sa-count-pill js-terminals-count">0 activas</span>
+            <span class="sa-count-pill js-terminals-count">0 activas · 0 revocadas</span>
           </div>
           <p class="sa-subtitle">Dispositivos habilitados para acceso rápido con PIN</p>
         </div>
-        <button type="button" class="btn-sa-primary btn-auto js-open-pairing-wizard">
-          + Vincular Nuevo Dispositivo
-        </button>
+        <div class="sa-actions-row">
+          <label class="checkbox-inline">
+            <input type="checkbox" class="js-show-revoked" />
+            <span>Mostrar revocadas</span>
+          </label>
+          <button type="button" class="btn-sa-primary btn-auto js-open-pairing-wizard">
+            + Vincular Nuevo Dispositivo
+          </button>
+        </div>
       </div>
 
       <table class="sa-table">
@@ -142,7 +148,121 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
 
   const terminalsBody = hostEl.querySelector('.js-terminals-body');
   const terminalsCountPill = hostEl.querySelector('.js-terminals-count');
+  const showRevokedCheck = hostEl.querySelector('.js-show-revoked');
   const openBtn = hostEl.querySelector('.js-open-pairing-wizard');
+
+  let cachedTerminales = [];
+
+  function renderTerminalesTable() {
+    terminalsBody.innerHTML = '';
+    const activeCount = cachedTerminales.filter((t) => t.activa).length;
+    const revokedCount = cachedTerminales.length - activeCount;
+
+    if (terminalsCountPill) {
+      terminalsCountPill.textContent = `${activeCount} activa${activeCount === 1 ? '' : 's'} · ${revokedCount} revocada${revokedCount === 1 ? '' : 's'}`;
+    }
+    if (typeof onCountChange === 'function') {
+      onCountChange(activeCount);
+    }
+
+    const showRevoked = Boolean(showRevokedCheck?.checked) || activeCount === 0;
+    const visibleList = showRevoked ? cachedTerminales : cachedTerminales.filter((t) => t.activa);
+
+    if (!visibleList.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.textContent = 'No hay terminales autorizadas aún.';
+      tr.appendChild(td);
+      terminalsBody.appendChild(tr);
+      return;
+    }
+
+    for (const t of visibleList) {
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.dataset.label = 'Terminal';
+      tdName.textContent = t.nombreTerminal;
+
+      const tdUa = document.createElement('td');
+      tdUa.dataset.label = 'Navegador / SO';
+      const parsedUa = parseUserAgent(t.userAgentResumen);
+      const uaSpan = document.createElement('span');
+      uaSpan.className = 'ua-summary';
+      uaSpan.title = t.userAgentResumen || 'Sin User-Agent registrado';
+      uaSpan.textContent = `${parsedUa.icon} ${parsedUa.label}`;
+      tdUa.appendChild(uaSpan);
+
+      const tdIp = document.createElement('td');
+      tdIp.dataset.label = 'IP Registro';
+      tdIp.textContent = t.ipRegistro || '-';
+
+      const tdLast = document.createElement('td');
+      tdLast.dataset.label = 'Último Acceso';
+      tdLast.textContent = formatShortDate(t.ultimoAcceso);
+
+      const tdState = document.createElement('td');
+      tdState.dataset.label = 'Estado';
+      const statePill = document.createElement('span');
+      statePill.className = `badge-role ${t.activa ? 'badge-state-active' : 'badge-state-inactive'}`;
+      statePill.textContent = t.activa ? 'Activa' : 'Revocada';
+      tdState.appendChild(statePill);
+
+      const actionTd = document.createElement('td');
+      actionTd.dataset.label = 'Acción';
+      if (t.activa) {
+        const revBtn = document.createElement('button');
+        revBtn.type = 'button';
+        revBtn.className = 'btn-sa-action btn-sa-danger';
+        revBtn.textContent = 'Revocar Acceso';
+        revBtn.addEventListener('click', async () => {
+          const confirmed = await uiModal.confirm({
+            title: 'Revocar Terminal',
+            message: `¿Revocar el acceso rápido con PIN para '${t.nombreTerminal}'? El dispositivo ya no podrá iniciar sesión con PIN hasta vincularse de nuevo.`,
+            confirmText: 'Sí, Revocar Acceso',
+            cancelText: 'Cancelar',
+            danger: true
+          });
+          if (!confirmed) return;
+          try {
+            await revocarTerminal(t.id);
+            showToast(`Terminal '${t.nombreTerminal}' revocada`, 'success');
+            await loadTerminales();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+        actionTd.appendChild(revBtn);
+      } else {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-sa-action btn-sa-danger';
+        delBtn.textContent = 'Eliminar';
+        delBtn.addEventListener('click', async () => {
+          const confirmed = await uiModal.confirm({
+            title: 'Eliminar Dispositivo',
+            message: `¿Eliminar permanentemente '${t.nombreTerminal}'? Esta acción es permanente y solo procede si el dispositivo no tiene ventas o cortes registrados.`,
+            confirmText: 'Sí, Eliminar',
+            cancelText: 'Cancelar',
+            danger: true
+          });
+          if (!confirmed) return;
+          try {
+            await deleteTerminal(t.id);
+            showToast(`Dispositivo '${t.nombreTerminal}' eliminado`, 'success');
+            await loadTerminales();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+        actionTd.appendChild(delBtn);
+      }
+
+      tr.append(tdName, tdUa, tdIp, tdLast, tdState, actionTd);
+      terminalsBody.appendChild(tr);
+    }
+  }
 
   async function loadTerminales() {
     terminalsBody.innerHTML = '';
@@ -155,89 +275,8 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
 
     try {
       const raw = await fetchTerminales();
-      const list = normalizeListResponse(raw, ['terminales', 'Terminales']);
-      terminalsBody.innerHTML = '';
-      const activeCount = list.filter((t) => t.activa).length;
-      if (terminalsCountPill) {
-        terminalsCountPill.textContent = `${activeCount} activa${activeCount === 1 ? '' : 's'}`;
-      }
-      if (typeof onCountChange === 'function') {
-        onCountChange(activeCount);
-      }
-
-      if (!list.length) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 6;
-        td.textContent = 'No hay terminales autorizadas aún.';
-        tr.appendChild(td);
-        terminalsBody.appendChild(tr);
-        return;
-      }
-
-      for (const t of list) {
-        const tr = document.createElement('tr');
-
-        const tdName = document.createElement('td');
-        tdName.dataset.label = 'Terminal';
-        tdName.textContent = t.nombreTerminal;
-
-        const tdUa = document.createElement('td');
-        tdUa.dataset.label = 'Navegador / SO';
-        const parsedUa = parseUserAgent(t.userAgentResumen);
-        const uaSpan = document.createElement('span');
-        uaSpan.className = 'ua-summary';
-        uaSpan.title = t.userAgentResumen || 'Sin User-Agent registrado';
-        uaSpan.textContent = `${parsedUa.icon} ${parsedUa.label}`;
-        tdUa.appendChild(uaSpan);
-
-        const tdIp = document.createElement('td');
-        tdIp.dataset.label = 'IP Registro';
-        tdIp.textContent = t.ipRegistro || '-';
-
-        const tdLast = document.createElement('td');
-        tdLast.dataset.label = 'Último Acceso';
-        tdLast.textContent = formatShortDate(t.ultimoAcceso);
-
-        const tdState = document.createElement('td');
-        tdState.dataset.label = 'Estado';
-        const statePill = document.createElement('span');
-        statePill.className = `badge-role ${t.activa ? 'badge-state-active' : 'badge-state-inactive'}`;
-        statePill.textContent = t.activa ? 'Activa' : 'Revocada';
-        tdState.appendChild(statePill);
-
-        const actionTd = document.createElement('td');
-        actionTd.dataset.label = 'Acción';
-        if (t.activa) {
-          const revBtn = document.createElement('button');
-          revBtn.type = 'button';
-          revBtn.className = 'btn-sa-action btn-sa-danger';
-          revBtn.textContent = 'Revocar Acceso';
-          revBtn.addEventListener('click', async () => {
-            const confirmed = await uiModal.confirm({
-              title: 'Revocar Terminal',
-              message: `¿Revocar el acceso rápido con PIN para '${t.nombreTerminal}'? El dispositivo ya no podrá iniciar sesión con PIN hasta vincularse de nuevo.`,
-              confirmText: 'Sí, Revocar Acceso',
-              cancelText: 'Cancelar',
-              danger: true
-            });
-            if (!confirmed) return;
-            try {
-              await revocarTerminal(t.id);
-              showToast(`Terminal '${t.nombreTerminal}' revocada`, 'success');
-              await loadTerminales();
-            } catch (err) {
-              showToast(err.message, 'error');
-            }
-          });
-          actionTd.appendChild(revBtn);
-        } else {
-          actionTd.textContent = '—';
-        }
-
-        tr.append(tdName, tdUa, tdIp, tdLast, tdState, actionTd);
-        terminalsBody.appendChild(tr);
-      }
+      cachedTerminales = normalizeListResponse(raw, ['terminales', 'Terminales']);
+      renderTerminalesTable();
     } catch (err) {
       const msg = err.message || 'Error al cargar terminales';
       terminalsBody.innerHTML = '';
@@ -249,6 +288,11 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
       terminalsBody.appendChild(tr);
       showToast(msg, 'error');
     }
+  }
+
+  if (!hostEl.dataset.revokedFilterBound) {
+    hostEl.dataset.revokedFilterBound = 'true';
+    showRevokedCheck?.addEventListener('change', renderTerminalesTable);
   }
 
   if (!hostEl.dataset.wizardBound) {

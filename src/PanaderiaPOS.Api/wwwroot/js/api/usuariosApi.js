@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=27';
+import { apiRequest } from './httpClient.js?v=28';
 
 export async function fetchUsuarios() {
   return apiRequest('/api/superadmin/usuarios', { method: 'GET' });
@@ -55,4 +55,8 @@ export async function fetchCodigoEstado(codigoId) {
 
 export async function revocarTerminal(id) {
   return apiRequest(`/api/terminales/${id}/revocar`, { method: 'PATCH' });
+}
+
+export async function deleteTerminal(id) {
+  return apiRequest(`/api/terminales/${id}`, { method: 'DELETE' });
 }

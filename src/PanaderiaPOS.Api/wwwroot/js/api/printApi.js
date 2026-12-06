@@ -23,6 +23,10 @@ export async function printFolioTicket(folio, cajeraNombre = '') {
     anticipo: Number(folio.anticipo || 0),
     saldoPendiente: Number(folio.saldoPendiente || 0),
     metodoPago: folio.metodoPago || null,
+    bancoTransferencia: folio.bancoTransferencia || null,
+    referenciaTransferencia: folio.referenciaTransferencia || null,
+    titularTransferencia: folio.titularTransferencia || null,
+    transferenciaVerificada: folio.transferenciaVerificada !== false,
     items: (folio.detalles || []).map((d) => ({
       nombre: d.descripcionLibre || d.productoNombre || 'Artículo',
       cantidad: Number(d.cantidad),

@@ -96,8 +96,10 @@ public static class CatalogoEndpoints
 
             var clientes = new List<ClienteDto>();
             const string cliSql = """
-                SELECT [Id], [Nombre], [Telefono], [Direccion], [Notas]
+                SELECT [Id], [Nombre], [Telefono], [Direccion], [Notas],
+                       [ReferenciasEntrega], [Email], [RFC], [Activo]
                 FROM [pos].[Clientes]
+                WHERE [Activo] = 1
                 ORDER BY [Nombre];
                 """;
             await using (var cmd = new SqlCommand(cliSql, conn))
@@ -110,7 +112,11 @@ public static class CatalogoEndpoints
                         r.GetString(1),
                         r.IsDBNull(2) ? null : r.GetString(2),
                         r.IsDBNull(3) ? null : r.GetString(3),
-                        r.IsDBNull(4) ? null : r.GetString(4)));
+                        r.IsDBNull(4) ? null : r.GetString(4),
+                        r.IsDBNull(5) ? null : r.GetString(5),
+                        r.IsDBNull(6) ? null : r.GetString(6),
+                        r.IsDBNull(7) ? null : r.GetString(7),
+                        r.IsDBNull(8) || r.GetBoolean(8)));
                 }
             }
 

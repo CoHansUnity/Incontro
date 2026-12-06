@@ -65,3 +65,14 @@ public sealed record CreateTicketSoporteRequest(
 public sealed record ResponderTicketRequest(
     string RespuestaSoporte,
     string? Estado);
+
+public sealed record TransferenciaDetalleDto(
+    int Id,
+    int NumeroFolioConsecutivo,
+    DateTime FechaCreacion,
+    string Cajera,
+    string? BancoTransferencia,
+    string? ReferenciaTransferencia,
+    string? TitularTransferencia,
+    decimal Monto,
+    bool TransferenciaVerificada);

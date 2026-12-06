@@ -15,11 +15,19 @@ public sealed record CreateFolioRequest(
     string? ClienteNombre,
     string? ClienteTelefono,
     string? ClienteDireccion,
-    IReadOnlyList<FolioDetalleInput> Detalles);
+    IReadOnlyList<FolioDetalleInput> Detalles,
+    string? BancoTransferencia = null,
+    string? ReferenciaTransferencia = null,
+    string? TitularTransferencia = null,
+    bool TransferenciaVerificada = true);
 
 public sealed record LiquidarFolioRequest(
     string MetodoPago,
-    string? Motivo);
+    string? Motivo,
+    string? BancoTransferencia = null,
+    string? ReferenciaTransferencia = null,
+    string? TitularTransferencia = null,
+    bool TransferenciaVerificada = true);
 
 public sealed record EditarFolioRequest(
     string Motivo,
@@ -61,7 +69,11 @@ public sealed record FolioDto(
     string? ClienteNombre,
     string? ClienteTelefono,
     string? ClienteDireccion,
-    IReadOnlyList<FolioDetalleDto> Detalles);
+    IReadOnlyList<FolioDetalleDto> Detalles,
+    string? BancoTransferencia = null,
+    string? ReferenciaTransferencia = null,
+    string? TitularTransferencia = null,
+    bool TransferenciaVerificada = true);
 
 public sealed record AuditoriaFolioDto(
     int Id,

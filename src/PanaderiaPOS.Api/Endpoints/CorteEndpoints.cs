@@ -66,6 +66,18 @@ public static class CorteEndpoints
         })
         .RequireAuthorization("AdminAccess");
 
+        group.MapGet("/transferencias", async (
+            DateOnly? desde,
+            DateOnly? hasta,
+            CorteService service,
+            CancellationToken ct) =>
+        {
+            DateOnly d1 = desde ?? DateOnly.FromDateTime(DateTime.Today);
+            DateOnly d2 = hasta ?? DateOnly.FromDateTime(DateTime.Today);
+            return Results.Ok(await service.GetTransferenciasAsync(d1, d2, ct));
+        })
+        .RequireAuthorization("PosAccess");
+
         return app;
     }
 }

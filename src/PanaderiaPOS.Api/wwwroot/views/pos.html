@@ -132,13 +132,17 @@
     <div id="domicilio-banner" class="domicilio-banner hidden">PEDIDO PARA REPARTO</div>
 
     <div id="domicilio-client-box" class="domicilio-box hidden">
-      <input
-        id="domicilio-cliente-search"
-        type="search"
-        class="input-compact"
-        placeholder="Buscar cliente guardado (nombre o tel)..."
-      />
+      <div class="client-search-row">
+        <input
+          id="domicilio-cliente-search"
+          type="search"
+          class="input-compact"
+          placeholder="Buscar cliente (nombre o tel)..."
+        />
+        <button id="btn-pos-new-client" type="button" class="btn btn-secondary btn-sm">+ Nuevo Cliente</button>
+      </div>
       <div id="domicilio-suggestions" class="client-suggestions"></div>
+      <p id="domicilio-referencias-hint" class="client-ref-hint hidden"></p>
       <input id="domicilio-nombre" type="text" class="input-compact" placeholder="Nombre cliente *" />
       <input id="domicilio-telefono" type="text" class="input-compact" placeholder="Teléfono" />
       <input id="domicilio-direccion" type="text" class="input-compact" placeholder="Dirección de entrega *" />
@@ -187,6 +191,23 @@
           </svg>
           <span>Tarjeta</span>
         </button>
+      </div>
+
+      <div id="transfer-capture-box" class="transfer-box hidden" aria-label="Datos de Transferencia">
+        <div class="bank-chips-grid" role="group" aria-label="Banco de origen">
+          <button type="button" class="bank-chip-btn active" data-bank="BBVA">BBVA</button>
+          <button type="button" class="bank-chip-btn" data-bank="Nu">Nu</button>
+          <button type="button" class="bank-chip-btn" data-bank="Banamex">Banamex</button>
+          <button type="button" class="bank-chip-btn" data-bank="Santander">Santander</button>
+          <button type="button" class="bank-chip-btn" data-bank="Mercado Pago">Mercado Pago</button>
+          <button type="button" class="bank-chip-btn" data-bank="Otro">Otro</button>
+        </div>
+        <input id="transfer-ref-input" type="text" class="input-compact" placeholder="Folio / Clave rastreo (mín. 4) *" maxlength="60" />
+        <input id="transfer-titular-input" type="text" class="input-compact" placeholder="Remitente / Titular (opcional)" maxlength="120" />
+        <div class="transfer-verify-row" role="group" aria-label="Validación en cuenta">
+          <button id="btn-transfer-verified" type="button" class="btn btn-sm btn-primary btn-auto">Confirmada en cuenta</button>
+          <button id="btn-transfer-pending" type="button" class="btn btn-sm btn-secondary">Pendiente de validar</button>
+        </div>
       </div>
 
       <button id="btn-confirm-folio" type="button" class="btn-confirm-pos">Confirmar e Imprimir</button>

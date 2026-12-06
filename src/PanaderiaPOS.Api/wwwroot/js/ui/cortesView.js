@@ -2,10 +2,12 @@ import {
   downloadCortesExcel,
   ejecutarCorte,
   fetchCortePreviewX,
-  fetchCortesHistorial
-} from '../api/corteApi.js?v=30';
-import { printCorteTicket } from '../api/printApi.js?v=30';
-import { showToast } from './toast.js?v=30';
+  fetchCortesHistorial,
+  fetchTransferenciasTurno
+} from '../api/corteApi.js?v=31';
+import { verificarTransferencia } from '../api/folioApi.js?v=31';
+import { printCorteTicket } from '../api/printApi.js?v=31';
+import { showToast } from './toast.js?v=31';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -22,6 +24,123 @@ function renderCorteSummaryBox(container, corte) {
     p.textContent = text;
     container.appendChild(p);
   }
+}
+
+function createTransferenciasSection(getRange) {
+  const section = document.createElement('section');
+  section.className = 'stack-md transfer-reconcile-section';
+
+  const header = document.createElement('div');
+  header.className = 'toolbar';
+  const title = document.createElement('h4');
+  title.className = 'card-title';
+  title.textContent = 'Desglose de Transferencias (ConciliaciÃ³n)';
+  const counter = document.createElement('span');
+  counter.className = 'card-subtitle';
+  counter.textContent = '0 transferencias';
+  header.append(title, counter);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  const table = document.createElement('table');
+  table.className = 'data-table';
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Folio</th>
+        <th>Fecha</th>
+        <th>Banco</th>
+        <th>Ref. / Rastreo</th>
+        <th>Titular</th>
+        <th>Total</th>
+        <th>Estado</th>
+        <th>AcciÃ³n</th>
+      </tr>
+    </thead>
+  `;
+  const tbody = document.createElement('tbody');
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  section.append(header, wrap);
+
+  async function reload() {
+    tbody.innerHTML = '';
+    try {
+      const { desde, hasta } = getRange();
+      const rows = await fetchTransferenciasTurno(desde, hasta);
+      const pendientes = rows.filter((r) => !r.transferenciaVerificada).length;
+      counter.textContent = pendientes > 0
+        ? `${rows.length} transferencias Â· ${pendientes} pendiente(s) de validar`
+        : `${rows.length} transferencias Â· Todas confirmadas`;
+
+      if (!rows.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 8;
+        td.textContent = 'No hay pagos por transferencia en el periodo seleccionado.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        const cells = [
+          `#${r.folioId}`,
+          new Date(r.fecha).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }),
+          r.bancoTransferencia || 'No especificado',
+          r.referenciaTransferencia || 'Sin referencia',
+          r.titularTransferencia || 'â€”',
+          `$${Number(r.total || 0).toFixed(2)}`
+        ];
+        for (const text of cells) {
+          const td = document.createElement('td');
+          td.textContent = text;
+          tr.appendChild(td);
+        }
+
+        const estadoTd = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = r.transferenciaVerificada ? 'badge badge-ok' : 'badge badge-pending';
+        badge.textContent = r.transferenciaVerificada ? 'Confirmada' : 'Pendiente';
+        estadoTd.appendChild(badge);
+        tr.appendChild(estadoTd);
+
+        const accionTd = document.createElement('td');
+        if (!r.transferenciaVerificada) {
+          const confirmBtn = document.createElement('button');
+          confirmBtn.type = 'button';
+          confirmBtn.className = 'btn btn-primary btn-sm';
+          confirmBtn.textContent = 'Confirmar';
+          confirmBtn.addEventListener('click', async () => {
+            confirmBtn.disabled = true;
+            try {
+              await verificarTransferencia(r.folioId);
+              showToast(`Transferencia del folio #${r.folioId} confirmada.`, 'success');
+              await reload();
+            } catch (err) {
+              confirmBtn.disabled = false;
+              showToast(err.message || 'No se pudo confirmar la transferencia.', 'error');
+            }
+          });
+          accionTd.appendChild(confirmBtn);
+        } else {
+          accionTd.textContent = 'Verificada';
+        }
+        tr.appendChild(accionTd);
+        tbody.appendChild(tr);
+      }
+    } catch (err) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 8;
+      td.textContent = err.message || 'Error al cargar transferencias.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+  }
+
+  return { section, reload };
 }
 
 export async function mountPosCortesPanel(container) {
@@ -59,7 +178,9 @@ export async function mountPosCortesPanel(container) {
   btnZ.textContent = 'Ejecutar Corte Final (Z) e Imprimir';
 
   actions.append(notesInput, btnX, btnZ);
-  container.append(header, summaryBox, actions);
+  const today = new Date().toISOString().slice(0, 10);
+  const transferencias = createTransferenciasSection(() => ({ desde: today, hasta: today }));
+  container.append(header, summaryBox, actions, transferencias.section);
 
   let currentPreview = null;
 
@@ -70,6 +191,7 @@ export async function mountPosCortesPanel(container) {
     } catch (err) {
       summaryBox.textContent = err.message || 'No se pudo calcular el corte.';
     }
+    await transferencias.reload();
   }
 
   async function runCut(tipo) {
@@ -85,9 +207,10 @@ export async function mountPosCortesPanel(container) {
       try {
         await printCorteTicket(res.corte);
       } catch {
-        showToast('Corte guardado, pero PrintAgent no respondió en puerto 5155.', 'error');
+        showToast('Corte guardado, pero PrintAgent no respondiÃ³ en puerto 5155.', 'error');
       }
       notesInput.value = '';
+      await transferencias.reload();
     } catch (err) {
       showToast(err.message || 'Error al ejecutar corte', 'error');
     }
@@ -132,7 +255,7 @@ export async function mountAdminCortesPanel(container) {
   const excelBtn = document.createElement('button');
   excelBtn.type = 'button';
   excelBtn.className = 'btn btn-primary btn-sm btn-auto';
-  excelBtn.textContent = 'Descargar Excel Estadístico (.xlsx)';
+  excelBtn.textContent = 'Descargar Excel EstadÃ­stico (.xlsx)';
 
   controls.append(desdeInput, hastaInput, filterBtn, excelBtn);
   toolbar.append(title, controls);
@@ -158,7 +281,11 @@ export async function mountAdminCortesPanel(container) {
   const tbody = document.createElement('tbody');
   table.appendChild(tbody);
   wrap.appendChild(table);
-  container.append(toolbar, wrap);
+  const transferencias = createTransferenciasSection(() => ({
+    desde: desdeInput.value,
+    hasta: hastaInput.value
+  }));
+  container.append(toolbar, wrap, transferencias.section);
 
   async function loadHistorial() {
     tbody.innerHTML = '';
@@ -171,38 +298,38 @@ export async function mountAdminCortesPanel(container) {
         td.textContent = 'No hay cortes registrados en el rango seleccionado.';
         tr.appendChild(td);
         tbody.appendChild(tr);
-        return;
-      }
-
-      for (const r of rows) {
-        const tr = document.createElement('tr');
-        const vals = [
-          r.tipoCorte,
-          new Date(r.fechaCorte).toLocaleString(),
-          `#${r.folioInicial}-#${r.folioFinal}`,
-          `$${Number(r.totalMostrador).toFixed(2)}`,
-          `$${Number(r.totalDomicilio).toFixed(2)}`,
-          `$${Number(r.totalEfectivo).toFixed(2)}`,
-          `$${(Number(r.totalTransferencia) + Number(r.totalTarjeta)).toFixed(2)}`,
-          r.usuario
-        ];
-        for (const v of vals) {
-          const td = document.createElement('td');
-          td.textContent = v;
-          tr.appendChild(td);
+      } else {
+        for (const r of rows) {
+          const tr = document.createElement('tr');
+          const vals = [
+            r.tipoCorte,
+            new Date(r.fechaCorte).toLocaleString(),
+            `#${r.folioInicial}-#${r.folioFinal}`,
+            `$${Number(r.totalMostrador).toFixed(2)}`,
+            `$${Number(r.totalDomicilio).toFixed(2)}`,
+            `$${Number(r.totalEfectivo).toFixed(2)}`,
+            `$${(Number(r.totalTransferencia) + Number(r.totalTarjeta)).toFixed(2)}`,
+            r.usuario
+          ];
+          for (const v of vals) {
+            const td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
         }
-        tbody.appendChild(tr);
       }
     } catch (err) {
       showToast(err.message || 'Error al cargar historial de cortes', 'error');
     }
+    await transferencias.reload();
   }
 
   filterBtn.addEventListener('click', loadHistorial);
   excelBtn.addEventListener('click', async () => {
     try {
       await downloadCortesExcel(desdeInput.value, hastaInput.value);
-      showToast('Excel estadístico descargado', 'success');
+      showToast('Excel estadÃ­stico descargado', 'success');
     } catch (err) {
       showToast(err.message || 'Error al descargar Excel', 'error');
     }

@@ -108,6 +108,22 @@ public static class EscPosTicketBuilder
             WriteLine(FormatTotal($"PAGADO ({req.MetodoPago ?? "Efectivo"}):", $"${req.Subtotal:0.00}"));
         }
 
+        if (string.Equals(req.MetodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!string.IsNullOrWhiteSpace(req.BancoTransferencia))
+                WriteLine($"Banco: {req.BancoTransferencia}");
+            if (!string.IsNullOrWhiteSpace(req.ReferenciaTransferencia))
+                WriteLine($"Ref./Rastreo: {req.ReferenciaTransferencia}");
+            if (!string.IsNullOrWhiteSpace(req.TitularTransferencia))
+                WriteLine($"Titular: {req.TitularTransferencia}");
+            if (!req.TransferenciaVerificada)
+            {
+                WriteBytes(BoldOn);
+                WriteLine("*** PENDIENTE DE VALIDAR ***");
+                WriteBytes(BoldOff);
+            }
+        }
+
         WriteLine();
         WriteBytes(AlignCenter);
         WriteLine("Gracias por su preferencia!");

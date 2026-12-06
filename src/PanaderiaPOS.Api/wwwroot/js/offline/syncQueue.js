@@ -1,4 +1,5 @@
-import { sqliteClient } from './sqliteClient.js?v=30';
+import { createCliente } from '../api/clientesApi.js?v=31';
+import { sqliteClient } from './sqliteClient.js?v=31';
 
 export class SyncQueue {
   async enqueue(entityType, entityLocalId, operation, payload) {
@@ -48,6 +49,18 @@ export class SyncQueue {
     let synced = 0;
 
     for (const entry of entries) {
+      if (entry.entityType === 'Cliente' && entry.operation === 'CREATE') {
+        try {
+          const payload = JSON.parse(entry.payloadJson);
+          await createCliente(payload);
+          await this.removeEntry(entry.id);
+          synced += 1;
+        } catch {
+          // Keep in outbox to retry
+        }
+        continue;
+      }
+
       if (entry.entityType !== 'Folio' || entry.operation !== 'CREATE') continue;
       try {
         const payload = JSON.parse(entry.payloadJson);

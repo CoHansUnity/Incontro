@@ -20,7 +20,11 @@ public sealed record PrintTicketRequest(
     decimal Anticipo,
     decimal SaldoPendiente,
     string? MetodoPago,
-    IReadOnlyList<PrintTicketItem> Items);
+    IReadOnlyList<PrintTicketItem> Items,
+    string? BancoTransferencia = null,
+    string? ReferenciaTransferencia = null,
+    string? TitularTransferencia = null,
+    bool TransferenciaVerificada = true);
 
 public sealed record PrintCorteRequest(
     string TipoCorte,

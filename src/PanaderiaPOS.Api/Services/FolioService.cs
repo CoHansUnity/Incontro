@@ -84,16 +84,20 @@ public sealed class FolioService
                 INSERT INTO [pos].[Folios] (
                     [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
                     [Subtotal], [Anticipo], [SaldoPendiente], [MetodoPago],
-                    [FechaCierre], [CajeraId], [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion]
+                    [FechaCierre], [CajeraId], [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
+                    [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
                     @NumeroFolioConsecutivo, @ClienteUuid, @TipoCanal, @Estado,
                     @Subtotal, @Anticipo, @SaldoPendiente, @MetodoPago,
                     CASE WHEN @Estado = N'Pagada' THEN SYSDATETIME() ELSE NULL END,
-                    @CajeraId, @ClienteId, @ClienteNombre, @ClienteTelefono, @ClienteDireccion
+                    @CajeraId, @ClienteId, @ClienteNombre, @ClienteTelefono, @ClienteDireccion,
+                    @BancoTransferencia, @ReferenciaTransferencia, @TitularTransferencia, @TransferenciaVerificada
                 );
                 """;
+
+            bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
 
             int folioId;
             await using (var cmd = new SqlCommand(insertFolioSql, conn, tx))
@@ -111,6 +115,10 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@ClienteNombre", (object?)NullIfEmpty(req.ClienteNombre) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ClienteTelefono", (object?)NullIfEmpty(req.ClienteTelefono) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ClienteDireccion", (object?)NullIfEmpty(req.ClienteDireccion) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@BancoTransferencia", isTransfer ? ((object?)NullIfEmpty(req.BancoTransferencia) ?? DBNull.Value) : DBNull.Value);
+                cmd.Parameters.AddWithValue("@ReferenciaTransferencia", isTransfer ? ((object?)NullIfEmpty(req.ReferenciaTransferencia) ?? DBNull.Value) : DBNull.Value);
+                cmd.Parameters.AddWithValue("@TitularTransferencia", isTransfer ? ((object?)NullIfEmpty(req.TitularTransferencia) ?? DBNull.Value) : DBNull.Value);
+                cmd.Parameters.AddWithValue("@TransferenciaVerificada", !isTransfer || req.TransferenciaVerificada);
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
@@ -163,13 +171,19 @@ public sealed class FolioService
             if (before.Estado is not ("EnRuta" or "Abierta"))
                 throw new InvalidOperationException($"Solo se pueden liquidar folios en estado 'EnRuta' o 'Abierta' (estado actual: '{before.Estado}').");
 
+            bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
+
             const string sql = """
                 UPDATE [pos].[Folios]
                 SET [Anticipo] = [Subtotal],
                     [SaldoPendiente] = 0,
                     [Estado] = N'Pagada',
                     [MetodoPago] = @MetodoPago,
-                    [FechaCierre] = SYSDATETIME()
+                    [FechaCierre] = SYSDATETIME(),
+                    [BancoTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Banco, [BancoTransferencia]) ELSE [BancoTransferencia] END,
+                    [ReferenciaTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Referencia, [ReferenciaTransferencia]) ELSE [ReferenciaTransferencia] END,
+                    [TitularTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Titular, [TitularTransferencia]) ELSE [TitularTransferencia] END,
+                    [TransferenciaVerificada] = CASE WHEN @IsTransfer = 1 THEN @Verificada ELSE [TransferenciaVerificada] END
                 WHERE [Id] = @Id;
                 """;
 
@@ -177,6 +191,11 @@ public sealed class FolioService
             {
                 cmd.Parameters.AddWithValue("@Id", folioId);
                 cmd.Parameters.AddWithValue("@MetodoPago", metodoPago);
+                cmd.Parameters.AddWithValue("@IsTransfer", isTransfer);
+                cmd.Parameters.AddWithValue("@Banco", (object?)NullIfEmpty(req.BancoTransferencia) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Referencia", (object?)NullIfEmpty(req.ReferenciaTransferencia) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Titular", (object?)NullIfEmpty(req.TitularTransferencia) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Verificada", req.TransferenciaVerificada);
                 await cmd.ExecuteNonQueryAsync(ct);
             }
 
@@ -472,13 +491,56 @@ public sealed class FolioService
         }
     }
 
+    public async Task<FolioDto> VerifyTransferAsync(int folioId, string usuario, CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+
+        try
+        {
+            FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new KeyNotFoundException("Folio no encontrado.");
+
+            const string sql = "UPDATE [pos].[Folios] SET [TransferenciaVerificada] = 1 WHERE [Id] = @Id;";
+            await using (var cmd = new SqlCommand(sql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", folioId);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("Error al recargar folio.");
+
+            await InsertAuditoriaAsync(
+                conn,
+                tx,
+                folioId,
+                "VERIFICACION_TRANSFERENCIA",
+                JsonSerializer.Serialize(new { before.TransferenciaVerificada }),
+                JsonSerializer.Serialize(new { after.TransferenciaVerificada }),
+                "Transferencia confirmada en cuenta",
+                usuario,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return after;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
     private static async Task<FolioDto?> LoadFolioByIdAsync(SqlConnection conn, SqlTransaction? tx, int folioId, CancellationToken ct)
     {
         const string headSql = """
             SELECT [Id], [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
                    [Subtotal], [Anticipo], [SaldoPendiente], [MetodoPago],
                    [FechaCreacion], [FechaCierre], [CajeraId],
-                   [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion]
+                   [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
+                   [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -507,7 +569,11 @@ public sealed class FolioService
                 r.IsDBNull(13) ? null : r.GetString(13),
                 r.IsDBNull(14) ? null : r.GetString(14),
                 r.IsDBNull(15) ? null : r.GetString(15),
-                Array.Empty<FolioDetalleDto>());
+                Array.Empty<FolioDetalleDto>(),
+                r.IsDBNull(16) ? null : r.GetString(16),
+                r.IsDBNull(17) ? null : r.GetString(17),
+                r.IsDBNull(18) ? null : r.GetString(18),
+                r.IsDBNull(19) || r.GetBoolean(19));
         }
 
         const string detSql = """

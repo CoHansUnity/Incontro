@@ -329,6 +329,51 @@ public sealed class CorteService
             notas);
     }
 
+    public async Task<IReadOnlyList<TransferenciaDetalleDto>> GetTransferenciasAsync(
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion],
+                   ISNULL(u.[Nombre], N'Cajera') AS Cajera,
+                   f.[BancoTransferencia], f.[ReferenciaTransferencia], f.[TitularTransferencia],
+                   CASE WHEN f.[Estado] = N'Pagada' THEN f.[Subtotal] ELSE f.[Anticipo] END AS Monto,
+                   f.[TransferenciaVerificada]
+            FROM [pos].[Folios] f
+            LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            WHERE f.[Estado] <> N'Cancelada'
+              AND f.[MetodoPago] = N'Transferencia'
+              AND CAST(f.[FechaCreacion] AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY f.[FechaCreacion] DESC, f.[Id] DESC;
+            """;
+
+        var list = new List<TransferenciaDetalleDto>();
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
+
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new TransferenciaDetalleDto(
+                r.GetInt32(0),
+                r.GetInt32(1),
+                r.GetDateTime(2),
+                r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetString(4),
+                r.IsDBNull(5) ? null : r.GetString(5),
+                r.IsDBNull(6) ? null : r.GetString(6),
+                r.GetDecimal(7),
+                r.IsDBNull(8) || r.GetBoolean(8)));
+        }
+
+        return list;
+    }
+
     private static void WriteHeaders(IXLWorksheet sheet, string[] headers)
     {
         for (int i = 0; i < headers.Length; i++)

@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=30';
+import { apiRequest } from './httpClient.js?v=31';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -29,5 +29,11 @@ export async function cancelarFolio(id, motivo) {
   return apiRequest(`/api/folios/${id}/cancelar`, {
     method: 'PATCH',
     body: JSON.stringify({ motivo })
+  });
+}
+
+export async function verificarTransferencia(id) {
+  return apiRequest(`/api/folios/${id}/verificar-transferencia`, {
+    method: 'PATCH'
   });
 }

@@ -120,6 +120,70 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("AdminAccess");
 
+        group.MapPatch("/{id:int}/verificar-transferencia", async (
+            int id,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Administrador";
+            try
+            {
+                FolioDto updated = await folioService.VerifyTransferAsync(id, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        // Alias /api/pos/folios para compatibilidad
+        RouteGroupBuilder posGroup = app.MapGroup("/api/pos/folios").WithTags("FoliosPOS");
+        posGroup.MapPost("/", async (
+            CreateFolioRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out int cajeraId))
+                return Results.Unauthorized();
+
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                (FolioDto folio, bool deduplicated) = await folioService.CreateFolioAsync(req, cajeraId, operatorName, ct);
+                return deduplicated
+                    ? Results.Ok(new { folio, deduplicated = true })
+                    : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        posGroup.MapPatch("/{id:int}/verificar-transferencia", async (
+            int id,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Administrador";
+            try
+            {
+                FolioDto updated = await folioService.VerifyTransferAsync(id, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
         return app;
     }
 }

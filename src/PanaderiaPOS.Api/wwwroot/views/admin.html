@@ -31,6 +31,19 @@
               </span>
             </button>
 
+            <button id="tab-admin-clientes" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <span>Clientes</span>
+              </span>
+              <span id="admin-nav-clients-badge" class="admin-nav-badge">0</span>
+            </button>
+
             <button id="tab-admin-cortes" type="button" class="admin-nav-btn">
               <span class="admin-nav-btn-left">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -240,6 +253,7 @@
     </article>
 
     <!-- Vistas Secundarias -->
+    <article id="admin-panel-clientes" class="dash-card hidden"></article>
     <article id="admin-panel-cortes" class="dash-card hidden"></article>
     <article id="admin-panel-movimientos" class="dash-card hidden"></article>
     <article id="admin-panel-soporte" class="dash-card hidden"></article>

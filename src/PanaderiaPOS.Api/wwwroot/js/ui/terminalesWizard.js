@@ -1,7 +1,7 @@
-import { fetchCodigoEstado, generarCodigoVinculacion } from '../api/usuariosApi.js?v=30';
-import { renderQrSvg } from './qrGenerator.js?v=30';
-import { showToast } from './toast.js?v=30';
-import { uiModal } from './uiModal.js?v=30';
+import { fetchCodigoEstado, generarCodigoVinculacion } from '../api/usuariosApi.js?v=31';
+import { renderQrSvg } from './qrGenerator.js?v=31';
+import { showToast } from './toast.js?v=31';
+import { uiModal } from './uiModal.js?v=31';
 
 export function createTerminalesWizard(modalEl, onPaired) {
   if (!modalEl) {
@@ -63,7 +63,7 @@ export function createTerminalesWizard(modalEl, onPaired) {
   });
 
   typeAdminBtn?.addEventListener('click', () => {
-    if (!nameInput.value.trim()) nameInput.value = 'Móvil Administración';
+    if (!nameInput.value.trim()) nameInput.value = 'MÃ³vil AdministraciÃ³n';
   });
 
   modalEl.querySelector('#btn-wiz-generate')?.addEventListener('click', async () => {
@@ -87,7 +87,7 @@ export function createTerminalesWizard(modalEl, onPaired) {
         const diffSec = Math.max(0, Math.floor((expiresMs - Date.now()) / 1000));
         const min = Math.floor(diffSec / 60);
         const sec = String(diffSec % 60).padStart(2, '0');
-        countdownEl.textContent = `Válido por ${min}:${sec}`;
+        countdownEl.textContent = `VÃ¡lido por ${min}:${sec}`;
         if (diffSec === 0) stopTimers();
       }, 1000);
 
@@ -105,7 +105,7 @@ export function createTerminalesWizard(modalEl, onPaired) {
         }
       }, 3000);
     } catch (err) {
-      showToast(err.message || 'No se pudo generar el código.', 'error');
+      showToast(err.message || 'No se pudo generar el cÃ³digo.', 'error');
     }
   });
 
@@ -116,12 +116,12 @@ export function createTerminalesWizard(modalEl, onPaired) {
       showToast('Enlace directo copiado al portapapeles', 'success');
     } catch {
       await uiModal.form({
-        title: 'Enlace Directo de Vinculación',
+        title: 'Enlace Directo de VinculaciÃ³n',
         subtitle: 'Copia manualmente este enlace para enviarlo al dispositivo.',
         submitText: 'Entendido',
         cancelText: 'Cerrar',
         fields: [
-          { name: 'url', label: 'URL de vinculación', type: 'text', value: generatedUrl, readOnly: true }
+          { name: 'url', label: 'URL de vinculaciÃ³n', type: 'text', value: generatedUrl, readOnly: true }
         ]
       });
     }

@@ -22,7 +22,12 @@ public sealed record ClienteDto(
     string Nombre,
     string? Telefono,
     string? Direccion,
-    string? Notas);
+    string? Notas,
+    string? ReferenciasEntrega = null,
+    string? Email = null,
+    string? Rfc = null,
+    bool Activo = true,
+    int PedidosCount = 0);
 
 public sealed record HistorialPrecioDto(
     int Id,
@@ -50,7 +55,11 @@ public sealed record UpsertClienteRequest(
     string Nombre,
     string? Telefono,
     string? Direccion,
-    string? Notas);
+    string? Notas,
+    string? ReferenciasEntrega = null,
+    string? Email = null,
+    string? Rfc = null,
+    bool Activo = true);
 
 public sealed record ExcelImportSummary(
     int ProductosCreados,
@@ -58,3 +67,8 @@ public sealed record ExcelImportSummary(
     int PreciosModificados,
     int ClientesProcesados,
     IReadOnlyList<string> ErroresFila);
+
+public sealed record ClienteExcelImportSummary(
+    int Creados,
+    int Actualizados,
+    IReadOnlyList<string> Advertencias);

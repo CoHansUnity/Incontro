@@ -685,3 +685,64 @@
     padding: 1rem 1.1rem;
   }
 }
+
+.client-search-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.client-search-row .input-compact {
+  flex: 1;
+  min-width: 0;
+}
+
+.client-ref-hint {
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  background-color: #f3ede0;
+  color: #28351c;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.transfer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background-color: #faf7f2;
+  border: 1px solid #dfd8c8;
+}
+
+.bank-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.bank-chip-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.4rem;
+  border-radius: 8px;
+  border: 1px solid #d5cebe;
+  background-color: #ffffff;
+  color: #28351c;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bank-chip-btn.active {
+  background-color: #28351c;
+  border-color: #28351c;
+  color: #ffffff;
+}
+
+.transfer-verify-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}

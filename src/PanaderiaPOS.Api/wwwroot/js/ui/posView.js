@@ -1,14 +1,16 @@
-import { logoutSession } from '../api/authApi.js?v=30';
-import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=30';
-import { printFolioTicket } from '../api/printApi.js?v=30';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=30';
-import { sqliteClient } from '../offline/sqliteClient.js?v=30';
-import { syncQueue } from '../offline/syncQueue.js?v=30';
-import { CartManager } from './cartManager.js?v=30';
-import { mountPosCortesPanel } from './cortesView.js?v=30';
-import { createOpenPriceNumpadController } from './numpadController.js?v=30';
-import { mountSoporteView } from './soporteView.js?v=30';
-import { showToast } from './toast.js?v=30';
+import { logoutSession } from '../api/authApi.js?v=31';
+import { createCliente } from '../api/clientesApi.js?v=31';
+import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=31';
+import { printFolioTicket } from '../api/printApi.js?v=31';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=31';
+import { sqliteClient } from '../offline/sqliteClient.js?v=31';
+import { syncQueue } from '../offline/syncQueue.js?v=31';
+import { CartManager } from './cartManager.js?v=31';
+import { mountPosCortesPanel } from './cortesView.js?v=31';
+import { createOpenPriceNumpadController } from './numpadController.js?v=31';
+import { mountSoporteView } from './soporteView.js?v=31';
+import { showToast } from './toast.js?v=31';
+import { uiModal } from './uiModal.js?v=31';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -86,9 +88,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     const isBackup = /nodo-b|respaldo/i.test(activeNodeName);
-    const nodeLabel = activeNodeName ? ` · ${activeNodeName}` : '';
+    const nodeLabel = activeNodeName ? ` Â· ${activeNodeName}` : '';
     if (operatorNameEl) operatorNameEl.textContent = session.nombre;
-    if (netPillEl) netPillEl.textContent = `${online ? 'En línea' : 'Offline'}${nodeLabel} · Cola: ${pending}`;
+    if (netPillEl) netPillEl.textContent = `${online ? 'En lÃ­nea' : 'Offline'}${nodeLabel} Â· Cola: ${pending}`;
     netDotEl?.classList.toggle('offline', !online || isBackup);
   }
 
@@ -155,9 +157,19 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const domicilioBox = document.getElementById('domicilio-client-box');
   const domicilioSearch = document.getElementById('domicilio-cliente-search');
   const domicilioSuggestions = document.getElementById('domicilio-suggestions');
+  const domReferenciasHint = document.getElementById('domicilio-referencias-hint');
   const domNombre = document.getElementById('domicilio-nombre');
   const domTel = document.getElementById('domicilio-telefono');
   const domDir = document.getElementById('domicilio-direccion');
+
+  const transferBox = document.getElementById('transfer-capture-box');
+  const transferRefInput = document.getElementById('transfer-ref-input');
+  const transferTitularInput = document.getElementById('transfer-titular-input');
+  const btnTransferVerified = document.getElementById('btn-transfer-verified');
+  const btnTransferPending = document.getElementById('btn-transfer-pending');
+
+  let selectedBanco = 'BBVA';
+  let transferenciaVerificada = true;
 
   const searchInput = document.getElementById('pos-search-input');
   const pillsContainer = document.getElementById('pos-category-pills');
@@ -183,6 +195,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   mobileCartBar?.addEventListener('click', () => cartSheet?.classList.add('sheet-open'));
   document.getElementById('btn-close-cart-sheet')?.addEventListener('click', () => cartSheet?.classList.remove('sheet-open'));
 
+  function selectCliente(cli) {
+    selectedClienteId = cli.id > 0 ? cli.id : null;
+    domNombre.value = cli.nombre || '';
+    domTel.value = cli.telefono || '';
+    domDir.value = cli.direccion || '';
+    if (domReferenciasHint) {
+      const refText = cli.referenciasEntrega || cli.notas || '';
+      domReferenciasHint.textContent = refText ? `Ref. entrega: ${refText}` : '';
+      domReferenciasHint.classList.toggle('hidden', !refText);
+    }
+  }
+
   function renderClientSuggestions() {
     domicilioSuggestions.innerHTML = '';
     const q = (domicilioSearch.value || '').trim().toLowerCase();
@@ -198,17 +222,89 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       chip.type = 'button';
       chip.className = 'client-chip';
       chip.textContent = cli.telefono ? `${cli.nombre} (${cli.telefono})` : cli.nombre;
-      chip.addEventListener('click', () => {
-        selectedClienteId = cli.id;
-        domNombre.value = cli.nombre || '';
-        domTel.value = cli.telefono || '';
-        domDir.value = cli.direccion || '';
-      });
+      chip.addEventListener('click', () => selectCliente(cli));
       domicilioSuggestions.appendChild(chip);
     }
   }
 
   domicilioSearch?.addEventListener('input', renderClientSuggestions);
+
+  document.getElementById('btn-pos-new-client')?.addEventListener('click', async () => {
+    const values = await uiModal.form({
+      title: 'Nuevo Cliente RÃ¡pido',
+      subtitle: 'Guarda el cliente para entregas a domicilio (funciona tambiÃ©n sin internet).',
+      submitText: 'Guardar Cliente',
+      fields: [
+        { name: 'nombre', label: 'Nombre completo', type: 'text', required: true, placeholder: 'Ej. MarÃ­a LÃ³pez' },
+        { name: 'telefono', label: 'TelÃ©fono / WhatsApp', type: 'tel', placeholder: '9991234567' },
+        { name: 'direccion', label: 'DirecciÃ³n', type: 'text', required: true, placeholder: 'Calle, nÃºmero y colonia' },
+        { name: 'referenciasEntrega', label: 'Referencias de entrega', type: 'text', placeholder: 'PortÃ³n, color de casa, etc.' }
+      ]
+    });
+    if (!values) return;
+
+    const payload = {
+      nombre: values.nombre.trim(),
+      telefono: values.telefono?.trim() || null,
+      direccion: values.direccion.trim(),
+      referenciasEntrega: values.referenciasEntrega?.trim() || null,
+      notas: null,
+      activo: true
+    };
+
+    try {
+      if (!navigator.onLine) throw new Error('offline');
+      const created = await createCliente(payload);
+      clientes.unshift(created);
+      await sqliteClient.saveLocalCliente(created);
+      selectCliente(created);
+      renderClientSuggestions();
+      showToast(`Cliente '${created.nombre}' guardado.`, 'success');
+    } catch (err) {
+      if (err.status === 409 || err.status === 400) {
+        showToast(err.message, 'error');
+        return;
+      }
+      const localId = `CLI-${String(Date.now()).slice(-5)}`;
+      const localCli = { id: -Date.now(), ...payload };
+      clientes.unshift(localCli);
+      await sqliteClient.saveLocalCliente(localCli);
+      await syncQueue.enqueue('Cliente', localId, 'CREATE', payload);
+      if (onQueueChanged) await onQueueChanged();
+      selectCliente(localCli);
+      renderClientSuggestions();
+      showToast(`Cliente guardado offline (${localId}). Se sincronizarÃ¡ al reconectar.`, 'info');
+    }
+  });
+
+  function syncTransferBoxVisibility() {
+    if (!transferBox) return;
+    const isTransfer = selectedMetodoPago === 'Transferencia';
+    const hasPaymentNow = paymentMode === 'anticipo' ? Number(anticipoInput.value || 0) > 0 : selectedCanal !== 'Domicilio';
+    transferBox.classList.toggle('hidden', !(isTransfer && hasPaymentNow));
+  }
+
+  for (const bBtn of transferBox?.querySelectorAll('.bank-chip-btn') || []) {
+    bBtn.addEventListener('click', () => {
+      selectedBanco = bBtn.dataset.bank || 'BBVA';
+      for (const x of transferBox.querySelectorAll('.bank-chip-btn')) {
+        x.classList.toggle('active', x === bBtn);
+      }
+    });
+  }
+
+  function setTransferVerified(val) {
+    transferenciaVerificada = val;
+    btnTransferVerified?.classList.toggle('btn-primary', val);
+    btnTransferVerified?.classList.toggle('btn-auto', val);
+    btnTransferVerified?.classList.toggle('btn-secondary', !val);
+    btnTransferPending?.classList.toggle('btn-primary', !val);
+    btnTransferPending?.classList.toggle('btn-auto', !val);
+    btnTransferPending?.classList.toggle('btn-secondary', val);
+  }
+
+  btnTransferVerified?.addEventListener('click', () => setTransferVerified(true));
+  btnTransferPending?.addEventListener('click', () => setTransferVerified(false));
 
   function setCanal(canal) {
     selectedCanal = canal;
@@ -217,6 +313,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     domicilioBanner.classList.toggle('hidden', canal !== 'Domicilio');
     domicilioBox.classList.toggle('hidden', canal !== 'Domicilio');
     if (canal === 'Domicilio') renderClientSuggestions();
+    syncTransferBoxVisibility();
     updateTotals();
   }
 
@@ -229,6 +326,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     btnModeAnticipo.className = `btn btn-sm ${mode === 'anticipo' ? 'btn-primary btn-auto' : 'btn-secondary'}`;
     anticipoGroup.classList.toggle('hidden', mode !== 'anticipo');
     if (mode === 'contado') anticipoInput.value = '';
+    syncTransferBoxVisibility();
     updateTotals();
   }
 
@@ -241,6 +339,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       for (const b of paymentMethodsGroup.querySelectorAll('.pay-method-btn')) {
         b.classList.toggle('active', b === btn);
       }
+      syncTransferBoxVisibility();
     });
   }
 
@@ -269,7 +368,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       const countEl = document.createElement('span');
       countEl.className = 'cat-card-count';
-      countEl.textContent = `${entry.count} ítems`;
+      countEl.textContent = `${entry.count} Ã­tems`;
 
       card.append(icon, nameEl, countEl);
       card.addEventListener('click', () => {
@@ -350,7 +449,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     saldoEl.textContent = formatMxn(saldo);
 
     const totalItems = cart.items.reduce((sum, i) => sum + i.cantidad, 0);
-    if (mobileSummaryEl) mobileSummaryEl.textContent = `Ver Orden · ${totalItems} ítems`;
+    if (mobileSummaryEl) mobileSummaryEl.textContent = `Ver Orden Â· ${totalItems} Ã­tems`;
     if (mobileTotalEl) mobileTotalEl.textContent = formatMxn(subtotal);
   }
 
@@ -359,7 +458,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!cart.items.length) {
       const empty = document.createElement('p');
       empty.className = 'card-subtitle';
-      empty.textContent = 'Toca productos del catálogo o usa + Precio Abierto.';
+      empty.textContent = 'Toca productos del catÃ¡logo o usa + Precio Abierto.';
       cartContainer.appendChild(empty);
       updateTotals();
       return;
@@ -422,7 +521,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     updateTotals();
   }
 
-  anticipoInput.addEventListener('input', updateTotals);
+  anticipoInput.addEventListener('input', () => {
+    syncTransferBoxVisibility();
+    updateTotals();
+  });
 
   document.getElementById('btn-open-price')?.addEventListener('click', () => {
     openPriceNumpad.open('');
@@ -430,7 +532,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   document.getElementById('btn-confirm-folio')?.addEventListener('click', async () => {
     if (!cart.items.length) {
-      showToast('Agrega al menos un artículo a la comanda.', 'error');
+      showToast('Agrega al menos un artÃ­culo a la comanda.', 'error');
       return;
     }
 
@@ -445,7 +547,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     if (selectedCanal === 'Domicilio' && (!domNombre.value.trim() || !domDir.value.trim())) {
-      showToast('En Domicilio debes capturar Nombre y Dirección del cliente.', 'error');
+      showToast('En Domicilio debes capturar Nombre y DirecciÃ³n del cliente.', 'error');
+      return;
+    }
+
+    const hasImmediatePayment = anticipo > 0 || selectedCanal !== 'Domicilio';
+    const isTransferPayment = selectedMetodoPago === 'Transferencia' && hasImmediatePayment;
+    const transferRef = (transferRefInput?.value || '').trim();
+    const transferTitular = (transferTitularInput?.value || '').trim();
+
+    if (isTransferPayment && transferRef.length < 4) {
+      showToast('Captura el Folio / Clave de rastreo de la transferencia (mÃ­n. 4 caracteres).', 'error');
+      transferRefInput?.focus();
       return;
     }
 
@@ -459,6 +572,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       clienteNombre: selectedCanal === 'Domicilio' ? domNombre.value.trim() : null,
       clienteTelefono: selectedCanal === 'Domicilio' ? domTel.value.trim() : null,
       clienteDireccion: selectedCanal === 'Domicilio' ? domDir.value.trim() : null,
+      bancoTransferencia: isTransferPayment ? selectedBanco : null,
+      referenciaTransferencia: isTransferPayment ? transferRef : null,
+      titularTransferencia: isTransferPayment && transferTitular ? transferTitular : null,
+      transferenciaVerificada: isTransferPayment ? transferenciaVerificada : true,
       detalles: cart.items.map((i) => ({
         productoId: i.productoId,
         descripcionLibre: i.descripcionLibre,
@@ -489,6 +606,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         anticipo,
         saldoPendiente,
         metodoPago: selectedMetodoPago,
+        bancoTransferencia: payload.bancoTransferencia,
+        referenciaTransferencia: payload.referenciaTransferencia,
+        titularTransferencia: payload.titularTransferencia,
+        transferenciaVerificada: payload.transferenciaVerificada,
         fechaCreacion: new Date().toISOString(),
         clienteNombre: payload.clienteNombre,
         clienteTelefono: payload.clienteTelefono,
@@ -500,17 +621,20 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await syncQueue.enqueue('Folio', localId, 'CREATE', payload);
       if (onQueueChanged) await onQueueChanged();
       await refreshStatusPill();
-      showToast(`Guardado offline como ${localId}. Se sincronizará al recuperar red.`, 'info');
+      showToast(`Guardado offline como ${localId}. Se sincronizarÃ¡ al recuperar red.`, 'info');
     }
 
     try {
       await printFolioTicket(folioForPrint, session.nombre);
     } catch {
-      showToast('Folio guardado, pero PrintAgent no respondió en puerto 5155.', 'error');
+      showToast('Folio guardado, pero PrintAgent no respondiÃ³ en puerto 5155.', 'error');
     }
 
     cart.clear();
     selectedClienteId = null;
+    if (transferRefInput) transferRefInput.value = '';
+    if (transferTitularInput) transferTitularInput.value = '';
+    setTransferVerified(true);
     setPaymentMode('contado');
     cartSheet?.classList.remove('sheet-open');
     renderCart();
@@ -569,7 +693,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         liqBtn.textContent = 'Liquidar';
         liqBtn.addEventListener('click', async () => {
           try {
-            await liquidarFolio(f.id, selectedMetodoPago, 'Liquidación en caja');
+            await liquidarFolio(f.id, selectedMetodoPago, 'LiquidaciÃ³n en caja');
             showToast(`Folio #${f.numeroFolioConsecutivo} liquidado`, 'success');
             await loadPendingFolios();
             await refreshEnRutaBadge();

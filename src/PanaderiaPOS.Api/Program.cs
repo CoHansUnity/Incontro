@@ -12,8 +12,10 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<SqlConnectionFactory>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddSingleton<LoginLockoutService>();
+builder.Services.AddScoped<SchemaMigrationService>();
 builder.Services.AddScoped<UserSeedService>();
 builder.Services.AddScoped<ExcelImportService>();
+builder.Services.AddScoped<ClienteExcelService>();
 builder.Services.AddScoped<FolioService>();
 builder.Services.AddScoped<CorteService>();
 builder.Services.AddScoped<TerminalService>();
@@ -91,6 +93,9 @@ WebApplication app = builder.Build();
 
 using (IServiceScope scope = app.Services.CreateScope())
 {
+    SchemaMigrationService migrator = scope.ServiceProvider.GetRequiredService<SchemaMigrationService>();
+    await migrator.EnsureSchemaUpgradesAsync();
+
     UserSeedService seeder = scope.ServiceProvider.GetRequiredService<UserSeedService>();
     await seeder.EnsureDefaultUsersAsync();
 }
@@ -126,6 +131,7 @@ app.MapAuthEndpoints();
 app.MapPosEndpoints();
 app.MapAdminEndpoints();
 app.MapCatalogoEndpoints();
+app.MapClientesEndpoints();
 app.MapFolioEndpoints();
 app.MapCorteEndpoints();
 app.MapSoporteEndpoints();

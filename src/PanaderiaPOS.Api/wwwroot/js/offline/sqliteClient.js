@@ -1,5 +1,5 @@
-import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=30';
-import { detectPersistenceBackend } from './opfsStorage.js?v=30';
+import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=31';
+import { detectPersistenceBackend } from './opfsStorage.js?v=31';
 
 function openIndexedDb() {
   return new Promise((resolve, reject) => {
@@ -31,8 +31,8 @@ function runTx(db, storeNames, mode, action) {
     let result;
 
     tx.oncomplete = () => resolve(result);
-    tx.onerror = () => reject(tx.error || new Error('Error en transacción IndexedDB'));
-    tx.onabort = () => reject(tx.error || new Error('Transacción IndexedDB abortada'));
+    tx.onerror = () => reject(tx.error || new Error('Error en transacciÃ³n IndexedDB'));
+    tx.onabort = () => reject(tx.error || new Error('TransacciÃ³n IndexedDB abortada'));
 
     Promise.resolve(action(tx))
       .then((val) => {
@@ -133,6 +133,13 @@ class OfflineDatabaseClient {
   async getClientes() {
     const db = await this.ensureDb();
     return runTx(db, ['clientes'], 'readonly', (tx) => getAllFromStore(tx.objectStore('clientes')));
+  }
+
+  async saveLocalCliente(cliente) {
+    const db = await this.ensureDb();
+    return runTx(db, ['clientes'], 'readwrite', (tx) => {
+      tx.objectStore('clientes').put(cliente);
+    });
   }
 
   async getSyncMeta() {

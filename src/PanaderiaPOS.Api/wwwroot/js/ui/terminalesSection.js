@@ -1,15 +1,15 @@
-import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=31';
-import { createTerminalesWizard } from './terminalesWizard.js?v=31';
-import { showToast } from './toast.js?v=31';
-import { uiModal } from './uiModal.js?v=31';
+import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=32';
+import { createTerminalesWizard } from './terminalesWizard.js?v=32';
+import { showToast } from './toast.js?v=32';
+import { uiModal } from './uiModal.js?v=32';
 
 function formatShortDate(isoDate) {
-  if (!isoDate) return 'Sin accesos aÃºn';
+  if (!isoDate) return 'Sin accesos aún';
   const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return 'Sin accesos aÃºn';
+  if (Number.isNaN(d.getTime())) return 'Sin accesos aún';
   const datePart = d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }).replace('.', '');
   const timePart = d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true });
-  return `${datePart} Â· ${timePart}`;
+  return `${datePart} · ${timePart}`;
 }
 
 function parseUserAgent(ua) {
@@ -33,7 +33,7 @@ function parseUserAgent(ua) {
   else if (/firefox/i.test(raw)) browser = 'Firefox';
 
   const icon = os === 'Android' || os === 'iPad' || os === 'iPhone' ? 'ðŸ“±' : 'ðŸ’»';
-  return { icon, label: `${os} Â· ${browser}` };
+  return { icon, label: `${os} · ${browser}` };
 }
 
 function ensureWizardModal() {
@@ -51,7 +51,7 @@ function ensureWizardModal() {
 
         <div class="wizard-steps-bar">
           <span id="wiz-pill-1" class="wizard-step-pill active">1. Equipo</span>
-          <span id="wiz-pill-2" class="wizard-step-pill">2. CÃ³digo y QR</span>
+          <span id="wiz-pill-2" class="wizard-step-pill">2. Código y QR</span>
           <span id="wiz-pill-3" class="wizard-step-pill">3. Listo</span>
         </div>
 
@@ -62,27 +62,27 @@ function ensureWizardModal() {
           </div>
           <div class="wizard-type-toggle">
             <button id="wiz-type-pos" type="button" class="btn btn-secondary btn-sm">Tablet de Caja</button>
-            <button id="wiz-type-admin" type="button" class="btn btn-secondary btn-sm">MÃ³vil AdministraciÃ³n</button>
+            <button id="wiz-type-admin" type="button" class="btn btn-secondary btn-sm">Móvil Administración</button>
           </div>
           <button id="btn-wiz-generate" type="button" class="btn btn-primary">
-            Generar CÃ³digo y QR
+            Generar Código y QR
           </button>
         </div>
 
         <div id="wizard-step-2" class="hidden">
           <div class="wizard-code-box">
-            <div>CÃ³digo temporal de vinculaciÃ³n</div>
+            <div>Código temporal de vinculación</div>
             <div id="wiz-code-display" class="wizard-code-big">INC-XXXX</div>
-            <small id="wiz-countdown">VÃ¡lido por 30:00</small>
+            <small id="wiz-countdown">Válido por 30:00</small>
           </div>
           <div id="wiz-qr-container" class="wizard-qr-wrap"></div>
           <button id="btn-wiz-copy-link" type="button" class="btn btn-secondary">Copiar Enlace Directo</button>
-          <p class="card-subtitle">Esperando confirmaciÃ³n del dispositivo en vivo...</p>
+          <p class="card-subtitle">Esperando confirmación del dispositivo en vivo...</p>
         </div>
 
         <div id="wizard-step-3" class="hidden">
           <div class="wizard-success-box">
-            <h3>Â¡Dispositivo vinculado y listo para operar!</h3>
+            <h3>¡Dispositivo vinculado y listo para operar!</h3>
             <p id="wiz-success-name"></p>
           </div>
           <button id="btn-wiz-done" type="button" class="btn btn-primary">Finalizar</button>
@@ -115,9 +115,9 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
         <div>
           <div class="sa-section-title-group">
             <h2 class="sa-section-title">Terminales Autorizadas</h2>
-            <span class="sa-count-pill js-terminals-count">0 activas Â· 0 revocadas</span>
+            <span class="sa-count-pill js-terminals-count">0 activas · 0 revocadas</span>
           </div>
-          <p class="sa-subtitle">Dispositivos habilitados para acceso rÃ¡pido con PIN</p>
+          <p class="sa-subtitle">Dispositivos habilitados para acceso rápido con PIN</p>
         </div>
         <div class="sa-actions-row">
           <label class="checkbox-inline">
@@ -136,9 +136,9 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
             <th>Terminal</th>
             <th>Navegador / SO</th>
             <th>IP Registro</th>
-            <th>Ãšltimo Acceso</th>
+            <th>Último Acceso</th>
             <th>Estado</th>
-            <th>AcciÃ³n</th>
+            <th>Acción</th>
           </tr>
         </thead>
         <tbody class="js-terminals-body"></tbody>
@@ -159,7 +159,7 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
     const revokedCount = cachedTerminales.length - activeCount;
 
     if (terminalsCountPill) {
-      terminalsCountPill.textContent = `${activeCount} activa${activeCount === 1 ? '' : 's'} Â· ${revokedCount} revocada${revokedCount === 1 ? '' : 's'}`;
+      terminalsCountPill.textContent = `${activeCount} activa${activeCount === 1 ? '' : 's'} · ${revokedCount} revocada${revokedCount === 1 ? '' : 's'}`;
     }
     if (typeof onCountChange === 'function') {
       onCountChange(activeCount);
@@ -172,7 +172,7 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 6;
-      td.textContent = 'No hay terminales autorizadas aÃºn.';
+      td.textContent = 'No hay terminales autorizadas aún.';
       tr.appendChild(td);
       terminalsBody.appendChild(tr);
       return;
@@ -199,7 +199,7 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
       tdIp.textContent = t.ipRegistro || '-';
 
       const tdLast = document.createElement('td');
-      tdLast.dataset.label = 'Ãšltimo Acceso';
+      tdLast.dataset.label = 'Último Acceso';
       tdLast.textContent = formatShortDate(t.ultimoAcceso);
 
       const tdState = document.createElement('td');
@@ -210,7 +210,7 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
       tdState.appendChild(statePill);
 
       const actionTd = document.createElement('td');
-      actionTd.dataset.label = 'AcciÃ³n';
+      actionTd.dataset.label = 'Acción';
       if (t.activa) {
         const revBtn = document.createElement('button');
         revBtn.type = 'button';
@@ -219,8 +219,8 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
         revBtn.addEventListener('click', async () => {
           const confirmed = await uiModal.confirm({
             title: 'Revocar Terminal',
-            message: `Â¿Revocar el acceso rÃ¡pido con PIN para '${t.nombreTerminal}'? El dispositivo ya no podrÃ¡ iniciar sesiÃ³n con PIN hasta vincularse de nuevo.`,
-            confirmText: 'SÃ­, Revocar Acceso',
+            message: `¿Revocar el acceso rápido con PIN para '${t.nombreTerminal}'? El dispositivo ya no podrá iniciar sesión con PIN hasta vincularse de nuevo.`,
+            confirmText: 'Sí, Revocar Acceso',
             cancelText: 'Cancelar',
             danger: true
           });
@@ -242,8 +242,8 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
         delBtn.addEventListener('click', async () => {
           const confirmed = await uiModal.confirm({
             title: 'Eliminar Dispositivo',
-            message: `Â¿Eliminar permanentemente '${t.nombreTerminal}'? Esta acciÃ³n es permanente y solo procede si el dispositivo no tiene ventas o cortes registrados.`,
-            confirmText: 'SÃ­, Eliminar',
+            message: `¿Eliminar permanentemente '${t.nombreTerminal}'? Esta acción es permanente y solo procede si el dispositivo no tiene ventas o cortes registrados.`,
+            confirmText: 'Sí, Eliminar',
             cancelText: 'Cancelar',
             danger: true
           });

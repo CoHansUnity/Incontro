@@ -1,5 +1,5 @@
-import { createMovimientoInterno, fetchMovimientosInternos } from '../api/corteApi.js?v=31';
-import { showToast } from './toast.js?v=31';
+import { createMovimientoInterno, fetchMovimientosInternos } from '../api/corteApi.js?v=32';
+import { showToast } from './toast.js?v=32';
 
 export async function mountMovimientosView(container) {
   container.innerHTML = '';
@@ -86,7 +86,7 @@ export async function mountMovimientosView(container) {
       const data = await fetchMovimientosInternos(monthAgo, today);
       const totalsText = data.totalesPorTipo?.length
         ? data.totalesPorTipo.map((t) => `${t.tipo}: $${Number(t.total).toFixed(2)}`).join(' | ')
-        : 'Sin movimientos en los Ãºltimos 30 dÃ­as.';
+        : 'Sin movimientos en los últimos 30 días.';
       totalsBox.textContent = `Totales por tipo: ${totalsText}`;
 
       for (const m of data.movimientos || []) {

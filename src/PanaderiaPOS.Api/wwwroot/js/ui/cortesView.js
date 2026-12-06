@@ -4,10 +4,10 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=31';
-import { verificarTransferencia } from '../api/folioApi.js?v=31';
-import { printCorteTicket } from '../api/printApi.js?v=31';
-import { showToast } from './toast.js?v=31';
+} from '../api/corteApi.js?v=32';
+import { verificarTransferencia } from '../api/folioApi.js?v=32';
+import { printCorteTicket } from '../api/printApi.js?v=32';
+import { showToast } from './toast.js?v=32';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -34,7 +34,7 @@ function createTransferenciasSection(getRange) {
   header.className = 'toolbar';
   const title = document.createElement('h4');
   title.className = 'card-title';
-  title.textContent = 'Desglose de Transferencias (ConciliaciÃ³n)';
+  title.textContent = 'Desglose de Transferencias (Conciliación)';
   const counter = document.createElement('span');
   counter.className = 'card-subtitle';
   counter.textContent = '0 transferencias';
@@ -54,7 +54,7 @@ function createTransferenciasSection(getRange) {
         <th>Titular</th>
         <th>Total</th>
         <th>Estado</th>
-        <th>AcciÃ³n</th>
+        <th>Acción</th>
       </tr>
     </thead>
   `;
@@ -70,8 +70,8 @@ function createTransferenciasSection(getRange) {
       const rows = await fetchTransferenciasTurno(desde, hasta);
       const pendientes = rows.filter((r) => !r.transferenciaVerificada).length;
       counter.textContent = pendientes > 0
-        ? `${rows.length} transferencias Â· ${pendientes} pendiente(s) de validar`
-        : `${rows.length} transferencias Â· Todas confirmadas`;
+        ? `${rows.length} transferencias · ${pendientes} pendiente(s) de validar`
+        : `${rows.length} transferencias · Todas confirmadas`;
 
       if (!rows.length) {
         const tr = document.createElement('tr');
@@ -90,7 +90,7 @@ function createTransferenciasSection(getRange) {
           new Date(r.fecha).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }),
           r.bancoTransferencia || 'No especificado',
           r.referenciaTransferencia || 'Sin referencia',
-          r.titularTransferencia || 'â€”',
+          r.titularTransferencia || '—',
           `$${Number(r.total || 0).toFixed(2)}`
         ];
         for (const text of cells) {
@@ -207,7 +207,7 @@ export async function mountPosCortesPanel(container) {
       try {
         await printCorteTicket(res.corte);
       } catch {
-        showToast('Corte guardado, pero PrintAgent no respondiÃ³ en puerto 5155.', 'error');
+        showToast('Corte guardado, pero PrintAgent no respondió en puerto 5155.', 'error');
       }
       notesInput.value = '';
       await transferencias.reload();
@@ -255,7 +255,7 @@ export async function mountAdminCortesPanel(container) {
   const excelBtn = document.createElement('button');
   excelBtn.type = 'button';
   excelBtn.className = 'btn btn-primary btn-sm btn-auto';
-  excelBtn.textContent = 'Descargar Excel EstadÃ­stico (.xlsx)';
+  excelBtn.textContent = 'Descargar Excel Estadístico (.xlsx)';
 
   controls.append(desdeInput, hastaInput, filterBtn, excelBtn);
   toolbar.append(title, controls);
@@ -329,7 +329,7 @@ export async function mountAdminCortesPanel(container) {
   excelBtn.addEventListener('click', async () => {
     try {
       await downloadCortesExcel(desdeInput.value, hastaInput.value);
-      showToast('Excel estadÃ­stico descargado', 'success');
+      showToast('Excel estadístico descargado', 'success');
     } catch (err) {
       showToast(err.message || 'Error al descargar Excel', 'error');
     }

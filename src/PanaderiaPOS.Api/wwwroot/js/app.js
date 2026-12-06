@@ -1,14 +1,14 @@
-import { fetchCurrentSession, logoutSession } from './api/authApi.js?v=31';
-import { createFolio } from './api/folioApi.js?v=31';
-import { getAuthToken } from './api/httpClient.js?v=31';
-import { checkServerHealth } from './api/syncApi.js?v=31';
-import { sqliteClient } from './offline/sqliteClient.js?v=31';
-import { syncQueue } from './offline/syncQueue.js?v=31';
-import { renderAuthView } from './ui/authView.js?v=31';
-import { renderPosView } from './ui/posView.js?v=31';
-import { renderAdminView } from './ui/adminView.js?v=31';
-import { renderSuperAdminView } from './ui/superadminView.js?v=31';
-import { showToast } from './ui/toast.js?v=31';
+import { fetchCurrentSession, logoutSession } from './api/authApi.js?v=32';
+import { createFolio } from './api/folioApi.js?v=32';
+import { getAuthToken } from './api/httpClient.js?v=32';
+import { checkServerHealth } from './api/syncApi.js?v=32';
+import { sqliteClient } from './offline/sqliteClient.js?v=32';
+import { syncQueue } from './offline/syncQueue.js?v=32';
+import { renderAuthView } from './ui/authView.js?v=32';
+import { renderPosView } from './ui/posView.js?v=32';
+import { renderAdminView } from './ui/adminView.js?v=32';
+import { renderSuperAdminView } from './ui/superadminView.js?v=32';
+import { showToast } from './ui/toast.js?v=32';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -25,7 +25,7 @@ let cachedNodeName = '';
 async function updateNetworkStatus() {
   if (!networkBadge) return;
   const online = navigator.onLine;
-  networkBadge.textContent = online ? 'En lÃ­nea' : 'Modo Offline';
+  networkBadge.textContent = online ? 'En línea' : 'Modo Offline';
   networkBadge.className = `badge ${online ? 'badge-online' : 'badge-offline'}`;
 
   if (online && !cachedNodeName) {
@@ -41,7 +41,7 @@ async function updateNetworkStatus() {
   if (globalNodeLabel) {
     globalNodeLabel.textContent = online
       ? `Servidor: ${cachedNodeName || 'NODO-LOCAL'}`
-      : 'Servidor: Sin conexiÃ³n';
+      : 'Servidor: Sin conexión';
   }
   globalNodeFooter?.classList.toggle('amber', !online || isBackup);
 }

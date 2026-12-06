@@ -4,8 +4,8 @@ import {
   fetchClientes,
   importClientesExcel,
   updateCliente
-} from '../api/clientesApi.js?v=31';
-import { showToast } from './toast.js?v=31';
+} from '../api/clientesApi.js?v=32';
+import { showToast } from './toast.js?v=32';
 
 export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   if (!containerEl) {
@@ -25,7 +25,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   title.textContent = 'Directorio de Clientes';
   const subtitle = document.createElement('p');
   subtitle.className = 'card-subtitle';
-  subtitle.textContent = '0 activos Â· 0 inactivos';
+  subtitle.textContent = '0 activos · 0 inactivos';
   titleWrap.append(title, subtitle);
 
   const excelActions = document.createElement('div');
@@ -57,7 +57,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   excelActions.append(templateBtn, excelForm);
   header.append(titleWrap, excelActions);
 
-  // Formulario Alta / EdiciÃ³n
+  // Formulario Alta / Edición
   const form = document.createElement('form');
   form.id = 'admin-cliente-form';
   form.className = 'stack-md';
@@ -79,7 +79,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   telefonoInput.type = 'text';
   telefonoInput.required = true;
   telefonoInput.maxLength = 30;
-  telefonoInput.placeholder = 'TelÃ©fono / WhatsApp *';
+  telefonoInput.placeholder = 'Teléfono / WhatsApp *';
 
   const emailInput = document.createElement('input');
   emailInput.type = 'email';
@@ -99,12 +99,12 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   const direccionInput = document.createElement('input');
   direccionInput.type = 'text';
   direccionInput.maxLength = 250;
-  direccionInput.placeholder = 'DirecciÃ³n de entrega';
+  direccionInput.placeholder = 'Dirección de entrega';
 
   const referenciasInput = document.createElement('input');
   referenciasInput.type = 'text';
   referenciasInput.maxLength = 250;
-  referenciasInput.placeholder = 'Referencias de entrega (portÃ³n, color, entre calles...)';
+  referenciasInput.placeholder = 'Referencias de entrega (portón, color, entre calles...)';
 
   const notasInput = document.createElement('input');
   notasInput.type = 'text';
@@ -124,14 +124,14 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   row2.append(direccionInput, referenciasInput, notasInput, submitBtn, cancelEditBtn);
   form.append(formTitle, row1, row2);
 
-  // Barra de bÃºsqueda y filtro
+  // Barra de búsqueda y filtro
   const filterBar = document.createElement('div');
   filterBar.className = 'toolbar';
 
   const searchInput = document.createElement('input');
   searchInput.id = 'admin-clientes-search';
   searchInput.type = 'search';
-  searchInput.placeholder = 'Buscar cliente por nombre, telÃ©fono o direcciÃ³n...';
+  searchInput.placeholder = 'Buscar cliente por nombre, teléfono o dirección...';
 
   const toggleLabel = document.createElement('label');
   toggleLabel.className = 'form-inline';
@@ -153,8 +153,8 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
     <thead>
       <tr>
         <th>Nombre</th>
-        <th>TelÃ©fono</th>
-        <th>DirecciÃ³n / Referencias</th>
+        <th>Teléfono</th>
+        <th>Dirección / Referencias</th>
         <th>Email / RFC</th>
         <th>Pedidos</th>
         <th>Estado</th>
@@ -201,7 +201,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
       const allRows = await fetchClientes(searchInput.value.trim(), true);
       const activos = allRows.filter((c) => c.activo !== false).length;
       const inactivos = allRows.length - activos;
-      subtitle.textContent = `${activos} activos Â· ${inactivos} inactivos`;
+      subtitle.textContent = `${activos} activos · ${inactivos} inactivos`;
       if (typeof onCountChange === 'function') {
         onCountChange(activos);
       }
@@ -227,15 +227,15 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
         nameTd.textContent = c.nombre;
 
         const telTd = document.createElement('td');
-        telTd.textContent = c.telefono || 'â€”';
+        telTd.textContent = c.telefono || '—';
 
         const dirTd = document.createElement('td');
         const dirParts = [c.direccion, c.referenciasEntrega].filter(Boolean);
-        dirTd.textContent = dirParts.length ? dirParts.join(' Â· ') : 'â€”';
+        dirTd.textContent = dirParts.length ? dirParts.join(' · ') : '—';
 
         const fiscalTd = document.createElement('td');
         const fiscalParts = [c.email, c.rfc].filter(Boolean);
-        fiscalTd.textContent = fiscalParts.length ? fiscalParts.join(' Â· ') : 'â€”';
+        fiscalTd.textContent = fiscalParts.length ? fiscalParts.join(' · ') : '—';
 
         const ordersTd = document.createElement('td');
         ordersTd.textContent = String(c.pedidosCount ?? 0);
@@ -313,7 +313,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
     };
 
     if (!payload.nombre || !payload.telefono) {
-      showToast('Nombre y telÃ©fono son obligatorios.', 'error');
+      showToast('Nombre y teléfono son obligatorios.', 'error');
       return;
     }
 
@@ -363,7 +363,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
     try {
       const summary = await importClientesExcel(file);
       showToast(
-        `ImportaciÃ³n: ${summary.insertados} nuevos, ${summary.actualizados} actualizados, ${summary.omitidos} omitidos.`,
+        `Importación: ${summary.insertados} nuevos, ${summary.actualizados} actualizados, ${summary.omitidos} omitidos.`,
         'success'
       );
       await reload();

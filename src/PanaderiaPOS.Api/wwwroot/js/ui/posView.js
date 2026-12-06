@@ -1,16 +1,16 @@
-import { logoutSession } from '../api/authApi.js?v=31';
-import { createCliente } from '../api/clientesApi.js?v=31';
-import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=31';
-import { printFolioTicket } from '../api/printApi.js?v=31';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=31';
-import { sqliteClient } from '../offline/sqliteClient.js?v=31';
-import { syncQueue } from '../offline/syncQueue.js?v=31';
-import { CartManager } from './cartManager.js?v=31';
-import { mountPosCortesPanel } from './cortesView.js?v=31';
-import { createOpenPriceNumpadController } from './numpadController.js?v=31';
-import { mountSoporteView } from './soporteView.js?v=31';
-import { showToast } from './toast.js?v=31';
-import { uiModal } from './uiModal.js?v=31';
+import { logoutSession } from '../api/authApi.js?v=32';
+import { createCliente } from '../api/clientesApi.js?v=32';
+import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=32';
+import { printFolioTicket } from '../api/printApi.js?v=32';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=32';
+import { sqliteClient } from '../offline/sqliteClient.js?v=32';
+import { syncQueue } from '../offline/syncQueue.js?v=32';
+import { CartManager } from './cartManager.js?v=32';
+import { mountPosCortesPanel } from './cortesView.js?v=32';
+import { createOpenPriceNumpadController } from './numpadController.js?v=32';
+import { mountSoporteView } from './soporteView.js?v=32';
+import { showToast } from './toast.js?v=32';
+import { uiModal } from './uiModal.js?v=32';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -88,9 +88,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     const isBackup = /nodo-b|respaldo/i.test(activeNodeName);
-    const nodeLabel = activeNodeName ? ` Â· ${activeNodeName}` : '';
+    const nodeLabel = activeNodeName ? ` · ${activeNodeName}` : '';
     if (operatorNameEl) operatorNameEl.textContent = session.nombre;
-    if (netPillEl) netPillEl.textContent = `${online ? 'En lÃ­nea' : 'Offline'}${nodeLabel} Â· Cola: ${pending}`;
+    if (netPillEl) netPillEl.textContent = `${online ? 'En línea' : 'Offline'}${nodeLabel} · Cola: ${pending}`;
     netDotEl?.classList.toggle('offline', !online || isBackup);
   }
 
@@ -231,14 +231,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   document.getElementById('btn-pos-new-client')?.addEventListener('click', async () => {
     const values = await uiModal.form({
-      title: 'Nuevo Cliente RÃ¡pido',
-      subtitle: 'Guarda el cliente para entregas a domicilio (funciona tambiÃ©n sin internet).',
+      title: 'Nuevo Cliente Rápido',
+      subtitle: 'Guarda el cliente para entregas a domicilio (funciona también sin internet).',
       submitText: 'Guardar Cliente',
       fields: [
-        { name: 'nombre', label: 'Nombre completo', type: 'text', required: true, placeholder: 'Ej. MarÃ­a LÃ³pez' },
-        { name: 'telefono', label: 'TelÃ©fono / WhatsApp', type: 'tel', placeholder: '9991234567' },
-        { name: 'direccion', label: 'DirecciÃ³n', type: 'text', required: true, placeholder: 'Calle, nÃºmero y colonia' },
-        { name: 'referenciasEntrega', label: 'Referencias de entrega', type: 'text', placeholder: 'PortÃ³n, color de casa, etc.' }
+        { name: 'nombre', label: 'Nombre completo', type: 'text', required: true, placeholder: 'Ej. María López' },
+        { name: 'telefono', label: 'Teléfono / WhatsApp', type: 'tel', placeholder: '9991234567' },
+        { name: 'direccion', label: 'Dirección', type: 'text', required: true, placeholder: 'Calle, número y colonia' },
+        { name: 'referenciasEntrega', label: 'Referencias de entrega', type: 'text', placeholder: 'Portón, color de casa, etc.' }
       ]
     });
     if (!values) return;
@@ -273,7 +273,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       if (onQueueChanged) await onQueueChanged();
       selectCliente(localCli);
       renderClientSuggestions();
-      showToast(`Cliente guardado offline (${localId}). Se sincronizarÃ¡ al reconectar.`, 'info');
+      showToast(`Cliente guardado offline (${localId}). Se sincronizará al reconectar.`, 'info');
     }
   });
 
@@ -368,7 +368,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       const countEl = document.createElement('span');
       countEl.className = 'cat-card-count';
-      countEl.textContent = `${entry.count} Ã­tems`;
+      countEl.textContent = `${entry.count} ítems`;
 
       card.append(icon, nameEl, countEl);
       card.addEventListener('click', () => {
@@ -449,7 +449,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     saldoEl.textContent = formatMxn(saldo);
 
     const totalItems = cart.items.reduce((sum, i) => sum + i.cantidad, 0);
-    if (mobileSummaryEl) mobileSummaryEl.textContent = `Ver Orden Â· ${totalItems} Ã­tems`;
+    if (mobileSummaryEl) mobileSummaryEl.textContent = `Ver Orden · ${totalItems} ítems`;
     if (mobileTotalEl) mobileTotalEl.textContent = formatMxn(subtotal);
   }
 
@@ -458,7 +458,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!cart.items.length) {
       const empty = document.createElement('p');
       empty.className = 'card-subtitle';
-      empty.textContent = 'Toca productos del catÃ¡logo o usa + Precio Abierto.';
+      empty.textContent = 'Toca productos del catálogo o usa + Precio Abierto.';
       cartContainer.appendChild(empty);
       updateTotals();
       return;
@@ -532,7 +532,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   document.getElementById('btn-confirm-folio')?.addEventListener('click', async () => {
     if (!cart.items.length) {
-      showToast('Agrega al menos un artÃ­culo a la comanda.', 'error');
+      showToast('Agrega al menos un artículo a la comanda.', 'error');
       return;
     }
 
@@ -547,7 +547,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     if (selectedCanal === 'Domicilio' && (!domNombre.value.trim() || !domDir.value.trim())) {
-      showToast('En Domicilio debes capturar Nombre y DirecciÃ³n del cliente.', 'error');
+      showToast('En Domicilio debes capturar Nombre y Dirección del cliente.', 'error');
       return;
     }
 
@@ -557,7 +557,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const transferTitular = (transferTitularInput?.value || '').trim();
 
     if (isTransferPayment && transferRef.length < 4) {
-      showToast('Captura el Folio / Clave de rastreo de la transferencia (mÃ­n. 4 caracteres).', 'error');
+      showToast('Captura el Folio / Clave de rastreo de la transferencia (mín. 4 caracteres).', 'error');
       transferRefInput?.focus();
       return;
     }
@@ -621,13 +621,13 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await syncQueue.enqueue('Folio', localId, 'CREATE', payload);
       if (onQueueChanged) await onQueueChanged();
       await refreshStatusPill();
-      showToast(`Guardado offline como ${localId}. Se sincronizarÃ¡ al recuperar red.`, 'info');
+      showToast(`Guardado offline como ${localId}. Se sincronizará al recuperar red.`, 'info');
     }
 
     try {
       await printFolioTicket(folioForPrint, session.nombre);
     } catch {
-      showToast('Folio guardado, pero PrintAgent no respondiÃ³ en puerto 5155.', 'error');
+      showToast('Folio guardado, pero PrintAgent no respondió en puerto 5155.', 'error');
     }
 
     cart.clear();
@@ -693,7 +693,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         liqBtn.textContent = 'Liquidar';
         liqBtn.addEventListener('click', async () => {
           try {
-            await liquidarFolio(f.id, selectedMetodoPago, 'LiquidaciÃ³n en caja');
+            await liquidarFolio(f.id, selectedMetodoPago, 'Liquidación en caja');
             showToast(`Folio #${f.numeroFolioConsecutivo} liquidado`, 'success');
             await loadPendingFolios();
             await refreshEnRutaBadge();

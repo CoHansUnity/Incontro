@@ -2,16 +2,16 @@ import {
   createTicketSoporte,
   fetchTicketsSoporte,
   responderTicketSoporte
-} from '../api/soporteApi.js?v=31';
-import { showToast } from './toast.js?v=31';
-import { uiModal } from './uiModal.js?v=31';
+} from '../api/soporteApi.js?v=32';
+import { showToast } from './toast.js?v=32';
+import { uiModal } from './uiModal.js?v=32';
 
 export async function mountSoporteView(container, isMaestro = false) {
   container.innerHTML = '';
 
   const title = document.createElement('h3');
   title.className = 'card-title';
-  title.textContent = isMaestro ? 'Bandeja de Tickets de Soporte' : 'Reportar ObservaciÃ³n / Soporte';
+  title.textContent = isMaestro ? 'Bandeja de Tickets de Soporte' : 'Reportar Observación / Soporte';
 
   const form = document.createElement('form');
   form.className = 'form-inline form-grid-compact';
@@ -19,7 +19,7 @@ export async function mountSoporteView(container, isMaestro = false) {
   const tituloInput = document.createElement('input');
   tituloInput.type = 'text';
   tituloInput.className = 'input-compact';
-  tituloInput.placeholder = 'TÃ­tulo breve';
+  tituloInput.placeholder = 'Título breve';
   tituloInput.required = true;
 
   const folioInput = document.createElement('input');
@@ -30,7 +30,7 @@ export async function mountSoporteView(container, isMaestro = false) {
   const descInput = document.createElement('input');
   descInput.type = 'text';
   descInput.className = 'input-compact input-wide';
-  descInput.placeholder = 'Describe la observaciÃ³n o ajuste...';
+  descInput.placeholder = 'Describe la observación o ajuste...';
   descInput.required = true;
 
   const submitBtn = document.createElement('button');
@@ -49,11 +49,11 @@ export async function mountSoporteView(container, isMaestro = false) {
       <tr>
         <th>ID</th>
         <th>Estado</th>
-        <th>TÃ­tulo</th>
+        <th>Título</th>
         <th>Folio</th>
         <th>Creado Por</th>
         <th>Respuesta</th>
-        <th>AcciÃ³n</th>
+        <th>Acción</th>
       </tr>
     </thead>
   `;
@@ -97,9 +97,9 @@ export async function mountSoporteView(container, isMaestro = false) {
               fields: [
                 {
                   name: 'respuesta',
-                  label: 'Respuesta tÃ©cnica',
+                  label: 'Respuesta técnica',
                   type: 'text',
-                  placeholder: 'Describe la soluciÃ³n aplicada...',
+                  placeholder: 'Describe la solución aplicada...',
                   required: true
                 },
                 {

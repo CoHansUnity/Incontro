@@ -4,9 +4,9 @@ import {
   loginRemoto,
   loginWithPin,
   vincularTerminal
-} from '../api/authApi.js?v=31';
-import { checkServerHealth } from '../api/syncApi.js?v=31';
-import { showToast } from './toast.js?v=31';
+} from '../api/authApi.js?v=32';
+import { checkServerHealth } from '../api/syncApi.js?v=32';
+import { showToast } from './toast.js?v=32';
 
 const MIN_PIN_LENGTH = 6;
 const MAX_PIN_LENGTH = 8;
@@ -55,7 +55,7 @@ export async function renderAuthView(container, onAuthenticated) {
   function updateAuthNetwork() {
     if (!netPill) return;
     const online = navigator.onLine;
-    netPill.textContent = online ? 'En lÃ­nea' : 'Sin conexiÃ³n';
+    netPill.textContent = online ? 'En línea' : 'Sin conexión';
     statusDot?.classList.toggle('amber', !online);
     statusFooter?.classList.toggle('amber', !online);
   }
@@ -66,19 +66,19 @@ export async function renderAuthView(container, onAuthenticated) {
       .then((h) => {
         const nodeName = h.node || 'NODO-LOCAL';
         const isBackup = /nodo-b|respaldo/i.test(nodeName);
-        if (netPill) netPill.textContent = `En lÃ­nea Â· ${nodeName}`;
+        if (netPill) netPill.textContent = `En línea · ${nodeName}`;
         statusDot?.classList.toggle('amber', isBackup);
         statusFooter?.classList.toggle('amber', isBackup);
         if (serverStatusEl) serverStatusEl.textContent = `${nodeName} (${h.database})`;
       })
       .catch(() => {
-        if (netPill) netPill.textContent = 'Sin conexiÃ³n';
+        if (netPill) netPill.textContent = 'Sin conexión';
         statusDot?.classList.add('amber');
         statusFooter?.classList.add('amber');
-        if (serverStatusEl) serverStatusEl.textContent = 'Sin conexiÃ³n (Modo Local)';
+        if (serverStatusEl) serverStatusEl.textContent = 'Sin conexión (Modo Local)';
       });
   } else if (serverStatusEl) {
-    serverStatusEl.textContent = 'Sin conexiÃ³n (Modo Local)';
+    serverStatusEl.textContent = 'Sin conexión (Modo Local)';
   }
 
   function showOnly(target) {
@@ -206,7 +206,7 @@ export async function renderAuthView(container, onAuthenticated) {
     if (isSubmitting || lockoutTimerId) return;
     if (pinValue.length < MIN_PIN_LENGTH) {
       triggerShake();
-      showFeedback(`Ingresa al menos ${MIN_PIN_LENGTH} dÃ­gitos.`);
+      showFeedback(`Ingresa al menos ${MIN_PIN_LENGTH} dígitos.`);
       return;
     }
 
@@ -290,7 +290,7 @@ export async function renderAuthView(container, onAuthenticated) {
       if (session.terminalToken) hasTerminalToken = true;
       completeAuth(session);
     } catch (error) {
-      hybridFeedback.textContent = error.message || 'Credenciales invÃ¡lidas.';
+      hybridFeedback.textContent = error.message || 'Credenciales inválidas.';
       hybridFeedback.classList.remove('hidden');
     }
   });
@@ -328,7 +328,7 @@ export async function renderAuthView(container, onAuthenticated) {
 
   renderDots();
 
-  // DecisiÃ³n adaptativa (Caso A / Caso B / Caso C)
+  // Decisión adaptativa (Caso A / Caso B / Caso C)
   const params = new URLSearchParams(window.location.search);
   const pairCode = params.get('pair');
   const pairName = params.get('name');

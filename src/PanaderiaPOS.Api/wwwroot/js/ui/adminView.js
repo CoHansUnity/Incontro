@@ -1,19 +1,19 @@
-import { logoutSession } from '../api/authApi.js?v=31';
+import { logoutSession } from '../api/authApi.js?v=32';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile
-} from '../api/catalogoApi.js?v=31';
-import { apiRequest } from '../api/httpClient.js?v=31';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=31';
-import { mountAdminClientesPanel } from './clientesView.js?v=31';
-import { mountAdminCortesPanel } from './cortesView.js?v=31';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=31';
-import { mountMovimientosView } from './movimientosView.js?v=31';
-import { mountSoporteView } from './soporteView.js?v=31';
-import { mountTerminalesSection } from './terminalesSection.js?v=31';
-import { showToast } from './toast.js?v=31';
+} from '../api/catalogoApi.js?v=32';
+import { apiRequest } from '../api/httpClient.js?v=32';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=32';
+import { mountAdminClientesPanel } from './clientesView.js?v=32';
+import { mountAdminCortesPanel } from './cortesView.js?v=32';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=32';
+import { mountMovimientosView } from './movimientosView.js?v=32';
+import { mountSoporteView } from './soporteView.js?v=32';
+import { mountTerminalesSection } from './terminalesSection.js?v=32';
+import { showToast } from './toast.js?v=32';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -23,9 +23,9 @@ function formatCurrency(amount) {
 }
 
 function formatSessionExpiration(isoDate) {
-  if (!isoDate) return 'SesiÃ³n activa';
+  if (!isoDate) return 'Sesión activa';
   const exp = new Date(isoDate);
-  if (Number.isNaN(exp.getTime())) return 'SesiÃ³n activa';
+  if (Number.isNaN(exp.getTime())) return 'Sesión activa';
 
   const now = new Date();
   const sameDay = exp.toDateString() === now.toDateString();
@@ -131,7 +131,7 @@ export async function renderAdminView(container, session, onLogout) {
   const profileMetaEl = document.getElementById('admin-profile-meta');
   if (profileNameEl) profileNameEl.textContent = session?.nombre || 'Administrador';
   if (profileMetaEl) {
-    profileMetaEl.textContent = `${session?.rol || 'Administrador'} Â· ${formatSessionExpiration(session?.expiresAtUtc)}`;
+    profileMetaEl.textContent = `${session?.rol || 'Administrador'} · ${formatSessionExpiration(session?.expiresAtUtc)}`;
   }
 
   document.getElementById('btn-logout-admin')?.addEventListener('click', () => {
@@ -162,7 +162,7 @@ export async function renderAdminView(container, session, onLogout) {
       b.classList.toggle('active', b.dataset.periodo === periodo);
     }
 
-    if (lineChartEl) lineChartEl.innerHTML = '<div class="dash-empty">Cargando mÃ©tricas...</div>';
+    if (lineChartEl) lineChartEl.innerHTML = '<div class="dash-empty">Cargando métricas...</div>';
 
     try {
       const data = await apiRequest(`/api/admin/dashboard?periodo=${encodeURIComponent(periodo)}`, { method: 'GET' });
@@ -202,7 +202,7 @@ export async function renderAdminView(container, session, onLogout) {
                 <span class="dash-avatar">${getInitials(emp.nombre)}</span>
                 <div>
                   <div class="dash-item-title">${emp.nombre}</div>
-                  <div class="dash-item-sub">${emp.rol} Â· ${emp.totalOrdenes} Ã³rd.</div>
+                  <div class="dash-item-sub">${emp.rol} · ${emp.totalOrdenes} órd.</div>
                 </div>
               </div>
               <div class="dash-item-value">${formatCurrency(emp.totalVentas)}</div>
@@ -212,7 +212,7 @@ export async function renderAdminView(container, session, onLogout) {
         }
       }
 
-      // Productos mÃ¡s vendidos
+      // Productos más vendidos
       if (productsListEl) {
         productsListEl.innerHTML = '';
         const prods = data?.productosTop || [];
@@ -237,7 +237,7 @@ export async function renderAdminView(container, session, onLogout) {
         }
       }
     } catch (err) {
-      const msg = err.message || 'No se pudieron cargar las mÃ©tricas';
+      const msg = err.message || 'No se pudieron cargar las métricas';
       if (lineChartEl) lineChartEl.innerHTML = `<div class="dash-empty">${msg}</div>`;
       showToast(msg, 'error');
     }
@@ -247,7 +247,7 @@ export async function renderAdminView(container, session, onLogout) {
     btn.addEventListener('click', () => loadDashboard(btn.dataset.periodo || 'hoy'));
   }
 
-  // CatÃ¡logo & Excel
+  // Catálogo & Excel
   const statsEl = document.getElementById('catalog-stats');
   const searchInput = document.getElementById('catalog-search-input');
   const tbody = document.getElementById('catalog-table-body');
@@ -264,12 +264,12 @@ export async function renderAdminView(container, session, onLogout) {
   excelInput?.addEventListener('change', () => {
     const file = excelInput.files?.[0];
     if (excelFileLabel) {
-      excelFileLabel.textContent = file ? file.name : 'NingÃºn archivo seleccionado';
+      excelFileLabel.textContent = file ? file.name : 'Ningún archivo seleccionado';
     }
   });
 
   async function openPriceHistory(prod) {
-    modalSubtitle.textContent = `${prod.codigo} â€” ${prod.nombre} (Precio actual: $${Number(prod.precio).toFixed(2)})`;
+    modalSubtitle.textContent = `${prod.codigo} — ${prod.nombre} (Precio actual: $${Number(prod.precio).toFixed(2)})`;
     historyBody.innerHTML = '';
     modal.classList.remove('hidden');
 
@@ -321,7 +321,7 @@ export async function renderAdminView(container, session, onLogout) {
     allProductos = result.snapshot.productos || [];
     populateCategorySelect(categorySelect, result.snapshot.categorias || []);
     if (statsEl) {
-      statsEl.textContent = `${allProductos.length} productos | ${result.snapshot.clientes?.length || 0} clientes (${result.fromCache ? 'CachÃ© local' : 'Sincronizado'})`;
+      statsEl.textContent = `${allProductos.length} productos | ${result.snapshot.clientes?.length || 0} clientes (${result.fromCache ? 'Caché local' : 'Sincronizado'})`;
     }
     applyFilter();
   }
@@ -352,9 +352,9 @@ export async function renderAdminView(container, session, onLogout) {
     try {
       const summary = await importExcelFile(file);
       renderImportSummary(document.getElementById('excel-import-result'), summary);
-      showToast('ImportaciÃ³n Excel completada', 'success');
+      showToast('Importación Excel completada', 'success');
       excelInput.value = '';
-      if (excelFileLabel) excelFileLabel.textContent = 'NingÃºn archivo seleccionado';
+      if (excelFileLabel) excelFileLabel.textContent = 'Ningún archivo seleccionado';
       await refreshCatalog();
     } catch (err) {
       showToast(err.message || 'Error al importar Excel', 'error');
@@ -370,7 +370,7 @@ export async function renderAdminView(container, session, onLogout) {
     const esPrecioAbierto = document.getElementById('qp-abierto').checked;
 
     if (!categoriaId) {
-      showToast('Importa o crea al menos una categorÃ­a primero.', 'error');
+      showToast('Importa o crea al menos una categoría primero.', 'error');
       return;
     }
 
@@ -384,7 +384,7 @@ export async function renderAdminView(container, session, onLogout) {
     }
   });
 
-  // NavegaciÃ³n Sidebar
+  // Navegación Sidebar
   const panelDashboard = document.getElementById('admin-panel-dashboard');
   const panelCatalogos = document.getElementById('admin-panel-catalogos');
   const panelClientes = document.getElementById('admin-panel-clientes');
@@ -432,7 +432,7 @@ export async function renderAdminView(container, session, onLogout) {
       }
     });
   } catch (err) {
-    console.error('[adminView] Error montando secciÃ³n de clientes:', err);
+    console.error('[adminView] Error montando sección de clientes:', err);
   }
 
   let terminalesCtrl = { reload: async () => {} };
@@ -443,7 +443,7 @@ export async function renderAdminView(container, session, onLogout) {
       }
     });
   } catch (err) {
-    console.error('[adminView] Error montando secciÃ³n de terminales:', err);
+    console.error('[adminView] Error montando sección de terminales:', err);
   }
 
   tabMap.dashboard?.addEventListener('click', async () => {

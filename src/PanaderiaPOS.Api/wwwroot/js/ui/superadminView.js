@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=31';
-import { checkServerHealth } from '../api/syncApi.js?v=31';
+import { logoutSession } from '../api/authApi.js?v=32';
+import { checkServerHealth } from '../api/syncApi.js?v=32';
 import {
   changeUsuarioEstado,
   changeUsuarioPin,
@@ -7,11 +7,11 @@ import {
   deleteUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=31';
-import { syncQueue } from '../offline/syncQueue.js?v=31';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=31';
-import { showToast } from './toast.js?v=31';
-import { uiModal } from './uiModal.js?v=31';
+} from '../api/usuariosApi.js?v=32';
+import { syncQueue } from '../offline/syncQueue.js?v=32';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=32';
+import { showToast } from './toast.js?v=32';
+import { uiModal } from './uiModal.js?v=32';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -19,9 +19,9 @@ const TRIVIAL_PINS = new Set([
 ]);
 
 function formatSessionExpiration(isoDate) {
-  if (!isoDate) return 'SesiÃ³n activa';
+  if (!isoDate) return 'Sesión activa';
   const exp = new Date(isoDate);
-  if (Number.isNaN(exp.getTime())) return 'SesiÃ³n activa';
+  if (Number.isNaN(exp.getTime())) return 'Sesión activa';
 
   const now = new Date();
   const sameDay = exp.toDateString() === now.toDateString();
@@ -52,7 +52,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   const info = document.getElementById('superadmin-session-info');
   if (profileNameEl) profileNameEl.textContent = session?.nombre || 'Super Usuario';
   if (info) {
-    info.textContent = `${session?.rol || 'SuperAdmin'} Â· ${formatSessionExpiration(session?.expiresAtUtc)}`;
+    info.textContent = `${session?.rol || 'SuperAdmin'} · ${formatSessionExpiration(session?.expiresAtUtc)}`;
   }
 
   document.getElementById('btn-logout-superadmin')?.addEventListener('click', () => {
@@ -119,7 +119,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
 
     if (!navigator.onLine) {
       if (kpiNodeEl) kpiNodeEl.textContent = 'Offline';
-      if (statusEl) statusEl.textContent = 'Sin conexiÃ³n';
+      if (statusEl) statusEl.textContent = 'Sin conexión';
       if (nodeNameEl) nodeNameEl.textContent = 'Modo Local';
       return;
     }
@@ -128,7 +128,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
       const health = await checkServerHealth();
       const nodeLabel = health?.node || 'NODO-A (Principal)';
       if (kpiNodeEl) kpiNodeEl.textContent = nodeLabel.replace(/\s*\(.*\)/, '');
-      if (statusEl) statusEl.textContent = '200 OK (En lÃ­nea)';
+      if (statusEl) statusEl.textContent = '200 OK (En línea)';
       if (dbEl) dbEl.textContent = health?.database || 'PanaderiaPOS_DB';
       if (nodeNameEl) nodeNameEl.textContent = nodeLabel;
     } catch {
@@ -146,7 +146,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
       }
     });
   } catch (err) {
-    console.error('[superadminView] Error montando secciÃ³n de terminales:', err);
+    console.error('[superadminView] Error montando sección de terminales:', err);
   }
 
   tabUsersBtn?.addEventListener('click', () => showSaTab('usuarios'));
@@ -201,7 +201,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     const inactiveCount = cachedUsers.length - activeCount;
 
     if (usersCountPill) {
-      usersCountPill.textContent = `${activeCount} activo${activeCount === 1 ? '' : 's'} Â· ${inactiveCount} inactivo${inactiveCount === 1 ? '' : 's'}`;
+      usersCountPill.textContent = `${activeCount} activo${activeCount === 1 ? '' : 's'} · ${inactiveCount} inactivo${inactiveCount === 1 ? '' : 's'}`;
     }
     if (tabUsersCount) tabUsersCount.textContent = String(activeCount);
     if (kpiUsersEl) kpiUsersEl.textContent = String(activeCount);
@@ -286,7 +286,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
             ],
             validate: (v) => {
               if (v.rol === 'Cajera' && v.username) {
-                return 'El rol Cajera no admite usuario remoto. DÃ©jalo vacÃ­o.';
+                return 'El rol Cajera no admite usuario remoto. Déjalo vacío.';
               }
               return null;
             }
@@ -312,23 +312,23 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
         pinBtn.addEventListener('click', async () => {
           const values = await uiModal.form({
             title: 'Cambiar PIN de Acceso',
-            subtitle: `Asigna un nuevo PIN numÃ©rico de 6 a 8 dÃ­gitos para ${u.nombre}.`,
+            subtitle: `Asigna un nuevo PIN numérico de 6 a 8 dígitos para ${u.nombre}.`,
             submitText: 'Actualizar PIN',
             fields: [
               {
                 name: 'pin',
-                label: 'Nuevo PIN (6 a 8 dÃ­gitos)',
+                label: 'Nuevo PIN (6 a 8 dígitos)',
                 type: 'password',
                 inputMode: 'numeric',
                 minLength: 6,
                 maxLength: 8,
-                placeholder: 'â€¢â€¢â€¢â€¢â€¢â€¢',
+                placeholder: '••••••',
                 required: true
               }
             ],
             validate: (v) => {
               if (!/^\d{6,8}$/.test(v.pin)) {
-                return 'El PIN debe contener entre 6 y 8 dÃ­gitos numÃ©ricos.';
+                return 'El PIN debe contener entre 6 y 8 dígitos numéricos.';
               }
               if (TRIVIAL_PINS.has(v.pin)) {
                 return 'Por seguridad, no se permiten secuencias triviales como 123456 o 000000.';
@@ -354,9 +354,9 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
           const confirmed = await uiModal.confirm({
             title: nextState ? 'Activar Usuario' : 'Desactivar Usuario',
             message: nextState
-              ? `Â¿Reactivar el acceso de '${u.nombre}' (${u.rol})?`
-              : `Â¿Desactivar el acceso de '${u.nombre}' (${u.rol})? No podrÃ¡ iniciar sesiÃ³n hasta reactivarse.`,
-            confirmText: nextState ? 'Activar' : 'SÃ­, Desactivar',
+              ? `¿Reactivar el acceso de '${u.nombre}' (${u.rol})?`
+              : `¿Desactivar el acceso de '${u.nombre}' (${u.rol})? No podrá iniciar sesión hasta reactivarse.`,
+            confirmText: nextState ? 'Activar' : 'Sí, Desactivar',
             danger: !nextState
           });
           if (!confirmed) return;
@@ -380,8 +380,8 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
           deleteBtn.addEventListener('click', async () => {
             const confirmed = await uiModal.confirm({
               title: 'Eliminar Usuario',
-              message: `Â¿Eliminar permanentemente a '${u.nombre}' (${u.rol})? Esta acciÃ³n es permanente y solo procede si el usuario no tiene historial en caja.`,
-              confirmText: 'SÃ­, Eliminar',
+              message: `¿Eliminar permanentemente a '${u.nombre}' (${u.rol})? Esta acción es permanente y solo procede si el usuario no tiene historial en caja.`,
+              confirmText: 'Sí, Eliminar',
               cancelText: 'Cancelar',
               danger: true
             });

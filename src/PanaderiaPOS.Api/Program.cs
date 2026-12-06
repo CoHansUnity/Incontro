@@ -116,6 +116,13 @@ app.UseStaticFiles(new StaticFileOptions
             path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
             path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
         {
+            string? contentType = ctx.Context.Response.ContentType;
+            if (!string.IsNullOrWhiteSpace(contentType) &&
+                !contentType.Contains("charset=", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Context.Response.ContentType = $"{contentType}; charset=utf-8";
+            }
+
             ctx.Context.Response.Headers["Cache-Control"] = "no-cache, must-revalidate";
             ctx.Context.Response.Headers["Pragma"] = "no-cache";
         }

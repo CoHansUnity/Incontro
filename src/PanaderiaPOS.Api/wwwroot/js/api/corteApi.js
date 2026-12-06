@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=39';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=40';
 
 export async function fetchCortePreviewX() {
   return apiRequest('/api/cortes/preview-x', { method: 'GET' });
@@ -44,4 +44,9 @@ export async function createMovimientoInterno(payload) {
 export async function fetchTransferenciasTurno(desde, hasta) {
   const qs = new URLSearchParams({ desde, hasta }).toString();
   return apiRequest(`/api/cortes/transferencias?${qs}`, { method: 'GET' });
+}
+
+export async function fetchAuditoriaFoliosRango(desde, hasta) {
+  const qs = new URLSearchParams({ desde, hasta }).toString();
+  return apiRequest(`/api/cortes/auditoria-folios?${qs}`, { method: 'GET' });
 }

@@ -1,5 +1,39 @@
 namespace PanaderiaPOS.Api.Models;
 
+public sealed record FolioDetalleAuditoriaDto(
+    string Descripcion,
+    decimal Cantidad,
+    decimal PrecioUnitario,
+    decimal Importe);
+
+public sealed record FolioAuditoriaItemDto(
+    int Id,
+    int Consecutivo,
+    DateTime FechaCreacion,
+    string Cajera,
+    string? Cliente,
+    string Canal,
+    string? MetodoPago,
+    string Estado,
+    string EstadoPago,
+    decimal Anticipo,
+    decimal SaldoPendiente,
+    decimal Total,
+    string? MotivoCancelacion,
+    string? AutorizadoPor,
+    IReadOnlyList<FolioDetalleAuditoriaDto> Detalles);
+
+public sealed record AuditoriaFoliosRangoDto(
+    int? FolioInicial,
+    int? FolioFinal,
+    int TotalFoliosEmitidos,
+    int FoliosActivos,
+    int FoliosCancelados,
+    decimal MontoCancelado,
+    bool SecuenciaIntegra,
+    IReadOnlyList<int> FoliosFaltantes,
+    IReadOnlyList<FolioAuditoriaItemDto> FoliosDelDia);
+
 public sealed record CorteResumenDto(
     int Id,
     string TipoCorte,
@@ -21,7 +55,8 @@ public sealed record CorteResumenDto(
     decimal AnticiposRecibidosHoy = 0m,
     decimal LiquidacionesCobradasHoy = 0m,
     decimal SaldosPendientesPorCobrar = 0m,
-    int FoliosConSaldoPendienteCount = 0);
+    int FoliosConSaldoPendienteCount = 0,
+    AuditoriaFoliosRangoDto? AuditoriaFolios = null);
 
 public sealed record EjecutarCorteRequest(string TipoCorte, string? Notas);
 

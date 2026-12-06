@@ -1,5 +1,5 @@
-import { createCliente } from '../api/clientesApi.js?v=39';
-import { sqliteClient } from './sqliteClient.js?v=39';
+import { createCliente } from '../api/clientesApi.js?v=40';
+import { sqliteClient } from './sqliteClient.js?v=40';
 
 export class SyncQueue {
   async enqueue(entityType, entityLocalId, operation, payload) {

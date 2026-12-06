@@ -326,3 +326,85 @@
   justify-content: space-between;
   font-size: 1.05rem;
 }
+
+/* Auditoría de Rango de Folios y Secuencia */
+.audit-summary-card {
+  padding: 1rem;
+  border-radius: 12px;
+  background-color: #f6f3ec;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.audit-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+}
+
+.audit-kpi-item {
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.audit-kpi-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.audit-kpi-value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--brand-olive-dark);
+}
+
+.audit-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.audit-row-clickable {
+  cursor: pointer;
+}
+
+.audit-row-clickable:hover {
+  background-color: #faf5eb;
+}
+
+@media print {
+  .topbar,
+  .pos-rail,
+  .admin-sidebar,
+  .sa-sidebar,
+  .global-node-footer,
+  .no-print,
+  .btn,
+  dialog {
+    display: none !important;
+  }
+
+  body,
+  .app-shell,
+  .app-main,
+  .pos-main-area {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .audit-summary-card,
+  .table-wrap {
+    border-color: #cccccc !important;
+    box-shadow: none !important;
+  }
+}

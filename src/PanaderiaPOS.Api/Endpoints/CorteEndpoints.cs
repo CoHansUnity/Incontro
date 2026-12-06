@@ -78,6 +78,18 @@ public static class CorteEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/auditoria-folios", async (
+            DateOnly? desde,
+            DateOnly? hasta,
+            CorteService service,
+            CancellationToken ct) =>
+        {
+            DateOnly d1 = desde ?? DateOnly.FromDateTime(DateTime.Today);
+            DateOnly d2 = hasta ?? DateOnly.FromDateTime(DateTime.Today);
+            return Results.Ok(await service.GetAuditoriaFoliosRangoAsync(d1, d2, ct));
+        })
+        .RequireAuthorization("PosAccess");
+
         return app;
     }
 }

@@ -1,13 +1,14 @@
 import {
   downloadCortesExcel,
   ejecutarCorte,
+  fetchAuditoriaFoliosRango,
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=39';
-import { verificarTransferencia } from '../api/folioApi.js?v=39';
-import { printCorteTicket } from '../api/printApi.js?v=39';
-import { showToast } from './toast.js?v=39';
+} from '../api/corteApi.js?v=40';
+import { verificarTransferencia } from '../api/folioApi.js?v=40';
+import { printCorteTicket } from '../api/printApi.js?v=40';
+import { showToast } from './toast.js?v=40';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -153,6 +154,233 @@ function createTransferenciasSection(getRange) {
   return { section, reload };
 }
 
+function createAuditoriaFoliosSection(getRange) {
+  const section = document.createElement('section');
+  section.className = 'stack-md';
+
+  const card = document.createElement('div');
+  card.className = 'audit-summary-card';
+
+  const cardHead = document.createElement('div');
+  cardHead.className = 'toolbar';
+  const title = document.createElement('h4');
+  title.className = 'card-title';
+  title.textContent = 'Auditoría de Folios del Día';
+
+  const printBtn = document.createElement('button');
+  printBtn.type = 'button';
+  printBtn.className = 'btn btn-secondary btn-sm no-print';
+  printBtn.textContent = 'Imprimir / Guardar PDF Corte';
+  printBtn.addEventListener('click', () => window.print());
+  cardHead.append(title, printBtn);
+
+  const kpiGrid = document.createElement('div');
+  kpiGrid.className = 'audit-kpi-grid';
+
+  function makeKpi(labelText, initialValue = '—') {
+    const item = document.createElement('div');
+    item.className = 'audit-kpi-item';
+    const lbl = document.createElement('span');
+    lbl.className = 'audit-kpi-label';
+    lbl.textContent = labelText;
+    const val = document.createElement('strong');
+    val.className = 'audit-kpi-value';
+    val.textContent = initialValue;
+    item.append(lbl, val);
+    return { item, val };
+  }
+
+  const kpiIni = makeKpi('Folio Inicial');
+  const kpiFin = makeKpi('Folio Final');
+  const kpiTot = makeKpi('Total Emitidos');
+  const kpiSeq = makeKpi('Integridad de Secuencia');
+  kpiGrid.append(kpiIni.item, kpiFin.item, kpiTot.item, kpiSeq.item);
+
+  card.append(cardHead, kpiGrid);
+
+  const listHeader = document.createElement('div');
+  listHeader.className = 'toolbar';
+  const listTitle = document.createElement('h4');
+  listTitle.className = 'card-title';
+  listTitle.textContent = 'Folios del Periodo (Pulsa una fila para ver detalle)';
+
+  const filtersWrap = document.createElement('div');
+  filtersWrap.className = 'audit-filter-pills no-print';
+  let activeFilter = 'todos';
+  const filterDefs = [
+    { key: 'todos', label: 'Todos' },
+    { key: 'cancelados', label: 'Cancelados' },
+    { key: 'anticipos', label: 'Anticipos' }
+  ];
+  const filterButtons = new Map();
+  for (const f of filterDefs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = f.key === activeFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    btn.textContent = f.label;
+    btn.addEventListener('click', () => {
+      activeFilter = f.key;
+      for (const [k, b] of filterButtons.entries()) {
+        b.className = k === activeFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      }
+      renderRows();
+    });
+    filterButtons.set(f.key, btn);
+    filtersWrap.appendChild(btn);
+  }
+  listHeader.append(listTitle, filtersWrap);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  const table = document.createElement('table');
+  table.className = 'data-table';
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Folio</th>
+        <th>Fecha</th>
+        <th>Cajera</th>
+        <th>Cliente / Canal</th>
+        <th>Método</th>
+        <th>Estado Pago</th>
+        <th>Anticipo</th>
+        <th>Saldo</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+  `;
+  const tbody = document.createElement('tbody');
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+
+  const detailDialog = document.createElement('dialog');
+  detailDialog.className = 'pos-modal';
+  const detailContent = document.createElement('div');
+  detailContent.className = 'stack-md';
+  detailDialog.appendChild(detailContent);
+
+  function openFolioDetail(f) {
+    detailContent.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'pos-modal-header';
+    const h3 = document.createElement('h3');
+    h3.className = 'pos-modal-title';
+    h3.textContent = `Folio #${f.consecutivo} · ${f.estadoPago}`;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn btn-secondary btn-sm';
+    closeBtn.textContent = 'Cerrar';
+    closeBtn.addEventListener('click', () => detailDialog.close?.());
+    head.append(h3, closeBtn);
+
+    const meta = document.createElement('p');
+    meta.className = 'pos-modal-subtitle';
+    meta.textContent = `${new Date(f.fechaCreacion).toLocaleString('es-MX')} · Cajera: ${f.cajera} · ${f.canal}${f.cliente ? ` · Cliente: ${f.cliente}` : ''}`;
+
+    const ul = document.createElement('ul');
+    ul.className = 'stack-sm';
+    for (const d of f.detalles || []) {
+      const li = document.createElement('li');
+      li.textContent = `${d.cantidad} × ${d.descripcion} ($${Number(d.precioUnitario).toFixed(2)}) = $${Number(d.importe).toFixed(2)}`;
+      ul.appendChild(li);
+    }
+
+    const totals = document.createElement('p');
+    totals.textContent = `Total: $${Number(f.total).toFixed(2)} | Anticipo: $${Number(f.anticipo).toFixed(2)} | Saldo pendiente: $${Number(f.saldoPendiente).toFixed(2)}`;
+
+    detailContent.append(head, meta, ul, totals);
+
+    if (f.estado === 'Cancelada' || f.estadoPago === 'Cancelado') {
+      const cancelBox = document.createElement('div');
+      cancelBox.className = 'pos-modal-error';
+      cancelBox.textContent = `Cancelado — Motivo: ${f.motivoCancelacion || 'Sin motivo registrado'} · Autorizó: ${f.autorizadoPor || 'N/D'}`;
+      detailContent.appendChild(cancelBox);
+    }
+
+    if (typeof detailDialog.showModal === 'function') {
+      detailDialog.showModal();
+    } else {
+      detailDialog.setAttribute('open', '');
+    }
+  }
+
+  let cachedFolios = [];
+
+  function renderRows() {
+    tbody.innerHTML = '';
+    const filtered = cachedFolios.filter((f) => {
+      if (activeFilter === 'cancelados') return f.estado === 'Cancelada' || f.estadoPago === 'Cancelado';
+      if (activeFilter === 'anticipos') return f.estadoPago === 'Anticipo' || Number(f.saldoPendiente) > 0;
+      return true;
+    });
+
+    if (!filtered.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 9;
+      td.textContent = 'No hay folios en este filtro para el periodo.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    for (const f of filtered) {
+      const tr = document.createElement('tr');
+      tr.className = 'audit-row-clickable';
+      tr.addEventListener('click', () => openFolioDetail(f));
+
+      const cells = [
+        `#${f.consecutivo}`,
+        new Date(f.fechaCreacion).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }),
+        f.cajera,
+        f.cliente ? `${f.cliente} (${f.canal})` : f.canal,
+        f.metodoPago || '—',
+        f.estadoPago,
+        `$${Number(f.anticipo).toFixed(2)}`,
+        `$${Number(f.saldoPendiente).toFixed(2)}`,
+        `$${Number(f.total).toFixed(2)}`
+      ];
+
+      for (const text of cells) {
+        const td = document.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function reload() {
+    try {
+      const { desde, hasta } = getRange();
+      const data = await fetchAuditoriaFoliosRango(desde, hasta);
+      kpiIni.val.textContent = data.folioInicial != null ? `#${data.folioInicial}` : '—';
+      kpiFin.val.textContent = data.folioFinal != null ? `#${data.folioFinal}` : '—';
+      kpiTot.val.textContent = `${data.totalFoliosEmitidos} (Activos: ${data.foliosActivos} · Canc: ${data.foliosCancelados} · -$${Number(data.montoCancelado || 0).toFixed(2)})`;
+
+      kpiSeq.val.innerHTML = '';
+      const badge = document.createElement('span');
+      if (data.secuenciaIntegra) {
+        badge.className = 'badge badge-ok';
+        badge.textContent = 'Secuencia Íntegra (Sin saltos)';
+      } else {
+        badge.className = 'badge badge-pending';
+        const missingList = (data.foliosFaltantes || []).map((n) => `#${n}`).join(', ');
+        badge.textContent = `Faltan folios: ${missingList}`;
+      }
+      kpiSeq.val.appendChild(badge);
+
+      cachedFolios = Array.isArray(data.foliosDelDia) ? data.foliosDelDia : [];
+      renderRows();
+    } catch (err) {
+      kpiTot.val.textContent = err.message || 'Error al cargar auditoría';
+    }
+  }
+
+  section.append(card, listHeader, wrap, detailDialog);
+  return { section, reload };
+}
+
 export async function mountPosCortesPanel(container) {
   container.innerHTML = '';
 
@@ -190,7 +418,8 @@ export async function mountPosCortesPanel(container) {
   actions.append(notesInput, btnX, btnZ);
   const today = new Date().toISOString().slice(0, 10);
   const transferencias = createTransferenciasSection(() => ({ desde: today, hasta: today }));
-  container.append(header, summaryBox, actions, transferencias.section);
+  const auditoria = createAuditoriaFoliosSection(() => ({ desde: today, hasta: today }));
+  container.append(header, summaryBox, actions, auditoria.section, transferencias.section);
 
   let currentPreview = null;
 
@@ -201,7 +430,7 @@ export async function mountPosCortesPanel(container) {
     } catch (err) {
       summaryBox.textContent = err.message || 'No se pudo calcular el corte.';
     }
-    await transferencias.reload();
+    await Promise.allSettled([auditoria.reload(), transferencias.reload()]);
   }
 
   async function runCut(tipo) {
@@ -220,7 +449,7 @@ export async function mountPosCortesPanel(container) {
         showToast('Corte guardado, pero PrintAgent no respondió en puerto 5155.', 'error');
       }
       notesInput.value = '';
-      await transferencias.reload();
+      await Promise.allSettled([auditoria.reload(), transferencias.reload()]);
     } catch (err) {
       showToast(err.message || 'Error al ejecutar corte', 'error');
     }
@@ -295,7 +524,11 @@ export async function mountAdminCortesPanel(container) {
     desde: desdeInput.value,
     hasta: hastaInput.value
   }));
-  container.append(toolbar, wrap, transferencias.section);
+  const auditoria = createAuditoriaFoliosSection(() => ({
+    desde: desdeInput.value,
+    hasta: hastaInput.value
+  }));
+  container.append(toolbar, auditoria.section, wrap, transferencias.section);
 
   async function loadHistorial() {
     tbody.innerHTML = '';
@@ -332,7 +565,7 @@ export async function mountAdminCortesPanel(container) {
     } catch (err) {
       showToast(err.message || 'Error al cargar historial de cortes', 'error');
     }
-    await transferencias.reload();
+    await Promise.allSettled([auditoria.reload(), transferencias.reload()]);
   }
 
   filterBtn.addEventListener('click', loadHistorial);

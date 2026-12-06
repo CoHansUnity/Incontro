@@ -343,6 +343,12 @@ public sealed class CorteService
             }
         }
 
+        AuditoriaFoliosRangoDto auditoriaHoy = await ComputeAuditoriaFoliosRangoAsync(
+            conn,
+            DateOnly.FromDateTime(DateTime.Today),
+            DateOnly.FromDateTime(DateTime.Today),
+            ct);
+
         return new CorteResumenDto(
             0,
             tipoCorte,
@@ -364,7 +370,179 @@ public sealed class CorteService
             anticiposRecibidosHoy,
             liquidacionesCobradasHoy,
             saldosPendientesPorCobrar,
-            foliosConSaldoPendienteCount);
+            foliosConSaldoPendienteCount,
+            auditoriaHoy);
+    }
+
+    public async Task<AuditoriaFoliosRangoDto> GetAuditoriaFoliosRangoAsync(
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        return await ComputeAuditoriaFoliosRangoAsync(conn, desde, hasta, ct);
+    }
+
+    private static async Task<AuditoriaFoliosRangoDto> ComputeAuditoriaFoliosRangoAsync(
+        SqlConnection conn,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct)
+    {
+        const string foliosSql = """
+            SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion],
+                   ISNULL(u.[Nombre], N'Cajera') AS Cajera,
+                   f.[ClienteNombre], f.[TipoCanal], f.[MetodoPago],
+                   f.[Estado], f.[EstadoPago],
+                   f.[Anticipo], f.[SaldoPendiente], f.[Subtotal],
+                   ca.[Motivo] AS MotivoCancelacion,
+                   ca.[Usuario] AS AutorizadoPor
+            FROM [pos].[Folios] f
+            LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            OUTER APPLY (
+                SELECT TOP 1 a.[Motivo], a.[Usuario]
+                FROM [pos].[AuditoriaFolios] a
+                WHERE a.[FolioId] = f.[Id] AND a.[Accion] = N'CANCELACION'
+                ORDER BY a.[FechaHora] DESC, a.[Id] DESC
+            ) ca
+            WHERE CAST(f.[FechaCreacion] AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY f.[NumeroFolioConsecutivo] ASC, f.[Id] ASC;
+            """;
+
+        var rawItems = new List<FolioAuditoriaItemDto>();
+        var idToIndex = new Dictionary<int, int>();
+
+        await using (var cmd = new SqlCommand(foliosSql, conn))
+        {
+            cmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                int id = r.GetInt32(0);
+                var item = new FolioAuditoriaItemDto(
+                    id,
+                    r.GetInt32(1),
+                    r.GetDateTime(2),
+                    r.GetString(3),
+                    r.IsDBNull(4) ? null : r.GetString(4),
+                    r.GetString(5),
+                    r.IsDBNull(6) ? null : r.GetString(6),
+                    r.GetString(7),
+                    r.IsDBNull(8) ? "Pagado" : r.GetString(8),
+                    r.GetDecimal(9),
+                    r.GetDecimal(10),
+                    r.GetDecimal(11),
+                    r.IsDBNull(12) ? null : r.GetString(12),
+                    r.IsDBNull(13) ? null : r.GetString(13),
+                    Array.Empty<FolioDetalleAuditoriaDto>());
+                idToIndex[id] = rawItems.Count;
+                rawItems.Add(item);
+            }
+        }
+
+        if (rawItems.Count == 0)
+        {
+            return new AuditoriaFoliosRangoDto(
+                null,
+                null,
+                0,
+                0,
+                0,
+                0m,
+                true,
+                Array.Empty<int>(),
+                Array.Empty<FolioAuditoriaItemDto>());
+        }
+
+        // Cargar detalles de productos para cada folio del periodo
+        var detailsByFolio = new Dictionary<int, List<FolioDetalleAuditoriaDto>>();
+        const string detSql = """
+            SELECT d.[FolioId],
+                   COALESCE(NULLIF(d.[DescripcionLibre], N''), p.[Nombre], N'Producto') AS Descripcion,
+                   d.[Cantidad], d.[PrecioUnitario], d.[Importe]
+            FROM [pos].[FolioDetalles] d
+            INNER JOIN [pos].[Folios] f ON f.[Id] = d.[FolioId]
+            LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
+            WHERE CAST(f.[FechaCreacion] AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY d.[Id] ASC;
+            """;
+
+        await using (var dCmd = new SqlCommand(detSql, conn))
+        {
+            dCmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
+            dCmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
+            await using SqlDataReader dr = await dCmd.ExecuteReaderAsync(ct);
+            while (await dr.ReadAsync(ct))
+            {
+                int fid = dr.GetInt32(0);
+                if (!detailsByFolio.TryGetValue(fid, out List<FolioDetalleAuditoriaDto>? list))
+                {
+                    list = new List<FolioDetalleAuditoriaDto>();
+                    detailsByFolio[fid] = list;
+                }
+                list.Add(new FolioDetalleAuditoriaDto(
+                    dr.GetString(1),
+                    dr.GetDecimal(2),
+                    dr.GetDecimal(3),
+                    dr.GetDecimal(4)));
+            }
+        }
+
+        for (int i = 0; i < rawItems.Count; i++)
+        {
+            FolioAuditoriaItemDto item = rawItems[i];
+            if (detailsByFolio.TryGetValue(item.Id, out List<FolioDetalleAuditoriaDto>? dets))
+            {
+                rawItems[i] = item with { Detalles = dets };
+            }
+        }
+
+        int folioInicial = rawItems[0].Consecutivo;
+        int folioFinal = rawItems[^1].Consecutivo;
+        int totalEmitidos = rawItems.Count;
+        int activos = rawItems.Count(x => x.Estado != "Cancelada");
+        int cancelados = totalEmitidos - activos;
+        decimal montoCancelado = rawItems.Where(x => x.Estado == "Cancelada").Sum(x => x.Total);
+
+        // Verificar integridad de secuencia contra todos los consecutivos existentes en [folioInicial..folioFinal]
+        var existingSet = new HashSet<int>();
+        const string seqSql = """
+            SELECT [NumeroFolioConsecutivo]
+            FROM [pos].[Folios]
+            WHERE [NumeroFolioConsecutivo] BETWEEN @FolioIni AND @FolioFin;
+            """;
+        await using (var sCmd = new SqlCommand(seqSql, conn))
+        {
+            sCmd.Parameters.AddWithValue("@FolioIni", folioInicial);
+            sCmd.Parameters.AddWithValue("@FolioFin", folioFinal);
+            await using SqlDataReader sr = await sCmd.ExecuteReaderAsync(ct);
+            while (await sr.ReadAsync(ct))
+            {
+                existingSet.Add(sr.GetInt32(0));
+            }
+        }
+
+        var faltantes = new List<int>();
+        for (int num = folioInicial; num <= folioFinal; num++)
+        {
+            if (!existingSet.Contains(num))
+            {
+                faltantes.Add(num);
+            }
+        }
+
+        return new AuditoriaFoliosRangoDto(
+            folioInicial,
+            folioFinal,
+            totalEmitidos,
+            activos,
+            cancelados,
+            montoCancelado,
+            faltantes.Count == 0,
+            faltantes,
+            rawItems);
     }
 
     public async Task<IReadOnlyList<TransferenciaDetalleDto>> GetTransferenciasAsync(

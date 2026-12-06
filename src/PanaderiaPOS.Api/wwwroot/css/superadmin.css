@@ -144,6 +144,17 @@
   color: #495043;
 }
 
+.sa-ha-alert {
+  margin: 0.25rem 0 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background-color: #fdecea;
+  border: 1px solid #f3b8b2;
+  color: #9e2a2b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 @media (max-width: 1024px) {
   .sa-kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));

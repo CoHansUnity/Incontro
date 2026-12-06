@@ -1,5 +1,5 @@
-import { createCliente } from '../api/clientesApi.js?v=34';
-import { sqliteClient } from './sqliteClient.js?v=34';
+import { createCliente } from '../api/clientesApi.js?v=35';
+import { sqliteClient } from './sqliteClient.js?v=35';
 
 export class SyncQueue {
   async enqueue(entityType, entityLocalId, operation, payload) {
@@ -73,7 +73,12 @@ export class SyncQueue {
       }
     }
 
+    await sqliteClient.pruneSyncedLocalHistory(30);
     return { synced };
+  }
+
+  async pruneSyncedLocalHistory(retentionDays = 30) {
+    return sqliteClient.pruneSyncedLocalHistory(retentionDays);
   }
 
   async getPendingCount() {

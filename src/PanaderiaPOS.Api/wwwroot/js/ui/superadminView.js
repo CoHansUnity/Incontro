@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=34';
-import { checkServerHealth } from '../api/syncApi.js?v=34';
+import { logoutSession } from '../api/authApi.js?v=35';
+import { checkServerHealth } from '../api/syncApi.js?v=35';
 import {
   changeUsuarioEstado,
   changeUsuarioPin,
@@ -7,11 +7,11 @@ import {
   deleteUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=34';
-import { syncQueue } from '../offline/syncQueue.js?v=34';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=34';
-import { showToast } from './toast.js?v=34';
-import { uiModal } from './uiModal.js?v=34';
+} from '../api/usuariosApi.js?v=35';
+import { syncQueue } from '../offline/syncQueue.js?v=35';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=35';
+import { showToast } from './toast.js?v=35';
+import { uiModal } from './uiModal.js?v=35';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -124,6 +124,11 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
       return;
     }
 
+    const dbUsageEl = document.getElementById('ha-db-usage');
+    const diskFreeEl = document.getElementById('ha-disk-free');
+    const totalFoliosEl = document.getElementById('ha-total-folios');
+    const dbAlertEl = document.getElementById('ha-db-alert');
+
     try {
       const health = await checkServerHealth();
       const nodeLabel = health?.node || 'NODO-A (Principal)';
@@ -131,6 +136,20 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
       if (statusEl) statusEl.textContent = '200 OK (En línea)';
       if (dbEl) dbEl.textContent = health?.database || 'PanaderiaPOS_DB';
       if (nodeNameEl) nodeNameEl.textContent = nodeLabel;
+
+      const dbSizeMb = Number(health?.dbSizeMb ?? 0);
+      const dbMaxMb = Number(health?.dbMaxMb ?? 10240);
+      const dbPct = Number(health?.dbUsagePercent ?? 0);
+      if (dbUsageEl) {
+        dbUsageEl.textContent = `${dbSizeMb.toFixed(1)} MB / ${dbMaxMb.toLocaleString('es-MX')} MB (${dbPct.toFixed(2)}%)`;
+      }
+      if (diskFreeEl) {
+        diskFreeEl.textContent = `${Number(health?.diskFreeGb ?? 0).toFixed(2)} GB libres`;
+      }
+      if (totalFoliosEl) {
+        totalFoliosEl.textContent = `${Number(health?.totalFolios ?? 0).toLocaleString('es-MX')} tickets`;
+      }
+      dbAlertEl?.classList.toggle('hidden', dbPct < 75);
     } catch {
       if (kpiNodeEl) kpiNodeEl.textContent = 'Sin respuesta';
       if (statusEl) statusEl.textContent = 'No responde';

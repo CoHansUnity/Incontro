@@ -1,5 +1,5 @@
-import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=34';
-import { detectPersistenceBackend } from './opfsStorage.js?v=34';
+import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=35';
+import { detectPersistenceBackend } from './opfsStorage.js?v=35';
 
 function openIndexedDb() {
   return new Promise((resolve, reject) => {
@@ -165,6 +165,34 @@ class OfflineDatabaseClient {
     return runTx(db, ['folios'], 'readwrite', (tx) => {
       tx.objectStore('folios').delete(localId);
     });
+  }
+
+  async pruneSyncedLocalHistory(retentionDays = 30) {
+    const db = await this.ensureDb();
+    const pendingEntries = await runTx(db, ['syncOutbox'], 'readonly', (tx) => getAllFromStore(tx.objectStore('syncOutbox')));
+    const pendingIds = new Set(
+      (pendingEntries || [])
+        .filter((e) => e && e.entityLocalId)
+        .map((e) => String(e.entityLocalId))
+    );
+
+    const folios = await this.getOfflineFolios();
+    const cutoffMs = Date.now() - Math.max(1, Number(retentionDays || 30)) * 86400000;
+    let pruned = 0;
+
+    for (const f of folios || []) {
+      if (!f || !f.localId) continue;
+      if (pendingIds.has(String(f.localId))) continue;
+      if (f.pendingSync === true) continue;
+
+      const ts = new Date(f.fechaCreacion || f.createdAt || f.fecha || 0).getTime();
+      if (ts > 0 && ts < cutoffMs) {
+        await this.deleteOfflineFolio(f.localId);
+        pruned += 1;
+      }
+    }
+
+    return { pruned };
   }
 
   async saveTerminalToken(token) {

@@ -1,16 +1,16 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=34';
-import { createCliente } from '../api/clientesApi.js?v=34';
-import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=34';
-import { printFolioTicket } from '../api/printApi.js?v=34';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=34';
-import { sqliteClient } from '../offline/sqliteClient.js?v=34';
-import { syncQueue } from '../offline/syncQueue.js?v=34';
-import { CartManager } from './cartManager.js?v=34';
-import { mountPosCortesPanel } from './cortesView.js?v=34';
-import { createOpenPriceNumpadController } from './numpadController.js?v=34';
-import { mountSoporteView } from './soporteView.js?v=34';
-import { showToast } from './toast.js?v=34';
-import { uiModal } from './uiModal.js?v=34';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=35';
+import { createCliente } from '../api/clientesApi.js?v=35';
+import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=35';
+import { printFolioTicket } from '../api/printApi.js?v=35';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=35';
+import { sqliteClient } from '../offline/sqliteClient.js?v=35';
+import { syncQueue } from '../offline/syncQueue.js?v=35';
+import { CartManager } from './cartManager.js?v=35';
+import { mountPosCortesPanel } from './cortesView.js?v=35';
+import { createOpenPriceNumpadController } from './numpadController.js?v=35';
+import { mountSoporteView } from './soporteView.js?v=35';
+import { showToast } from './toast.js?v=35';
+import { uiModal } from './uiModal.js?v=35';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

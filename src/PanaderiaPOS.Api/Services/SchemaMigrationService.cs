@@ -44,6 +44,15 @@ public sealed class SchemaMigrationService
 
             IF COL_LENGTH('pos.Clientes', 'Activo') IS NULL
                 EXEC(N'ALTER TABLE [pos].[Clientes] ADD [Activo] BIT NOT NULL CONSTRAINT [DF_Clientes_Activo] DEFAULT (1);');
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Folios_FechaCreacion_Estado' AND object_id = OBJECT_ID(N'[pos].[Folios]'))
+                EXEC(N'CREATE NONCLUSTERED INDEX [IX_Folios_FechaCreacion_Estado] ON [pos].[Folios] ([FechaCreacion], [Estado]);');
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Folios_NumeroFolioConsecutivo' AND object_id = OBJECT_ID(N'[pos].[Folios]'))
+                EXEC(N'CREATE NONCLUSTERED INDEX [IX_Folios_NumeroFolioConsecutivo] ON [pos].[Folios] ([NumeroFolioConsecutivo]);');
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_FolioDetalles_FolioId_ProductoId' AND object_id = OBJECT_ID(N'[pos].[FolioDetalles]'))
+                EXEC(N'CREATE NONCLUSTERED INDEX [IX_FolioDetalles_FolioId_ProductoId] ON [pos].[FolioDetalles] ([FolioId], [ProductoId]);');
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

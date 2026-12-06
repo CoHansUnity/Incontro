@@ -111,10 +111,12 @@ app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = ctx =>
     {
-        string path = ctx.File.Name;
-        if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
-            path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
-            path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+        string fileName = ctx.File.Name;
+        string reqPath = ctx.Context.Request.Path.Value ?? string.Empty;
+
+        if (fileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
+            fileName.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+            fileName.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
         {
             string? contentType = ctx.Context.Response.ContentType;
             if (!string.IsNullOrWhiteSpace(contentType) &&
@@ -122,7 +124,21 @@ app.UseStaticFiles(new StaticFileOptions
             {
                 ctx.Context.Response.ContentType = $"{contentType}; charset=utf-8";
             }
+        }
 
+        if (fileName.Equals("sw.js", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("index.html", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("manifest.webmanifest", StringComparison.OrdinalIgnoreCase) ||
+            reqPath == "/")
+        {
+            ctx.Context.Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+            ctx.Context.Response.Headers["Pragma"] = "no-cache";
+            ctx.Context.Response.Headers["Expires"] = "0";
+        }
+        else if (fileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
+                 fileName.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+                 fileName.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+        {
             ctx.Context.Response.Headers["Cache-Control"] = "no-cache, must-revalidate";
             ctx.Context.Response.Headers["Pragma"] = "no-cache";
         }

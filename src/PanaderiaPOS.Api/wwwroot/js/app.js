@@ -1,14 +1,14 @@
-import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=40';
-import { createFolio } from './api/folioApi.js?v=40';
-import { getAuthToken } from './api/httpClient.js?v=40';
-import { checkServerHealth } from './api/syncApi.js?v=40';
-import { sqliteClient } from './offline/sqliteClient.js?v=40';
-import { syncQueue } from './offline/syncQueue.js?v=40';
-import { renderAuthView } from './ui/authView.js?v=40';
-import { renderPosView } from './ui/posView.js?v=40';
-import { renderAdminView } from './ui/adminView.js?v=40';
-import { renderSuperAdminView } from './ui/superadminView.js?v=40';
-import { showToast } from './ui/toast.js?v=40';
+import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=41';
+import { createFolio } from './api/folioApi.js?v=41';
+import { getAuthToken } from './api/httpClient.js?v=41';
+import { checkServerHealth } from './api/syncApi.js?v=41';
+import { sqliteClient } from './offline/sqliteClient.js?v=41';
+import { syncQueue } from './offline/syncQueue.js?v=41';
+import { renderAuthView } from './ui/authView.js?v=41';
+import { renderPosView } from './ui/posView.js?v=41';
+import { renderAdminView } from './ui/adminView.js?v=41';
+import { renderSuperAdminView } from './ui/superadminView.js?v=41';
+import { showToast } from './ui/toast.js?v=41';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -66,18 +66,44 @@ async function tryFlushOutbox() {
   await updateSyncQueueBadge();
 }
 
+function hasActiveCartSale() {
+  return document.querySelectorAll('#pos-cart-items .pos-cart-row').length > 0;
+}
+
+function showUpdateReadyBanner() {
+  if (document.getElementById('sw-update-banner')) return;
+  const btn = document.createElement('button');
+  btn.id = 'sw-update-banner';
+  btn.type = 'button';
+  btn.className = 'sw-update-banner';
+  btn.textContent = 'Nueva versión lista · Actualizar';
+  btn.addEventListener('click', () => window.location.reload());
+  document.body.appendChild(btn);
+}
+
 async function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     try {
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (refreshing) return;
+        if (hasActiveCartSale()) {
+          showUpdateReadyBanner();
+          return;
+        }
         refreshing = true;
         window.location.reload();
       });
 
       const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
       await reg.update();
+
+      const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+      setInterval(() => {
+        if (navigator.onLine) {
+          reg.update().catch(() => {});
+        }
+      }, FIFTEEN_MIN_MS);
     } catch {
       // Service worker registration failure does not block app boot
     }

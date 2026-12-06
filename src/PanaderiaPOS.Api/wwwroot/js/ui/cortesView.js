@@ -5,10 +5,10 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=40';
-import { verificarTransferencia } from '../api/folioApi.js?v=40';
-import { printCorteTicket } from '../api/printApi.js?v=40';
-import { showToast } from './toast.js?v=40';
+} from '../api/corteApi.js?v=41';
+import { verificarTransferencia } from '../api/folioApi.js?v=41';
+import { printCorteTicket } from '../api/printApi.js?v=41';
+import { showToast } from './toast.js?v=41';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';

@@ -119,6 +119,364 @@ public static class AdminEndpoints
             return Results.Created($"/api/admin/movimientos/{created.Id}", created);
         });
 
+        group.MapGet("/dashboard", async (
+            string? periodo,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            string normPeriodo = (periodo ?? "hoy").Trim().ToLowerInvariant();
+            if (normPeriodo is not ("ayer" or "hoy" or "semana" or "mes" or "anio"))
+            {
+                normPeriodo = "hoy";
+            }
+
+            (DateTime start, DateTime end, DateTime prevStart, DateTime prevEnd) = ResolvePeriodoRanges(normPeriodo);
+
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            var currStats = await QueryPeriodSummaryAsync(conn, start, end, ct);
+            var prevStats = await QueryPeriodSummaryAsync(conn, prevStart, prevEnd, ct);
+
+            var resumen = new
+            {
+                ingresosTotales = new
+                {
+                    valor = currStats.Ingresos,
+                    variacionPct = ComputeVariationPct(currStats.Ingresos, prevStats.Ingresos)
+                },
+                totalOrdenes = new
+                {
+                    valor = currStats.Ordenes,
+                    variacionPct = ComputeVariationPct(currStats.Ordenes, prevStats.Ordenes)
+                },
+                ticketPromedio = new
+                {
+                    valor = currStats.TicketPromedio,
+                    variacionPct = ComputeVariationPct(currStats.TicketPromedio, prevStats.TicketPromedio)
+                },
+                clientesAtendidos = new
+                {
+                    valor = currStats.Clientes,
+                    variacionPct = ComputeVariationPct(currStats.Clientes, prevStats.Clientes)
+                }
+            };
+
+            decimal totalCanal = currStats.Mostrador + currStats.Domicilio;
+            var desgloseCanal = new
+            {
+                mostrador = new
+                {
+                    monto = currStats.Mostrador,
+                    pct = totalCanal > 0 ? Math.Round(currStats.Mostrador * 100m / totalCanal, 1) : 0m
+                },
+                domicilio = new
+                {
+                    monto = currStats.Domicilio,
+                    pct = totalCanal > 0 ? Math.Round(currStats.Domicilio * 100m / totalCanal, 1) : 0m
+                },
+                anticipos = new
+                {
+                    monto = currStats.AnticiposPendientes,
+                    pct = currStats.Ingresos > 0 ? Math.Round(currStats.AnticiposPendientes * 100m / currStats.Ingresos, 1) : 0m
+                }
+            };
+
+            var serieTemporal = await QuerySerieTemporalAsync(conn, normPeriodo, start, end, ct);
+            var mejoresEmpleados = await QueryMejoresEmpleadosAsync(conn, start, end, ct);
+            var productosTop = await QueryProductosTopAsync(conn, start, end, ct);
+
+            return Results.Ok(new
+            {
+                periodo = normPeriodo,
+                resumen,
+                desgloseCanal,
+                serieTemporal,
+                mejoresEmpleados,
+                productosTop
+            });
+        });
+
         return app;
+    }
+
+    private static (DateTime Start, DateTime End, DateTime PrevStart, DateTime PrevEnd) ResolvePeriodoRanges(string periodo)
+    {
+        DateTime today = DateTime.Today;
+        return periodo switch
+        {
+            "ayer" => (today.AddDays(-1), today, today.AddDays(-2), today.AddDays(-1)),
+            "semana" => (today.AddDays(-6), today.AddDays(1), today.AddDays(-13), today.AddDays(-6)),
+            "mes" => (
+                new DateTime(today.Year, today.Month, 1),
+                today.AddDays(1),
+                new DateTime(today.Year, today.Month, 1).AddMonths(-1),
+                new DateTime(today.Year, today.Month, 1)
+            ),
+            "anio" => (
+                new DateTime(today.Year, 1, 1),
+                today.AddDays(1),
+                new DateTime(today.Year - 1, 1, 1),
+                new DateTime(today.Year, 1, 1)
+            ),
+            _ => (today, today.AddDays(1), today.AddDays(-1), today)
+        };
+    }
+
+    private static decimal ComputeVariationPct(decimal current, decimal previous)
+    {
+        if (previous == 0m) return current > 0m ? 100m : 0m;
+        return Math.Round(((current - previous) / previous) * 100m, 1);
+    }
+
+    private sealed record PeriodSummary(
+        decimal Ingresos,
+        int Ordenes,
+        decimal TicketPromedio,
+        int Clientes,
+        decimal Mostrador,
+        decimal Domicilio,
+        decimal AnticiposPendientes);
+
+    private static async Task<PeriodSummary> QueryPeriodSummaryAsync(
+        SqlConnection conn,
+        DateTime start,
+        DateTime end,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT
+                ISNULL(SUM([Subtotal]), 0) AS Ingresos,
+                COUNT(1) AS Ordenes,
+                COUNT(DISTINCT COALESCE(CAST([ClienteId] AS NVARCHAR(20)), NULLIF(LTRIM(RTRIM([ClienteNombre])), N''))) AS Clientes,
+                ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Pagada' THEN [Anticipo] ELSE 0 END), 0) AS AnticiposPendientes
+            FROM [pos].[Folios]
+            WHERE [Estado] <> N'Cancelada'
+              AND [FechaCreacion] >= @Start
+              AND [FechaCreacion] < @End;
+            """;
+
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@Start", start);
+        cmd.Parameters.AddWithValue("@End", end);
+
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct))
+        {
+            return new PeriodSummary(0m, 0, 0m, 0, 0m, 0m, 0m);
+        }
+
+        decimal ingresos = r.GetDecimal(0);
+        int ordenes = r.GetInt32(1);
+        int clientes = r.GetInt32(2);
+        decimal mostrador = r.GetDecimal(3);
+        decimal domicilio = r.GetDecimal(4);
+        decimal anticipos = r.GetDecimal(5);
+        decimal ticket = ordenes > 0 ? Math.Round(ingresos / ordenes, 2) : 0m;
+
+        return new PeriodSummary(ingresos, ordenes, ticket, clientes, mostrador, domicilio, anticipos);
+    }
+
+    private static async Task<List<object>> QuerySerieTemporalAsync(
+        SqlConnection conn,
+        string periodo,
+        DateTime start,
+        DateTime end,
+        CancellationToken ct)
+    {
+        if (periodo is "hoy" or "ayer")
+        {
+            var buckets = new (string Label, decimal Mostrador, decimal Domicilio)[8];
+            for (int i = 0; i < 8; i++)
+            {
+                buckets[i] = ($"{7 + (i * 2):00}:00", 0m, 0m);
+            }
+
+            const string sqlHours = """
+                SELECT
+                    CASE
+                        WHEN DATEPART(HOUR, [FechaCreacion]) < 7 THEN 0
+                        WHEN DATEPART(HOUR, [FechaCreacion]) >= 21 THEN 7
+                        ELSE (DATEPART(HOUR, [FechaCreacion]) - 7) / 2
+                    END AS Bucket,
+                    ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                    ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio
+                FROM [pos].[Folios]
+                WHERE [Estado] <> N'Cancelada'
+                  AND [FechaCreacion] >= @Start
+                  AND [FechaCreacion] < @End
+                GROUP BY
+                    CASE
+                        WHEN DATEPART(HOUR, [FechaCreacion]) < 7 THEN 0
+                        WHEN DATEPART(HOUR, [FechaCreacion]) >= 21 THEN 7
+                        ELSE (DATEPART(HOUR, [FechaCreacion]) - 7) / 2
+                    END;
+                """;
+
+            await using var cmd = new SqlCommand(sqlHours, conn);
+            cmd.Parameters.AddWithValue("@Start", start);
+            cmd.Parameters.AddWithValue("@End", end);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                int idx = Math.Clamp(r.GetInt32(0), 0, 7);
+                buckets[idx].Mostrador = r.GetDecimal(1);
+                buckets[idx].Domicilio = r.GetDecimal(2);
+            }
+
+            return buckets.Select(b => (object)new
+            {
+                etiqueta = b.Label,
+                mostrador = b.Mostrador,
+                domicilio = b.Domicilio,
+                total = b.Mostrador + b.Domicilio
+            }).ToList();
+        }
+
+        if (periodo == "anio")
+        {
+            const string sqlMonths = """
+                SELECT
+                    MONTH([FechaCreacion]) AS Mes,
+                    ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                    ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio
+                FROM [pos].[Folios]
+                WHERE [Estado] <> N'Cancelada'
+                  AND [FechaCreacion] >= @Start
+                  AND [FechaCreacion] < @End
+                GROUP BY MONTH([FechaCreacion])
+                ORDER BY Mes;
+                """;
+
+            string[] meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+            var list = new List<object>();
+            await using var cmd = new SqlCommand(sqlMonths, conn);
+            cmd.Parameters.AddWithValue("@Start", start);
+            cmd.Parameters.AddWithValue("@End", end);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                int m = Math.Clamp(r.GetInt32(0), 1, 12);
+                decimal most = r.GetDecimal(1);
+                decimal dom = r.GetDecimal(2);
+                list.Add(new { etiqueta = meses[m - 1], mostrador = most, domicilio = dom, total = most + dom });
+            }
+            return list;
+        }
+
+        const string sqlDays = """
+            SELECT
+                CAST([FechaCreacion] AS DATE) AS Dia,
+                ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio
+            FROM [pos].[Folios]
+            WHERE [Estado] <> N'Cancelada'
+              AND [FechaCreacion] >= @Start
+              AND [FechaCreacion] < @End
+            GROUP BY CAST([FechaCreacion] AS DATE)
+            ORDER BY Dia;
+            """;
+
+        var daysList = new List<object>();
+        await using (var cmd = new SqlCommand(sqlDays, conn))
+        {
+            cmd.Parameters.AddWithValue("@Start", start);
+            cmd.Parameters.AddWithValue("@End", end);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                DateTime dia = r.GetDateTime(0);
+                decimal most = r.GetDecimal(1);
+                decimal dom = r.GetDecimal(2);
+                daysList.Add(new { etiqueta = dia.ToString("dd/MM"), mostrador = most, domicilio = dom, total = most + dom });
+            }
+        }
+        return daysList;
+    }
+
+    private static async Task<List<object>> QueryMejoresEmpleadosAsync(
+        SqlConnection conn,
+        DateTime start,
+        DateTime end,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT TOP (6)
+                u.[Id],
+                u.[Nombre],
+                u.[Rol],
+                ISNULL(SUM(f.[Subtotal]), 0) AS TotalVentas,
+                COUNT(1) AS TotalOrdenes
+            FROM [pos].[Folios] f
+            INNER JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            WHERE f.[Estado] <> N'Cancelada'
+              AND f.[FechaCreacion] >= @Start
+              AND f.[FechaCreacion] < @End
+            GROUP BY u.[Id], u.[Nombre], u.[Rol]
+            ORDER BY TotalVentas DESC, TotalOrdenes DESC;
+            """;
+
+        var list = new List<object>();
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@Start", start);
+        cmd.Parameters.AddWithValue("@End", end);
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new
+            {
+                usuarioId = r.GetInt32(0),
+                nombre = r.GetString(1),
+                rol = r.GetString(2),
+                totalVentas = r.GetDecimal(3),
+                totalOrdenes = r.GetInt32(4)
+            });
+        }
+        return list;
+    }
+
+    private static async Task<List<object>> QueryProductosTopAsync(
+        SqlConnection conn,
+        DateTime start,
+        DateTime end,
+        CancellationToken ct)
+    {
+        const string sql = """
+            SELECT TOP (6)
+                ISNULL(d.[ProductoId], 0) AS ProductoId,
+                COALESCE(p.[Nombre], NULLIF(LTRIM(RTRIM(d.[DescripcionLibre])), N''), N'Precio Abierto') AS Nombre,
+                COALESCE(c.[Nombre], N'General') AS Categoria,
+                ISNULL(SUM(d.[Cantidad]), 0) AS CantidadVendida,
+                ISNULL(SUM(d.[Importe]), 0) AS TotalVendido
+            FROM [pos].[FolioDetalles] d
+            INNER JOIN [pos].[Folios] f ON f.[Id] = d.[FolioId]
+            LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
+            LEFT JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
+            WHERE f.[Estado] <> N'Cancelada'
+              AND f.[FechaCreacion] >= @Start
+              AND f.[FechaCreacion] < @End
+            GROUP BY ISNULL(d.[ProductoId], 0), COALESCE(p.[Nombre], NULLIF(LTRIM(RTRIM(d.[DescripcionLibre])), N''), N'Precio Abierto'), COALESCE(c.[Nombre], N'General')
+            ORDER BY CantidadVendida DESC, TotalVendido DESC;
+            """;
+
+        var list = new List<object>();
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@Start", start);
+        cmd.Parameters.AddWithValue("@End", end);
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new
+            {
+                productoId = r.GetInt32(0),
+                nombre = r.GetString(1),
+                categoria = r.GetString(2),
+                cantidadVendida = r.GetDecimal(3),
+                totalVendido = r.GetDecimal(4)
+            });
+        }
+        return list;
     }
 }

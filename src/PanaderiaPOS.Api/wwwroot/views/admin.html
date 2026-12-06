@@ -1,80 +1,250 @@
-<section class="panel-grid" aria-label="Administración Maestro">
-  <article class="card">
-    <div class="toolbar">
-      <div>
-        <h2 class="card-title">Panel Maestro — Administración</h2>
-        <p id="admin-session-info" class="card-subtitle"></p>
+<section class="admin-shell" aria-label="Panel Administrativo">
+  <aside class="admin-sidebar" aria-label="Menú de Administración">
+    <div>
+      <div class="admin-brand">
+        <h2 class="admin-brand-title">Incontro</h2>
+        <p class="admin-brand-sub">Panel Administrativo</p>
       </div>
-      <div class="form-inline">
-        <button id="tab-admin-catalogos" type="button" class="btn btn-primary btn-auto">Catálogos</button>
-        <button id="tab-admin-cortes" type="button" class="btn btn-secondary">Cortes e Historial</button>
-        <button id="tab-admin-movimientos" type="button" class="btn btn-secondary">Control Interno (Privado)</button>
-        <button id="tab-admin-soporte" type="button" class="btn btn-secondary">Tickets de Soporte</button>
-        <button id="tab-admin-terminales" type="button" class="btn btn-secondary">Dispositivos y Terminales</button>
-        <button id="btn-logout-admin" type="button" class="btn btn-secondary">Cerrar sesión</button>
-      </div>
+
+      <nav class="admin-nav-groups" aria-label="Secciones administrativas">
+        <div>
+          <div class="admin-nav-group-label">Operación</div>
+          <div class="admin-nav-list">
+            <button id="tab-admin-dashboard" type="button" class="admin-nav-btn active">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="9" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="5" rx="1.5" />
+                  <rect x="14" y="12" width="7" height="9" rx="1.5" />
+                  <rect x="3" y="16" width="7" height="5" rx="1.5" />
+                </svg>
+                <span>Dashboard</span>
+              </span>
+            </button>
+
+            <button id="tab-admin-catalogos" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h10" />
+                </svg>
+                <span>Catálogo y Precios</span>
+              </span>
+            </button>
+
+            <button id="tab-admin-cortes" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M4 4h16v16H4z" />
+                  <path d="M8 9h8M8 13h8M8 17h5" />
+                </svg>
+                <span>Cortes e Historial</span>
+              </span>
+            </button>
+
+            <button id="tab-admin-movimientos" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v10M9 10h4.5a2 2 0 0 1 0 4H9" />
+                </svg>
+                <span>Control Interno</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="admin-nav-group-label">Sistema y Soporte</div>
+          <div class="admin-nav-list">
+            <button id="tab-admin-terminales" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="14" rx="2" />
+                  <path d="M8 21h8M12 18v3" />
+                </svg>
+                <span>Dispositivos y Terminales</span>
+              </span>
+              <span id="admin-nav-terminals-badge" class="admin-nav-badge">0</span>
+            </button>
+
+            <button id="tab-admin-soporte" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5M12 16.5h.01" />
+                </svg>
+                <span>Tickets de Soporte</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
     </div>
 
-    <div class="toolbar">
-      <button id="btn-download-template" type="button" class="btn btn-secondary">
-        Descargar Plantilla Excel (.xlsx)
-      </button>
+    <div class="admin-profile-card">
+      <div>
+        <p id="admin-profile-name" class="admin-profile-name">Administrador</p>
+        <p id="admin-profile-meta" class="admin-profile-meta">Sesión activa</p>
+      </div>
+      <button id="btn-logout-admin" type="button" class="admin-logout-btn">Cerrar sesión</button>
+    </div>
+  </aside>
 
-      <form id="excel-upload-form" class="form-inline">
-        <input id="excel-file-input" type="file" accept=".xlsx" required />
-        <button type="submit" class="btn btn-primary btn-auto">Importar Excel</button>
+  <div class="admin-content">
+    <!-- Vista 1: Dashboard Ejecutivo (activa por defecto) -->
+    <section id="admin-panel-dashboard" aria-label="Dashboard de Ventas">
+      <div class="dash-header">
+        <div>
+          <h1 class="dash-title">Dashboard</h1>
+          <p class="dash-breadcrumb">Administración &gt; Estadísticas de venta</p>
+        </div>
+        <div class="dash-period-tabs" role="tablist" aria-label="Periodo de métricas">
+          <button type="button" class="dash-period-btn" data-periodo="ayer">Ayer</button>
+          <button type="button" class="dash-period-btn active" data-periodo="hoy">Hoy</button>
+          <button type="button" class="dash-period-btn" data-periodo="semana">Semana</button>
+          <button type="button" class="dash-period-btn" data-periodo="mes">Mes</button>
+          <button type="button" class="dash-period-btn" data-periodo="anio">Año</button>
+        </div>
+      </div>
+
+      <div class="dash-top-grid">
+        <article class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">Ventas por Horario / Periodo</h3>
+              <p class="dash-card-sub">Comparativo Mostrador vs Domicilio</p>
+            </div>
+            <div class="chart-legend">
+              <span class="chart-legend-item"><span class="chart-swatch" style="background-color:#243127"></span>Mostrador</span>
+              <span class="chart-legend-item"><span class="chart-swatch" style="background-color:#b08245"></span>Domicilio</span>
+              <span class="chart-legend-item"><span class="chart-swatch" style="background-color:#6e7b44"></span>Total</span>
+            </div>
+          </div>
+          <div id="dash-line-chart" class="svg-chart-wrap"></div>
+        </article>
+
+        <article class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">Ingresos Totales</h3>
+              <p id="dash-ingresos-delta" class="dash-card-sub">Comparando vs periodo previo</p>
+            </div>
+          </div>
+          <div id="dash-donut-chart" class="donut-wrap"></div>
+        </article>
+
+        <div class="dash-kpi-stack">
+          <article class="dash-kpi-card">
+            <div class="dash-kpi-label">Total de Órdenes</div>
+            <div class="dash-kpi-row">
+              <span id="kpi-ordenes-val" class="dash-kpi-value">0</span>
+              <span id="kpi-ordenes-delta" class="dash-delta-pill flat">0%</span>
+            </div>
+            <div class="dash-progress-track">
+              <div id="kpi-ordenes-bar" class="dash-progress-fill" style="width:0%"></div>
+            </div>
+          </article>
+
+          <article class="dash-kpi-card">
+            <div class="dash-kpi-label">Ticket Promedio</div>
+            <div class="dash-kpi-row">
+              <span id="kpi-ticket-val" class="dash-kpi-value">$0.00</span>
+              <span id="kpi-ticket-delta" class="dash-delta-pill flat">0%</span>
+            </div>
+            <div class="dash-progress-track">
+              <div id="kpi-ticket-bar" class="dash-progress-fill" style="width:0%"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="dash-bottom-grid">
+        <article class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">Desempeño por Cajera / Personal</h3>
+              <p class="dash-card-sub">Ranking de ventas del periodo</p>
+            </div>
+          </div>
+          <div id="dash-top-employees" class="dash-rank-list"></div>
+        </article>
+
+        <article class="dash-card">
+          <div class="dash-card-header">
+            <div>
+              <h3 class="dash-card-title">Productos Más Vendidos</h3>
+              <p class="dash-card-sub">Top 6 por piezas y monto</p>
+            </div>
+          </div>
+          <div id="dash-top-products" class="dash-rank-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Vista 2: Catálogo y Precios -->
+    <article id="admin-panel-catalogos" class="dash-card hidden">
+      <div class="toolbar">
+        <div>
+          <h3 class="card-title">Catálogo de Productos y Precios</h3>
+          <p id="catalog-stats" class="card-subtitle">Sincronizando catálogo...</p>
+        </div>
+        <input
+          id="catalog-search-input"
+          type="search"
+          class="search-input"
+          placeholder="Buscar por código, nombre o categoría..."
+        />
+      </div>
+
+      <div class="catalog-excel-bar">
+        <button id="btn-download-template" type="button" class="btn btn-secondary">
+          Descargar Plantilla Excel (.xlsx)
+        </button>
+
+        <form id="excel-upload-form" class="form-inline">
+          <input id="excel-file-input" type="file" accept=".xlsx" class="hidden" />
+          <button id="btn-pick-excel" type="button" class="btn btn-secondary">Seleccionar Excel (.xlsx)</button>
+          <span id="excel-selected-filename" class="excel-file-chip">Ningún archivo seleccionado</span>
+          <button type="submit" class="btn btn-primary btn-auto">Importar Excel</button>
+        </form>
+      </div>
+
+      <div id="excel-import-result" class="summary-box hidden"></div>
+
+      <form id="quick-product-form" class="form-inline form-grid-compact">
+        <input id="qp-codigo" type="text" class="input-compact" placeholder="Código (opcional)" />
+        <input id="qp-nombre" type="text" class="input-compact" placeholder="Nombre del producto" required />
+        <input id="qp-precio" type="number" step="0.01" min="0" class="input-compact" placeholder="Precio" required />
+        <select id="qp-categoria" class="input-compact" required></select>
+        <label class="checkbox-inline">
+          <input id="qp-abierto" type="checkbox" /> Precio abierto
+        </label>
+        <button type="submit" class="btn btn-primary btn-auto">Agregar Producto</button>
       </form>
-    </div>
 
-    <div id="excel-import-result" class="summary-box hidden"></div>
-  </article>
-
-  <article class="card">
-    <div class="toolbar">
-      <div>
-        <h3 class="card-title">Catálogo de Productos</h3>
-        <p id="catalog-stats" class="card-subtitle">Sincronizando catálogo...</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Destino</th>
+              <th>Precio</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="catalog-table-body"></tbody>
+        </table>
       </div>
-      <input
-        id="catalog-search-input"
-        type="search"
-        class="search-input"
-        placeholder="Buscar por código, nombre o categoría..."
-      />
-    </div>
+    </article>
 
-    <form id="quick-product-form" class="form-inline form-grid-compact">
-      <input id="qp-codigo" type="text" class="input-compact" placeholder="Código (opcional)" />
-      <input id="qp-nombre" type="text" class="input-compact" placeholder="Nombre del producto" required />
-      <input id="qp-precio" type="number" step="0.01" min="0" class="input-compact" placeholder="Precio" required />
-      <select id="qp-categoria" class="input-compact" required></select>
-      <label class="checkbox-inline">
-        <input id="qp-abierto" type="checkbox" /> Precio abierto
-      </label>
-      <button type="submit" class="btn btn-primary btn-auto">Agregar Producto</button>
-    </form>
-
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Código</th>
-            <th>Producto</th>
-            <th>Categoría</th>
-            <th>Destino</th>
-            <th>Precio</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="catalog-table-body"></tbody>
-      </table>
-    </div>
-  </article>
-
-  <article id="admin-panel-cortes" class="card hidden"></article>
-  <article id="admin-panel-movimientos" class="card hidden"></article>
-  <article id="admin-panel-soporte" class="card hidden"></article>
-  <article id="admin-panel-terminales" class="sa-section-card hidden"></article>
+    <!-- Vistas Secundarias -->
+    <article id="admin-panel-cortes" class="dash-card hidden"></article>
+    <article id="admin-panel-movimientos" class="dash-card hidden"></article>
+    <article id="admin-panel-soporte" class="dash-card hidden"></article>
+    <article id="admin-panel-terminales" class="sa-section-card hidden"></article>
+  </div>
 </section>
 
 <div id="price-history-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-history-title">

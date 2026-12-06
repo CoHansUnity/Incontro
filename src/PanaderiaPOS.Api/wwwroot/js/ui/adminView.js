@@ -1,16 +1,53 @@
-import { logoutSession } from '../api/authApi.js?v=28';
+import { logoutSession } from '../api/authApi.js?v=29';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile
-} from '../api/catalogoApi.js?v=28';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=28';
-import { mountAdminCortesPanel } from './cortesView.js?v=28';
-import { mountMovimientosView } from './movimientosView.js?v=28';
-import { mountSoporteView } from './soporteView.js?v=28';
-import { mountTerminalesSection } from './terminalesSection.js?v=28';
-import { showToast } from './toast.js?v=28';
+} from '../api/catalogoApi.js?v=29';
+import { apiRequest } from '../api/httpClient.js?v=29';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=29';
+import { mountAdminCortesPanel } from './cortesView.js?v=29';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=29';
+import { mountMovimientosView } from './movimientosView.js?v=29';
+import { mountSoporteView } from './soporteView.js?v=29';
+import { mountTerminalesSection } from './terminalesSection.js?v=29';
+import { showToast } from './toast.js?v=29';
+
+function formatCurrency(amount) {
+  return `$${Number(amount || 0).toLocaleString('es-MX', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
+}
+
+function formatSessionExpiration(isoDate) {
+  if (!isoDate) return 'Sesión activa';
+  const exp = new Date(isoDate);
+  if (Number.isNaN(exp.getTime())) return 'Sesión activa';
+
+  const now = new Date();
+  const sameDay = exp.toDateString() === now.toDateString();
+  const timeStr = exp.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true });
+  if (sameDay) return `Expira hoy, ${timeStr}`;
+  const dateStr = exp.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
+  return `Expira ${dateStr}, ${timeStr}`;
+}
+
+function getInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'IN';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function setDeltaPill(el, pct) {
+  if (!el) return;
+  const val = Number(pct || 0);
+  el.className = `dash-delta-pill ${val > 0 ? 'up' : val < 0 ? 'down' : 'flat'}`;
+  const prefix = val > 0 ? '+' : '';
+  el.textContent = `${prefix}${val.toFixed(1)}%`;
+}
 
 function renderCatalogRows(tbody, productos, onOpenHistory) {
   tbody.innerHTML = '';
@@ -27,7 +64,6 @@ function renderCatalogRows(tbody, productos, onOpenHistory) {
 
   for (const prod of productos) {
     const tr = document.createElement('tr');
-
     const cells = [
       prod.codigo,
       prod.nombre,
@@ -85,19 +121,132 @@ function renderImportSummary(container, summary) {
 }
 
 export async function renderAdminView(container, session, onLogout) {
+  container.classList.add('app-main-fluid');
+
   const response = await fetch('/views/admin.html', { cache: 'no-cache' });
   container.innerHTML = await response.text();
 
-  const info = document.getElementById('admin-session-info');
-  if (info) {
-    info.textContent = `Maestro: ${session.nombre} | Expiración: ${session.expiresAtUtc}`;
+  const profileNameEl = document.getElementById('admin-profile-name');
+  const profileMetaEl = document.getElementById('admin-profile-meta');
+  if (profileNameEl) profileNameEl.textContent = session?.nombre || 'Administrador';
+  if (profileMetaEl) {
+    profileMetaEl.textContent = `${session?.rol || 'Administrador'} · ${formatSessionExpiration(session?.expiresAtUtc)}`;
   }
 
   document.getElementById('btn-logout-admin')?.addEventListener('click', () => {
+    container.classList.remove('app-main-fluid');
     logoutSession();
     onLogout();
   });
 
+  // Dashboard elements
+  const lineChartEl = document.getElementById('dash-line-chart');
+  const donutChartEl = document.getElementById('dash-donut-chart');
+  const ingresosDeltaEl = document.getElementById('dash-ingresos-delta');
+  const ordenesValEl = document.getElementById('kpi-ordenes-val');
+  const ordenesDeltaEl = document.getElementById('kpi-ordenes-delta');
+  const ordenesBarEl = document.getElementById('kpi-ordenes-bar');
+  const ticketValEl = document.getElementById('kpi-ticket-val');
+  const ticketDeltaEl = document.getElementById('kpi-ticket-delta');
+  const ticketBarEl = document.getElementById('kpi-ticket-bar');
+  const employeesListEl = document.getElementById('dash-top-employees');
+  const productsListEl = document.getElementById('dash-top-products');
+  const periodBtns = Array.from(container.querySelectorAll('.dash-period-btn'));
+
+  let currentPeriodo = 'hoy';
+
+  async function loadDashboard(periodo = currentPeriodo) {
+    currentPeriodo = periodo;
+    for (const b of periodBtns) {
+      b.classList.toggle('active', b.dataset.periodo === periodo);
+    }
+
+    if (lineChartEl) lineChartEl.innerHTML = '<div class="dash-empty">Cargando métricas...</div>';
+
+    try {
+      const data = await apiRequest(`/api/admin/dashboard?periodo=${encodeURIComponent(periodo)}`, { method: 'GET' });
+      const res = data?.resumen || {};
+      const ing = res.ingresosTotales || { valor: 0, variacionPct: 0 };
+      const ord = res.totalOrdenes || { valor: 0, variacionPct: 0 };
+      const tick = res.ticketPromedio || { valor: 0, variacionPct: 0 };
+
+      if (ingresosDeltaEl) {
+        const sign = Number(ing.variacionPct) > 0 ? '+' : '';
+        ingresosDeltaEl.textContent = `${sign}${Number(ing.variacionPct || 0).toFixed(1)}% vs periodo previo`;
+      }
+
+      if (ordenesValEl) ordenesValEl.textContent = String(ord.valor || 0);
+      setDeltaPill(ordenesDeltaEl, ord.variacionPct);
+      if (ordenesBarEl) ordenesBarEl.style.width = `${Math.min(100, Math.max(8, Number(ord.valor || 0) * 4))}%`;
+
+      if (ticketValEl) ticketValEl.textContent = formatCurrency(tick.valor || 0);
+      setDeltaPill(ticketDeltaEl, tick.variacionPct);
+      if (ticketBarEl) ticketBarEl.style.width = `${Math.min(100, Math.max(8, Number(tick.valor || 0) / 5))}%`;
+
+      renderSalesLineChart(lineChartEl, data?.serieTemporal || []);
+      renderRevenueDonutChart(donutChartEl, data?.desgloseCanal, ing.valor || 0);
+
+      // Mejores empleados
+      if (employeesListEl) {
+        employeesListEl.innerHTML = '';
+        const emps = data?.mejoresEmpleados || [];
+        if (!emps.length) {
+          employeesListEl.innerHTML = '<div class="dash-empty">Sin ventas por personal en este periodo.</div>';
+        } else {
+          for (const emp of emps) {
+            const row = document.createElement('div');
+            row.className = 'dash-rank-item';
+            row.innerHTML = `
+              <div class="dash-rank-left">
+                <span class="dash-avatar">${getInitials(emp.nombre)}</span>
+                <div>
+                  <div class="dash-item-title">${emp.nombre}</div>
+                  <div class="dash-item-sub">${emp.rol} · ${emp.totalOrdenes} órd.</div>
+                </div>
+              </div>
+              <div class="dash-item-value">${formatCurrency(emp.totalVentas)}</div>
+            `;
+            employeesListEl.appendChild(row);
+          }
+        }
+      }
+
+      // Productos más vendidos
+      if (productsListEl) {
+        productsListEl.innerHTML = '';
+        const prods = data?.productosTop || [];
+        if (!prods.length) {
+          productsListEl.innerHTML = '<div class="dash-empty">Sin productos vendidos en este periodo.</div>';
+        } else {
+          for (const prod of prods) {
+            const row = document.createElement('div');
+            row.className = 'dash-rank-item';
+            row.innerHTML = `
+              <div class="dash-rank-left">
+                <span class="dash-cat-pill">${prod.categoria}</span>
+                <div>
+                  <div class="dash-item-title">${prod.nombre}</div>
+                  <div class="dash-item-sub">${formatCurrency(prod.totalVendido)}</div>
+                </div>
+              </div>
+              <div class="dash-item-value">${Number(prod.cantidadVendida || 0)} pzas</div>
+            `;
+            productsListEl.appendChild(row);
+          }
+        }
+      }
+    } catch (err) {
+      const msg = err.message || 'No se pudieron cargar las métricas';
+      if (lineChartEl) lineChartEl.innerHTML = `<div class="dash-empty">${msg}</div>`;
+      showToast(msg, 'error');
+    }
+  }
+
+  for (const btn of periodBtns) {
+    btn.addEventListener('click', () => loadDashboard(btn.dataset.periodo || 'hoy'));
+  }
+
+  // Catálogo & Excel
   const statsEl = document.getElementById('catalog-stats');
   const searchInput = document.getElementById('catalog-search-input');
   const tbody = document.getElementById('catalog-table-body');
@@ -105,8 +254,18 @@ export async function renderAdminView(container, session, onLogout) {
   const modal = document.getElementById('price-history-modal');
   const modalSubtitle = document.getElementById('modal-history-subtitle');
   const historyBody = document.getElementById('price-history-body');
+  const excelInput = document.getElementById('excel-file-input');
+  const excelFileLabel = document.getElementById('excel-selected-filename');
 
   let allProductos = [];
+
+  document.getElementById('btn-pick-excel')?.addEventListener('click', () => excelInput?.click());
+  excelInput?.addEventListener('change', () => {
+    const file = excelInput.files?.[0];
+    if (excelFileLabel) {
+      excelFileLabel.textContent = file ? file.name : 'Ningún archivo seleccionado';
+    }
+  });
 
   async function openPriceHistory(prod) {
     modalSubtitle.textContent = `${prod.codigo} — ${prod.nombre} (Precio actual: $${Number(prod.precio).toFixed(2)})`;
@@ -183,15 +342,18 @@ export async function renderAdminView(container, session, onLogout) {
 
   document.getElementById('excel-upload-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const fileInput = document.getElementById('excel-file-input');
-    const file = fileInput?.files?.[0];
-    if (!file) return;
+    const file = excelInput?.files?.[0];
+    if (!file) {
+      showToast('Selecciona primero un archivo Excel (.xlsx).', 'error');
+      return;
+    }
 
     try {
       const summary = await importExcelFile(file);
       renderImportSummary(document.getElementById('excel-import-result'), summary);
       showToast('Importación Excel completada', 'success');
-      fileInput.value = '';
+      excelInput.value = '';
+      if (excelFileLabel) excelFileLabel.textContent = 'Ningún archivo seleccionado';
       await refreshCatalog();
     } catch (err) {
       showToast(err.message || 'Error al importar Excel', 'error');
@@ -221,13 +383,26 @@ export async function renderAdminView(container, session, onLogout) {
     }
   });
 
+  // Navegación Sidebar
+  const panelDashboard = document.getElementById('admin-panel-dashboard');
+  const panelCatalogos = document.getElementById('admin-panel-catalogos');
   const panelCortes = document.getElementById('admin-panel-cortes');
   const panelMovimientos = document.getElementById('admin-panel-movimientos');
   const panelSoporte = document.getElementById('admin-panel-soporte');
   const panelTerminales = document.getElementById('admin-panel-terminales');
-  const catalogCards = Array.from(container.querySelectorAll('section.panel-grid > article.card')).slice(0, 2);
+  const terminalsBadge = document.getElementById('admin-nav-terminals-badge');
+
+  const panels = {
+    dashboard: panelDashboard,
+    catalogos: panelCatalogos,
+    cortes: panelCortes,
+    movimientos: panelMovimientos,
+    soporte: panelSoporte,
+    terminales: panelTerminales
+  };
 
   const tabMap = {
+    dashboard: document.getElementById('tab-admin-dashboard'),
     catalogos: document.getElementById('tab-admin-catalogos'),
     cortes: document.getElementById('tab-admin-cortes'),
     movimientos: document.getElementById('tab-admin-movimientos'),
@@ -236,30 +411,33 @@ export async function renderAdminView(container, session, onLogout) {
   };
 
   function showAdminSection(target) {
-    const showCatalogs = target === 'catalogos';
-    for (const c of catalogCards) c.classList.toggle('hidden', !showCatalogs && c !== catalogCards[0]);
-    panelCortes?.classList.toggle('hidden', target !== 'cortes');
-    panelMovimientos?.classList.toggle('hidden', target !== 'movimientos');
-    panelSoporte?.classList.toggle('hidden', target !== 'soporte');
-    panelTerminales?.classList.toggle('hidden', target !== 'terminales');
-
+    for (const [key, panelEl] of Object.entries(panels)) {
+      panelEl?.classList.toggle('hidden', key !== target);
+    }
     for (const [key, btn] of Object.entries(tabMap)) {
-      if (!btn) continue;
-      const isActive = key === target;
-      btn.classList.toggle('btn-primary', isActive);
-      btn.classList.toggle('btn-auto', isActive);
-      btn.classList.toggle('btn-secondary', !isActive);
+      btn?.classList.toggle('active', key === target);
     }
   }
 
   let terminalesCtrl = { reload: async () => {} };
   try {
-    terminalesCtrl = mountTerminalesSection(panelTerminales);
+    terminalesCtrl = mountTerminalesSection(panelTerminales, {
+      onCountChange: (activeCount) => {
+        if (terminalsBadge) terminalsBadge.textContent = String(activeCount);
+      }
+    });
   } catch (err) {
     console.error('[adminView] Error montando sección de terminales:', err);
   }
 
-  tabMap.catalogos?.addEventListener('click', () => showAdminSection('catalogos'));
+  tabMap.dashboard?.addEventListener('click', async () => {
+    showAdminSection('dashboard');
+    await loadDashboard(currentPeriodo);
+  });
+  tabMap.catalogos?.addEventListener('click', async () => {
+    showAdminSection('catalogos');
+    await refreshCatalog();
+  });
   tabMap.cortes?.addEventListener('click', async () => {
     showAdminSection('cortes');
     await mountAdminCortesPanel(panelCortes);
@@ -277,5 +455,6 @@ export async function renderAdminView(container, session, onLogout) {
     await terminalesCtrl.reload();
   });
 
-  await Promise.allSettled([refreshCatalog(), terminalesCtrl.reload()]);
+  showAdminSection('dashboard');
+  await Promise.allSettled([loadDashboard('hoy'), refreshCatalog(), terminalesCtrl.reload()]);
 }

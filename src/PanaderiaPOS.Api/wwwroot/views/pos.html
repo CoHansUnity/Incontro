@@ -66,12 +66,18 @@
   <main class="pos-main-area">
     <header class="pos-center-header">
       <div class="pos-search-wrap">
-        <input
-          id="pos-search-input"
-          type="search"
-          class="pos-search-input"
-          placeholder="Buscar pan, pizza o bebida..."
-        />
+        <div class="pos-search-field">
+          <input
+            id="pos-search-input"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocorrect="off"
+            class="pos-search-input"
+            placeholder="Buscar producto..."
+          />
+          <button id="btn-clear-pos-search" type="button" class="pos-search-clear hidden" aria-label="Limpiar búsqueda">✕</button>
+        </div>
         <button id="btn-open-price" type="button" class="btn-open-price">+ Precio Abierto</button>
       </div>
 
@@ -168,7 +174,7 @@
 
       <div id="anticipo-input-group" class="form-group hidden">
         <label for="pos-anticipo">Anticipo recibido ($)</label>
-        <input id="pos-anticipo" type="number" step="0.01" min="0" class="input-compact" placeholder="0.00" />
+        <input id="pos-anticipo" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="0.00" />
       </div>
 
       <div id="pos-payment-methods" class="payment-methods" role="group" aria-label="Método de pago">
@@ -203,7 +209,7 @@
           <button type="button" class="bank-chip-btn" data-bank="Mercado Pago">Mercado Pago</button>
           <button type="button" class="bank-chip-btn" data-bank="Otro">Otro</button>
         </div>
-        <input id="transfer-ref-input" type="text" class="input-compact" placeholder="Folio / Clave rastreo (mín. 4) *" maxlength="60" />
+        <input id="transfer-ref-input" type="text" autocapitalize="characters" autocomplete="off" class="input-compact" placeholder="Folio / Clave rastreo (mín. 4) *" maxlength="60" />
         <input id="transfer-titular-input" type="text" class="input-compact" placeholder="Remitente / Titular (opcional)" maxlength="120" />
         <div class="transfer-verify-row" role="group" aria-label="Validación en cuenta">
           <button id="btn-transfer-verified" type="button" class="btn btn-sm btn-primary btn-auto">Confirmada en cuenta</button>

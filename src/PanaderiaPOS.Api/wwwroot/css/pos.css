@@ -108,23 +108,49 @@
 }
 
 .pos-search-wrap {
-  flex: 1;
-  min-width: 200px;
+  flex: 1 1 220px;
+  min-width: 180px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
+.pos-search-field {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+}
+
 .pos-search-input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   height: 46px;
-  padding: 0 1rem;
+  padding: 0 2.6rem 0 1rem;
   border: 1px solid var(--border-color);
   border-radius: 999px;
   background-color: #ffffff;
   color: var(--text-primary);
-  font-size: 0.95rem;
+  font-size: 16px;
+}
+
+.pos-search-clear {
+  position: absolute;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--bg-muted, #ece9e0);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn-open-price {
@@ -254,6 +280,13 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 14px;
+}
+
+@media (max-width: 639px) {
+  .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }
 
 .pos-product-card {

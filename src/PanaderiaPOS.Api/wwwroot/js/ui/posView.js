@@ -1,16 +1,16 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=35';
-import { createCliente } from '../api/clientesApi.js?v=35';
-import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=35';
-import { printFolioTicket } from '../api/printApi.js?v=35';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=35';
-import { sqliteClient } from '../offline/sqliteClient.js?v=35';
-import { syncQueue } from '../offline/syncQueue.js?v=35';
-import { CartManager } from './cartManager.js?v=35';
-import { mountPosCortesPanel } from './cortesView.js?v=35';
-import { createOpenPriceNumpadController } from './numpadController.js?v=35';
-import { mountSoporteView } from './soporteView.js?v=35';
-import { showToast } from './toast.js?v=35';
-import { uiModal } from './uiModal.js?v=35';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=36';
+import { createCliente } from '../api/clientesApi.js?v=36';
+import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=36';
+import { printFolioTicket } from '../api/printApi.js?v=36';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=36';
+import { sqliteClient } from '../offline/sqliteClient.js?v=36';
+import { syncQueue } from '../offline/syncQueue.js?v=36';
+import { CartManager } from './cartManager.js?v=36';
+import { mountPosCortesPanel } from './cortesView.js?v=36';
+import { createOpenPriceNumpadController } from './numpadController.js?v=36';
+import { mountSoporteView } from './soporteView.js?v=36';
+import { showToast } from './toast.js?v=36';
+import { uiModal } from './uiModal.js?v=36';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -467,13 +467,28 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   }
 
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  const categoriaNameMap = new Map(
+    categorias.map((c) => [c.id, normalizeSearchText(c.nombre)])
+  );
+  const clearSearchBtn = document.getElementById('btn-clear-pos-search');
+
   function renderProductGrid() {
     gridContainer.innerHTML = '';
     const list = productos.filter((p) => {
       const matchesCat = selectedCategoriaId === null || p.categoriaId === selectedCategoriaId;
+      const catName = categoriaNameMap.get(p.categoriaId) || normalizeSearchText(p.categoriaNombre);
       const matchesQ = !searchQuery ||
-        p.nombre.toLowerCase().includes(searchQuery) ||
-        p.codigo.toLowerCase().includes(searchQuery);
+        normalizeSearchText(p.nombre).includes(searchQuery) ||
+        normalizeSearchText(p.codigo).includes(searchQuery) ||
+        catName.includes(searchQuery);
       return matchesCat && matchesQ;
     });
 
@@ -516,9 +531,23 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   }
 
-  searchInput?.addEventListener('input', () => {
-    searchQuery = (searchInput.value || '').trim().toLowerCase();
+  function applySearchFilter() {
+    searchQuery = normalizeSearchText(searchInput?.value || '');
+    clearSearchBtn?.classList.toggle('hidden', !searchQuery);
+    if (searchQuery && selectedCategoriaId !== null) {
+      selectedCategoriaId = null;
+      renderCategoryPills();
+    }
     renderProductGrid();
+  }
+
+  searchInput?.addEventListener('input', applySearchFilter);
+  clearSearchBtn?.addEventListener('click', () => {
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    applySearchFilter();
   });
 
   function updateTotals() {

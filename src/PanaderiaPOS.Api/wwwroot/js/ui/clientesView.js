@@ -4,8 +4,8 @@ import {
   fetchClientes,
   importClientesExcel,
   updateCliente
-} from '../api/clientesApi.js?v=35';
-import { showToast } from './toast.js?v=35';
+} from '../api/clientesApi.js?v=36';
+import { showToast } from './toast.js?v=36';
 
 export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   if (!containerEl) {
@@ -76,7 +76,9 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   nombreInput.placeholder = 'Nombre completo *';
 
   const telefonoInput = document.createElement('input');
-  telefonoInput.type = 'text';
+  telefonoInput.type = 'tel';
+  telefonoInput.setAttribute('inputmode', 'tel');
+  telefonoInput.setAttribute('autocomplete', 'tel');
   telefonoInput.required = true;
   telefonoInput.maxLength = 30;
   telefonoInput.placeholder = 'Teléfono / WhatsApp *';

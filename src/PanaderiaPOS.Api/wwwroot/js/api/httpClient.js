@@ -26,53 +26,101 @@ export function setAuthToken(token) {
   }
 }
 
+const RETRY_MESSAGE = 'El servidor está reiniciando o cambiando de nodo. Intenta de nuevo en unos segundos.';
+
+function looksLikeHtml(text, contentType) {
+  if (contentType && contentType.toLowerCase().includes('text/html')) return true;
+  if (typeof text !== 'string') return false;
+  const trimmed = text.trimStart();
+  return /^<!doctype/i.test(trimmed) || /^<html/i.test(trimmed);
+}
+
+function isTransientStatus(status) {
+  return status === 502 || status === 503 || status === 504;
+}
+
+function shouldRetryRequest(url, options) {
+  const method = String(options.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD') return true;
+  return typeof url === 'string' && url.includes('/api/auth/login');
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function apiRequest(url, options = {}) {
-  const headers = new Headers(options.headers || {});
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const canRetry = shouldRetryRequest(url, options);
 
-  if (!isFormData && !headers.has('Content-Type') && options.body) {
-    headers.set('Content-Type', 'application/json');
-  }
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const headers = new Headers(options.headers || {});
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
 
-  const token = getAuthToken();
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
+    if (!isFormData && !headers.has('Content-Type') && options.body) {
+      headers.set('Content-Type', 'application/json');
+    }
 
-  const response = await fetch(url, {
-    ...options,
-    headers
-  });
+    const token = getAuthToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
 
-  const rawText = await response.text();
-  let payload = rawText;
-  if (rawText) {
+    let response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers
+      });
+    } catch (networkErr) {
+      if (canRetry && attempt === 0) {
+        await delay(1200);
+        continue;
+      }
+      throw networkErr;
+    }
+
     const contentType = response.headers.get('content-type') || '';
-    if (contentType.includes('json') || rawText.trimStart().startsWith('{') || rawText.trimStart().startsWith('[')) {
+    const rawText = await response.text();
+    const htmlBody = looksLikeHtml(rawText, contentType);
+
+    if ((isTransientStatus(response.status) || htmlBody) && canRetry && attempt === 0) {
+      await delay(1200);
+      continue;
+    }
+
+    if (isTransientStatus(response.status) || htmlBody) {
+      const error = new Error(RETRY_MESSAGE);
+      error.status = response.status || 503;
+      throw error;
+    }
+
+    let payload = rawText;
+    if (rawText && (contentType.includes('json') || rawText.trimStart().startsWith('{') || rawText.trimStart().startsWith('['))) {
       try {
         payload = JSON.parse(rawText);
       } catch {
         payload = rawText;
       }
     }
-  }
 
-  if (!response.ok) {
-    const data = payload && typeof payload === 'object' ? payload : null;
-    const message =
-      data?.message ||
-      data?.error ||
-      data?.detail ||
-      data?.title ||
-      (typeof payload === 'string' && payload.trim() ? payload.trim() : '') ||
-      getFriendlyStatusMessage(response.status);
-    const error = new Error(message);
-    error.status = response.status;
-    error.payload = payload;
-    throw error;
-  }
+    if (!response.ok) {
+      const data = payload && typeof payload === 'object' ? payload : null;
+      const rawSafe = typeof payload === 'string' && !looksLikeHtml(payload, contentType) ? payload.trim() : '';
+      const message =
+        data?.message ||
+        data?.error ||
+        data?.detail ||
+        data?.title ||
+        rawSafe ||
+        getFriendlyStatusMessage(response.status);
+      const error = new Error(message);
+      error.status = response.status;
+      error.payload = payload;
+      throw error;
+    }
 
-  return payload;
+    return payload;
+  }
 }
 
 export async function apiDownloadBlob(url) {

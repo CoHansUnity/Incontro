@@ -4,6 +4,11 @@ import { showToast } from './toast.js';
 import { uiModal } from './uiModal.js';
 
 export function createTerminalesWizard(modalEl, onPaired) {
+  if (!modalEl) {
+    console.warn('[terminalesWizard] Contenedor modal #pairing-wizard-modal no encontrado.');
+    return { open: () => {}, close: () => {} };
+  }
+
   const step1 = modalEl.querySelector('#wizard-step-1');
   const step2 = modalEl.querySelector('#wizard-step-2');
   const step3 = modalEl.querySelector('#wizard-step-3');
@@ -35,17 +40,17 @@ export function createTerminalesWizard(modalEl, onPaired) {
     step2?.classList.toggle('hidden', stepNum !== 2);
     step3?.classList.toggle('hidden', stepNum !== 3);
 
-    pill1.className = `wizard-step-pill ${stepNum === 1 ? 'active' : 'done'}`;
-    pill2.className = `wizard-step-pill ${stepNum === 2 ? 'active' : stepNum > 2 ? 'done' : ''}`;
-    pill3.className = `wizard-step-pill ${stepNum === 3 ? 'done' : ''}`;
+    if (pill1) pill1.className = `wizard-step-pill ${stepNum === 1 ? 'active' : 'done'}`;
+    if (pill2) pill2.className = `wizard-step-pill ${stepNum === 2 ? 'active' : stepNum > 2 ? 'done' : ''}`;
+    if (pill3) pill3.className = `wizard-step-pill ${stepNum === 3 ? 'done' : ''}`;
   }
 
   function open() {
     stopTimers();
-    nameInput.value = '';
+    if (nameInput) nameInput.value = '';
     showStep(1);
     modalEl.classList.remove('hidden');
-    nameInput.focus();
+    nameInput?.focus();
   }
 
   function close() {

@@ -252,7 +252,12 @@ export async function renderAdminView(container, session, onLogout) {
     }
   }
 
-  const terminalesCtrl = mountTerminalesSection(panelTerminales);
+  let terminalesCtrl = { reload: async () => {} };
+  try {
+    terminalesCtrl = mountTerminalesSection(panelTerminales);
+  } catch (err) {
+    console.error('[adminView] Error montando sección de terminales:', err);
+  }
 
   tabMap.catalogos?.addEventListener('click', () => showAdminSection('catalogos'));
   tabMap.cortes?.addEventListener('click', async () => {

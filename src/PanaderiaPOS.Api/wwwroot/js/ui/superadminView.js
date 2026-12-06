@@ -77,11 +77,16 @@ export async function renderSuperAdminView(container, session, onLogout) {
     tabTerminalsBtn?.classList.toggle('active', !isUsers);
   }
 
-  const terminalesCtrl = mountTerminalesSection(panelTerminales, {
-    onCountChange: (activeCount) => {
-      if (tabTerminalsCount) tabTerminalsCount.textContent = String(activeCount);
-    }
-  });
+  let terminalesCtrl = { reload: async () => {} };
+  try {
+    terminalesCtrl = mountTerminalesSection(panelTerminales, {
+      onCountChange: (activeCount) => {
+        if (tabTerminalsCount) tabTerminalsCount.textContent = String(activeCount);
+      }
+    });
+  } catch (err) {
+    console.error('[superadminView] Error montando sección de terminales:', err);
+  }
 
   tabUsersBtn?.addEventListener('click', () => showSaTab('usuarios'));
   tabTerminalsBtn?.addEventListener('click', async () => {

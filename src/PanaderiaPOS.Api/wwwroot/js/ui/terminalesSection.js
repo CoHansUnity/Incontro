@@ -253,9 +253,13 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
 
   if (!hostEl.dataset.wizardBound) {
     hostEl.dataset.wizardBound = 'true';
-    const wizardModal = ensureWizardModal();
-    const wizard = createTerminalesWizard(wizardModal, loadTerminales);
-    openBtn?.addEventListener('click', () => wizard.open());
+    try {
+      const wizardModal = ensureWizardModal();
+      const wizard = createTerminalesWizard(wizardModal, loadTerminales);
+      openBtn?.addEventListener('click', () => wizard.open());
+    } catch (err) {
+      console.error('[terminalesSection] Error inicializando asistente:', err);
+    }
   }
 
   return { reload: loadTerminales };

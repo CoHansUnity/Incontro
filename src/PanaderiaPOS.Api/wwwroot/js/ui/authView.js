@@ -180,7 +180,9 @@ export async function renderAuthView(container, onAuthenticated) {
   }
 
   function backspace() {
-    if (isSubmitting || lockoutTimerId || !pinValue.length) return;
+    if (isSubmitting || lockoutTimerId) return;
+    clearFeedback();
+    if (!pinValue.length) return;
     pinValue = pinValue.slice(0, -1);
     renderDots();
   }

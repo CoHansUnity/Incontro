@@ -28,7 +28,7 @@ public static class AuthEndpoints
                 int retrySeconds = Math.Max(1, (int)Math.Ceiling(remaining.TotalSeconds));
                 httpContext.Response.Headers.RetryAfter = retrySeconds.ToString();
                 return Results.Json(
-                    new { message = $"Demasiados intentos fallidos. Intenta de nuevo en {retrySeconds}s." },
+                    new { message = "Demasiados intentos seguidos. Espera un momento antes de volver a intentar." },
                     statusCode: StatusCodes.Status429TooManyRequests);
             }
 
@@ -37,7 +37,7 @@ public static class AuthEndpoints
             if (!terminalOk)
             {
                 return Results.Json(
-                    new { code = "TERMINAL_NO_AUTORIZADA", message = "Terminal no autorizada o revocada." },
+                    new { code = "TERMINAL_NO_AUTORIZADA", message = "Este dispositivo no está autorizado. Solicita a un administrador vincularlo nuevamente." },
                     statusCode: StatusCodes.Status403Forbidden);
             }
 
@@ -78,7 +78,9 @@ public static class AuthEndpoints
             if (matchedUser is null)
             {
                 lockoutService.RegisterFailure(clientIp);
-                return Results.Unauthorized();
+                return Results.Json(
+                    new { message = "PIN incorrecto. Verifica los dígitos e inténtalo de nuevo." },
+                    statusCode: StatusCodes.Status401Unauthorized);
             }
 
             lockoutService.Reset(clientIp);
@@ -103,7 +105,7 @@ public static class AuthEndpoints
                 int retrySeconds = Math.Max(1, (int)Math.Ceiling(remaining.TotalSeconds));
                 httpContext.Response.Headers.RetryAfter = retrySeconds.ToString();
                 return Results.Json(
-                    new { message = $"Demasiados intentos fallidos. Intenta de nuevo en {retrySeconds}s." },
+                    new { message = "Demasiados intentos seguidos. Espera un momento antes de volver a intentar." },
                     statusCode: StatusCodes.Status429TooManyRequests);
             }
 
@@ -146,7 +148,9 @@ public static class AuthEndpoints
                 !PinHasher.VerifyPin(request.Password, user.PasswordHash))
             {
                 lockoutService.RegisterFailure(clientIp);
-                return Results.Unauthorized();
+                return Results.Json(
+                    new { message = "Usuario o contraseña incorrectos." },
+                    statusCode: StatusCodes.Status401Unauthorized);
             }
 
             lockoutService.Reset(clientIp);

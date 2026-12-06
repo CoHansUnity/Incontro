@@ -1,5 +1,19 @@
 const TOKEN_STORAGE_KEY = 'panaderia_pos_jwt';
 
+const HTTP_STATUS_MESSAGES = {
+  401: 'Credenciales incorrectas o dispositivo sin autorización.',
+  403: 'No tienes permisos para realizar esta acción.',
+  404: 'No se encontró el recurso solicitado.',
+  429: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+  500: 'El servidor tardó en responder. Intenta de nuevo en unos segundos.',
+  502: 'El servidor tardó en responder. Intenta de nuevo en unos segundos.',
+  503: 'El servidor tardó en responder. Intenta de nuevo en unos segundos.'
+};
+
+function getFriendlyStatusMessage(status) {
+  return HTTP_STATUS_MESSAGES[status] || 'Ocurrió un problema al conectar con el servidor. Intenta de nuevo.';
+}
+
 export function getAuthToken() {
   return sessionStorage.getItem(TOKEN_STORAGE_KEY);
 }
@@ -51,7 +65,7 @@ export async function apiRequest(url, options = {}) {
       data?.detail ||
       data?.title ||
       (typeof payload === 'string' && payload.trim() ? payload.trim() : '') ||
-      `Error HTTP ${response.status}`;
+      getFriendlyStatusMessage(response.status);
     const error = new Error(message);
     error.status = response.status;
     error.payload = payload;
@@ -70,7 +84,7 @@ export async function apiDownloadBlob(url) {
 
   const response = await fetch(url, { method: 'GET', headers });
   if (!response.ok) {
-    throw new Error(`Error HTTP ${response.status} al descargar archivo`);
+    throw new Error(getFriendlyStatusMessage(response.status));
   }
 
   return response.blob();

@@ -21,6 +21,29 @@ function formatMxn(amount) {
   return `$${Number(amount || 0).toFixed(2)}`;
 }
 
+function createCategorySvg(destinoOrName = '', className = 'cat-card-icon') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('class', className);
+
+  const key = destinoOrName.toLowerCase();
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+  if (key.includes('barra') || key.includes('bebida') || key.includes('caf')) {
+    path.setAttribute('d', 'M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8zm11 2h2a2 2 0 0 1 0 4h-2');
+  } else if (key.includes('pizz')) {
+    path.setAttribute('d', 'M12 3L3 20l9-3 9 3L12 3z');
+  } else {
+    path.setAttribute('d', 'M4 13c0-4 3.5-7 8-7s8 3 8 7v4H4v-4z');
+  }
+
+  svg.appendChild(path);
+  return svg;
+}
+
 export async function renderPosView(container, session, onLogout, onQueueChanged) {
   const appShell = container.closest('.app-shell');
   appShell?.classList.add('pos-mode');
@@ -45,20 +68,43 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   const operatorNameEl = document.getElementById('pos-operator-name');
   const netPillEl = document.getElementById('pos-net-pill');
+  const netDotEl = document.getElementById('pos-net-dot');
+  const enRutaBadgeEl = document.getElementById('badge-en-ruta');
 
   async function refreshStatusPill() {
     const pending = await syncQueue.getPendingCount();
-    const netText = navigator.onLine ? 'En línea' : 'Modo Offline';
-    if (operatorNameEl) operatorNameEl.textContent = `${session.nombre} (${session.rol})`;
-    if (netPillEl) netPillEl.textContent = `${netText} · Cola: ${pending}`;
+    const online = navigator.onLine;
+    if (operatorNameEl) operatorNameEl.textContent = session.nombre;
+    if (netPillEl) netPillEl.textContent = `${online ? 'En línea' : 'Offline'} · Cola: ${pending}`;
+    netDotEl?.classList.toggle('offline', !online);
   }
 
-  document.getElementById('btn-logout-pos')?.addEventListener('click', () => {
+  async function refreshEnRutaBadge() {
+    if (!enRutaBadgeEl) return;
+    let count = 0;
+    try {
+      const offline = await sqliteClient.getOfflineFolios();
+      count += offline.filter((f) => f.estado === 'EnRuta' || f.estado === 'Abierta').length;
+      if (navigator.onLine) {
+        const active = await fetchFoliosActivos();
+        count += active.filter((f) => f.estado === 'EnRuta' || f.estado === 'Abierta').length;
+      }
+    } catch {
+      // Ignore badge refresh failures
+    }
+    enRutaBadgeEl.textContent = String(count);
+    enRutaBadgeEl.classList.toggle('hidden', count === 0);
+  }
+
+  function handleLogout() {
     appShell?.classList.remove('pos-mode');
     container.classList.remove('app-main-pos');
     logoutSession();
     onLogout();
-  });
+  }
+
+  document.getElementById('btn-logout-pos')?.addEventListener('click', handleLogout);
+  document.getElementById('btn-logout-pos-mobile')?.addEventListener('click', handleLogout);
 
   const panelVenta = document.getElementById('pos-panel-venta');
   const panelPendientes = document.getElementById('pos-panel-pendientes');
@@ -172,28 +218,38 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   function renderCategoryPills() {
     pillsContainer.innerHTML = '';
-    const allBtn = document.createElement('button');
-    allBtn.type = 'button';
-    allBtn.className = `cat-pill ${selectedCategoriaId === null ? 'active' : ''}`;
-    allBtn.textContent = 'Todas';
-    allBtn.addEventListener('click', () => {
-      selectedCategoriaId = null;
-      renderCategoryPills();
-      renderProductGrid();
-    });
-    pillsContainer.appendChild(allBtn);
 
-    for (const cat of categorias) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `cat-pill ${selectedCategoriaId === cat.id ? 'active' : ''}`;
-      btn.textContent = cat.nombre;
-      btn.addEventListener('click', () => {
-        selectedCategoriaId = cat.id;
+    const entries = [
+      { id: null, nombre: 'Todas', count: productos.length, iconKey: 'pan' },
+      ...categorias.map((c) => ({
+        id: c.id,
+        nombre: c.nombre,
+        count: productos.filter((p) => p.categoriaId === c.id).length,
+        iconKey: `${c.destinoImpresion} ${c.nombre}`
+      }))
+    ];
+
+    for (const entry of entries) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `cat-square-card ${selectedCategoriaId === entry.id ? 'active' : ''}`;
+
+      const icon = createCategorySvg(entry.iconKey, 'cat-card-icon');
+      const nameEl = document.createElement('span');
+      nameEl.className = 'cat-card-name';
+      nameEl.textContent = entry.nombre;
+
+      const countEl = document.createElement('span');
+      countEl.className = 'cat-card-count';
+      countEl.textContent = `${entry.count} ítems`;
+
+      card.append(icon, nameEl, countEl);
+      card.addEventListener('click', () => {
+        selectedCategoriaId = entry.id;
         renderCategoryPills();
         renderProductGrid();
       });
-      pillsContainer.appendChild(btn);
+      pillsContainer.appendChild(card);
     }
   }
 
@@ -212,24 +268,24 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       card.type = 'button';
       card.className = 'pos-product-card';
 
-      const top = document.createElement('div');
-      top.className = 'pos-product-top';
+      const visual = document.createElement('div');
+      visual.className = 'product-card-visual';
+
+      const icon = createCategorySvg(`${prod.destinoImpresion} ${prod.categoriaNombre}`, 'product-visual-icon');
+      const destEl = document.createElement('span');
+      destEl.className = 'pos-dest-badge';
+      destEl.textContent = prod.destinoImpresion;
+      visual.append(icon, destEl);
 
       const nameEl = document.createElement('span');
       nameEl.className = 'pos-product-name';
       nameEl.textContent = prod.nombre;
 
-      const destEl = document.createElement('span');
-      destEl.className = 'pos-dest-badge';
-      destEl.textContent = prod.destinoImpresion;
-
-      top.append(nameEl, destEl);
-
       const priceEl = document.createElement('span');
       priceEl.className = 'pos-product-price';
       priceEl.textContent = prod.esPrecioAbierto ? 'Precio abierto' : formatMxn(prod.precio);
 
-      card.append(top, priceEl);
+      card.append(visual, nameEl, priceEl);
 
       card.addEventListener('click', () => {
         if (prod.esPrecioAbierto) {
@@ -238,7 +294,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         }
         cart.addCatalogProduct(prod);
         card.classList.add('just-added');
-        setTimeout(() => card.classList.remove('just-added'), 180);
+        setTimeout(() => card.classList.remove('just-added'), 160);
         renderCart();
       });
 
@@ -285,6 +341,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const row = document.createElement('div');
       row.className = 'pos-cart-row';
 
+      const thumb = createCategorySvg(item.destinoImpresion || 'Cocina', 'cart-item-thumb');
+
       const info = document.createElement('div');
       info.className = 'pos-cart-row-info';
 
@@ -294,7 +352,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       const sub = document.createElement('div');
       sub.className = 'pos-cart-row-sub';
-      sub.textContent = `${item.cantidad} x ${formatMxn(item.precioUnitario)} = ${formatMxn(item.importe)}`;
+      sub.textContent = `${formatMxn(item.precioUnitario)} c/u`;
 
       info.append(title, sub);
 
@@ -310,6 +368,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         renderCart();
       });
 
+      const qtyVal = document.createElement('span');
+      qtyVal.className = 'qty-value';
+      qtyVal.textContent = String(item.cantidad);
+
       const plusBtn = document.createElement('button');
       plusBtn.type = 'button';
       plusBtn.className = 'btn-qty';
@@ -319,17 +381,13 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         renderCart();
       });
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'btn-qty btn-qty-del';
-      delBtn.textContent = '×';
-      delBtn.addEventListener('click', () => {
-        cart.removeItem(idx);
-        renderCart();
-      });
+      controls.append(minusBtn, qtyVal, plusBtn);
 
-      controls.append(minusBtn, plusBtn, delBtn);
-      row.append(info, controls);
+      const amountEl = document.createElement('span');
+      amountEl.className = 'cart-row-amount';
+      amountEl.textContent = formatMxn(item.importe);
+
+      row.append(thumb, info, controls, amountEl);
       cartContainer.appendChild(row);
     });
 
@@ -428,6 +486,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     setPaymentMode('contado');
     cartSheet?.classList.remove('sheet-open');
     renderCart();
+    await refreshEnRutaBadge();
   });
 
   async function loadPendingFolios() {
@@ -485,6 +544,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
             await liquidarFolio(f.id, selectedMetodoPago, 'Liquidación en caja');
             showToast(`Folio #${f.numeroFolioConsecutivo} liquidado`, 'success');
             await loadPendingFolios();
+            await refreshEnRutaBadge();
           } catch (err) {
             showToast(err.message, 'error');
           }
@@ -524,6 +584,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       motivoModal.classList.add('hidden');
       showToast('Folio cancelado y auditado', 'success');
       await loadPendingFolios();
+      await refreshEnRutaBadge();
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -536,6 +597,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     for (const t of [tabVenta, tabPendientes, tabCortes, tabSoporte]) {
       t.classList.toggle('active', t === activeTab);
     }
+    mobileCartBar?.classList.toggle('hidden', targetPanel !== panelVenta);
   }
 
   tabVenta.addEventListener('click', () => showPosPanel(panelVenta, tabVenta));
@@ -555,6 +617,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   document.getElementById('btn-refresh-folios')?.addEventListener('click', loadPendingFolios);
 
   await refreshStatusPill();
+  await refreshEnRutaBadge();
   renderCategoryPills();
   renderProductGrid();
   renderCart();

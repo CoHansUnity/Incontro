@@ -22,28 +22,28 @@ public sealed class SchemaMigrationService
 
         const string sql = """
             IF COL_LENGTH('pos.Folios', 'BancoTransferencia') IS NULL
-                ALTER TABLE [pos].[Folios] ADD [BancoTransferencia] NVARCHAR(40) NULL;
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [BancoTransferencia] NVARCHAR(40) NULL;');
 
             IF COL_LENGTH('pos.Folios', 'ReferenciaTransferencia') IS NULL
-                ALTER TABLE [pos].[Folios] ADD [ReferenciaTransferencia] NVARCHAR(60) NULL;
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [ReferenciaTransferencia] NVARCHAR(60) NULL;');
 
             IF COL_LENGTH('pos.Folios', 'TitularTransferencia') IS NULL
-                ALTER TABLE [pos].[Folios] ADD [TitularTransferencia] NVARCHAR(120) NULL;
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [TitularTransferencia] NVARCHAR(120) NULL;');
 
             IF COL_LENGTH('pos.Folios', 'TransferenciaVerificada') IS NULL
-                ALTER TABLE [pos].[Folios] ADD [TransferenciaVerificada] BIT NOT NULL CONSTRAINT [DF_Folios_TransferenciaVerificada] DEFAULT (1);
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [TransferenciaVerificada] BIT NOT NULL CONSTRAINT [DF_Folios_TransferenciaVerificada] DEFAULT (1);');
 
             IF COL_LENGTH('pos.Clientes', 'ReferenciasEntrega') IS NULL
-                ALTER TABLE [pos].[Clientes] ADD [ReferenciasEntrega] NVARCHAR(250) NULL;
+                EXEC(N'ALTER TABLE [pos].[Clientes] ADD [ReferenciasEntrega] NVARCHAR(250) NULL;');
 
             IF COL_LENGTH('pos.Clientes', 'Email') IS NULL
-                ALTER TABLE [pos].[Clientes] ADD [Email] NVARCHAR(120) NULL;
+                EXEC(N'ALTER TABLE [pos].[Clientes] ADD [Email] NVARCHAR(120) NULL;');
 
             IF COL_LENGTH('pos.Clientes', 'RFC') IS NULL
-                ALTER TABLE [pos].[Clientes] ADD [RFC] NVARCHAR(20) NULL;
+                EXEC(N'ALTER TABLE [pos].[Clientes] ADD [RFC] NVARCHAR(20) NULL;');
 
             IF COL_LENGTH('pos.Clientes', 'Activo') IS NULL
-                ALTER TABLE [pos].[Clientes] ADD [Activo] BIT NOT NULL CONSTRAINT [DF_Clientes_Activo] DEFAULT (1);
+                EXEC(N'ALTER TABLE [pos].[Clientes] ADD [Activo] BIT NOT NULL CONSTRAINT [DF_Clientes_Activo] DEFAULT (1);');
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

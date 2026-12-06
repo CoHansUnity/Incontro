@@ -1,0 +1,137 @@
+name: Deploy Incontro Dual (Nodo A + Nodo B)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  API_POOL: "PanaderiaPOSPool"
+  PRINT_POOL: "PanaderiaPrintPool"
+  API_PATH: "C:\\inetpub\\PanaderiaPOS\\Api"
+  PRINT_PATH: "C:\\inetpub\\PanaderiaPOS\\PrintAgent"
+  DB_NAME: "PanaderiaPOS_DB"
+
+jobs:
+  deploy-nodo-a:
+    runs-on: [self-hosted, nodo-a]
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Respaldar appsettings productivos
+        shell: powershell
+        run: |
+          $bak = Join-Path $env:RUNNER_TEMP "incontro_cfg_backup"
+          New-Item -ItemType Directory -Force -Path "$bak\Api", "$bak\PrintAgent" | Out-Null
+          foreach ($f in @("appsettings.json", "appsettings.Production.json")) {
+            if (Test-Path "$env:API_PATH\$f") { Copy-Item "$env:API_PATH\$f" "$bak\Api\$f" -Force }
+            if (Test-Path "$env:PRINT_PATH\$f") { Copy-Item "$env:PRINT_PATH\$f" "$bak\PrintAgent\$f" -Force }
+          }
+
+      - name: Detener Application Pools en IIS
+        shell: powershell
+        run: |
+          Import-Module WebAdministration
+          foreach ($pool in @($env:API_POOL, $env:PRINT_POOL)) {
+            if (Test-Path "IIS:\AppPools\$pool") {
+              Stop-WebAppPool -Name $pool -ErrorAction SilentlyContinue
+            }
+          }
+          Start-Sleep -Seconds 3
+          Get-CimInstance Win32_Process -Filter "Name = 'w3wp.exe'" | Where-Object {
+            $_.CommandLine -match $env:API_POOL -or $_.CommandLine -match $env:PRINT_POOL
+          } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+
+      - name: Publicar API y PrintAgent
+        shell: powershell
+        run: |
+          dotnet publish "src\PanaderiaPOS.Api\PanaderiaPOS.Api.csproj" -c Release -o "$env:API_PATH" --no-self-contained
+          dotnet publish "src\PanaderiaPOS.PrintAgent\PanaderiaPOS.PrintAgent.csproj" -c Release -o "$env:PRINT_PATH" --no-self-contained
+
+      - name: Restaurar appsettings productivos e iniciar IIS
+        shell: powershell
+        run: |
+          $bak = Join-Path $env:RUNNER_TEMP "incontro_cfg_backup"
+          foreach ($f in @("appsettings.json", "appsettings.Production.json")) {
+            if (Test-Path "$bak\Api\$f") { Copy-Item "$bak\Api\$f" "$env:API_PATH\$f" -Force }
+            if (Test-Path "$bak\PrintAgent\$f") { Copy-Item "$bak\PrintAgent\$f" "$env:PRINT_PATH\$f" -Force }
+          }
+          Import-Module WebAdministration
+          Start-WebAppPool -Name $env:API_POOL
+          Start-WebAppPool -Name $env:PRINT_POOL
+          Start-Sleep -Seconds 3
+          $resp = Invoke-WebRequest -Uri "http://localhost:5150/api/health" -UseBasicParsing -TimeoutSec 15
+          if ($resp.StatusCode -ne 200) { throw "Healthcheck falló con HTTP $($resp.StatusCode)" }
+          Write-Host "Nodo A verificado: HTTP $($resp.StatusCode)"
+
+  deploy-nodo-b:
+    runs-on: [self-hosted, nodo-b]
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Respaldar appsettings productivos (Standby)
+        shell: powershell
+        run: |
+          $bak = Join-Path $env:RUNNER_TEMP "incontro_cfg_backup"
+          New-Item -ItemType Directory -Force -Path "$bak\Api", "$bak\PrintAgent" | Out-Null
+          foreach ($f in @("appsettings.json", "appsettings.Production.json")) {
+            if (Test-Path "$env:API_PATH\$f") { Copy-Item "$env:API_PATH\$f" "$bak\Api\$f" -Force }
+            if (Test-Path "$env:PRINT_PATH\$f") { Copy-Item "$env:PRINT_PATH\$f" "$bak\PrintAgent\$f" -Force }
+          }
+
+      - name: Detener Application Pools si están activos
+        shell: powershell
+        run: |
+          Import-Module WebAdministration
+          foreach ($pool in @($env:API_POOL, $env:PRINT_POOL)) {
+            if ((Test-Path "IIS:\AppPools\$pool") -and ((Get-WebAppPoolState -Name $pool).Value -eq 'Started')) {
+              Stop-WebAppPool -Name $pool -ErrorAction SilentlyContinue
+            }
+          }
+          Start-Sleep -Seconds 2
+
+      - name: Publicar binarios en disco y restaurar appsettings
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:API_PATH", "$env:PRINT_PATH" | Out-Null
+          dotnet publish "src\PanaderiaPOS.Api\PanaderiaPOS.Api.csproj" -c Release -o "$env:API_PATH" --no-self-contained
+          dotnet publish "src\PanaderiaPOS.PrintAgent\PanaderiaPOS.PrintAgent.csproj" -c Release -o "$env:PRINT_PATH" --no-self-contained
+          $bak = Join-Path $env:RUNNER_TEMP "incontro_cfg_backup"
+          foreach ($f in @("appsettings.json", "appsettings.Production.json")) {
+            if (Test-Path "$bak\Api\$f") { Copy-Item "$bak\Api\$f" "$env:API_PATH\$f" -Force }
+            if (Test-Path "$bak\PrintAgent\$f") { Copy-Item "$bak\PrintAgent\$f" "$env:PRINT_PATH\$f" -Force }
+          }
+
+      - name: Evaluar estado de BD en SQLEXPRESS y activar solo si es ONLINE
+        shell: powershell
+        run: |
+          $state = $null
+          foreach ($srv in @("np:\\.\pipe\MSSQL`$SQLEXPRESS\sql\query", "localhost\SQLEXPRESS")) {
+            try {
+              $conn = New-Object System.Data.SqlClient.SqlConnection("Server=$srv;Database=master;Trusted_Connection=True;TrustServerCertificate=True;")
+              $conn.Open()
+              $cmd = $conn.CreateCommand()
+              $cmd.CommandText = "SELECT state_desc FROM sys.databases WHERE name = '$($env:DB_NAME)';"
+              $state = [string]$cmd.ExecuteScalar()
+              $conn.Close()
+              break
+            } catch {}
+          }
+          Write-Host "Estado actual de $($env:DB_NAME): $state"
+          if ($state -eq 'RESTORING') {
+            Write-Host "Standby actualizado sin iniciar IIS"
+          } elseif ($state -eq 'ONLINE') {
+            Import-Module WebAdministration
+            Start-WebAppPool -Name $env:API_POOL
+            Start-WebAppPool -Name $env:PRINT_POOL
+            Start-Sleep -Seconds 3
+            $resp = Invoke-WebRequest -Uri "http://localhost:5150/api/health" -UseBasicParsing -TimeoutSec 15
+            if ($resp.StatusCode -ne 200) { throw "Healthcheck falló con HTTP $($resp.StatusCode)" }
+            Write-Host "Nodo B promovido verificado: HTTP $($resp.StatusCode)"
+          } else {
+            Write-Warning "Estado inesperado de BD ($state); IIS permanece detenido por seguridad."
+          }

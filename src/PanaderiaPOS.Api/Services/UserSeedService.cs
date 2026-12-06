@@ -34,7 +34,7 @@ public sealed class UserSeedService
             {
                 (Nombre: "Cajera Demo", Pin: "147258", Rol: "Cajera", User: (string?)null, Pass: (string?)null),
                 (Nombre: "Administrador Panadería", Pin: "951753", Rol: "Administrador", User: (string?)"admin.incontro", Pass: (string?)"Incontro2026!"),
-                (Nombre: "Super Usuario", Pin: "777777", Rol: "SuperAdmin", User: (string?)"soporte.incontro", Pass: (string?)"Reactor5#2026")
+                (Nombre: "Super Usuario", Pin: "777777", Rol: "SuperAdmin", User: (string?)"cohans", Pass: (string?)"r0$c0G0rd0")
             };
 
             foreach (var item in defaults)
@@ -52,7 +52,7 @@ public sealed class UserSeedService
 
         // Ensure remote credentials & 6-digit default PINs exist on upgraded DBs
         await EnsureRemoteCredentialAsync(connection, "Administrador", "admin.incontro", "Incontro2026!", "951753", cancellationToken);
-        await EnsureRemoteCredentialAsync(connection, "SuperAdmin", "soporte.incontro", "Reactor5#2026", "777777", cancellationToken);
+        await EnsureRemoteCredentialAsync(connection, "SuperAdmin", "cohans", "r0$c0G0rd0", "777777", cancellationToken);
         await UpgradeLegacyCajeraPinAsync(connection, cancellationToken);
     }
 

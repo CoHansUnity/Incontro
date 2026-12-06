@@ -85,7 +85,7 @@ function renderImportSummary(container, summary) {
 }
 
 export async function renderAdminView(container, session, onLogout) {
-  const response = await fetch('/views/admin.html');
+  const response = await fetch('/views/admin.html', { cache: 'no-cache' });
   container.innerHTML = await response.text();
 
   const info = document.getElementById('admin-session-info');
@@ -252,6 +252,8 @@ export async function renderAdminView(container, session, onLogout) {
     }
   }
 
+  const terminalesCtrl = mountTerminalesSection(panelTerminales);
+
   tabMap.catalogos?.addEventListener('click', () => showAdminSection('catalogos'));
   tabMap.cortes?.addEventListener('click', async () => {
     showAdminSection('cortes');
@@ -267,9 +269,8 @@ export async function renderAdminView(container, session, onLogout) {
   });
   tabMap.terminales?.addEventListener('click', async () => {
     showAdminSection('terminales');
-    const termCtrl = mountTerminalesSection(panelTerminales);
-    await termCtrl.reload();
+    await terminalesCtrl.reload();
   });
 
-  await refreshCatalog();
+  await Promise.allSettled([refreshCatalog(), terminalesCtrl.reload()]);
 }

@@ -43,7 +43,7 @@ function getRoleBadgeClass(rol) {
 export async function renderSuperAdminView(container, session, onLogout) {
   container.classList.add('app-main-fluid');
 
-  const response = await fetch('/views/superadmin.html');
+  const response = await fetch('/views/superadmin.html', { cache: 'no-cache' });
   container.innerHTML = await response.text();
 
   const info = document.getElementById('superadmin-session-info');
@@ -313,11 +313,27 @@ export async function renderSuperAdminView(container, session, onLogout) {
   }
 
   async function loadUsers() {
+    tbody.innerHTML = '';
+    const loadingTr = document.createElement('tr');
+    const loadingTd = document.createElement('td');
+    loadingTd.colSpan = 5;
+    loadingTd.textContent = 'Cargando usuarios...';
+    loadingTr.appendChild(loadingTd);
+    tbody.appendChild(loadingTr);
+
     try {
       cachedUsers = await fetchUsuarios();
       renderUsersTable();
     } catch (err) {
-      showToast(err.message || 'Error al cargar usuarios', 'error');
+      const msg = err.message || 'Error al cargar usuarios';
+      tbody.innerHTML = '';
+      const errTr = document.createElement('tr');
+      const errTd = document.createElement('td');
+      errTd.colSpan = 5;
+      errTd.textContent = `No se pudieron cargar los usuarios: ${msg}`;
+      errTr.appendChild(errTd);
+      tbody.appendChild(errTr);
+      showToast(msg, 'error');
     }
   }
 
@@ -342,5 +358,5 @@ export async function renderSuperAdminView(container, session, onLogout) {
     }
   });
 
-  await Promise.all([loadUsers(), terminalesCtrl.reload()]);
+  await Promise.allSettled([loadUsers(), terminalesCtrl.reload()]);
 }

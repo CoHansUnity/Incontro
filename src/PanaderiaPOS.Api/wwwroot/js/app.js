@@ -1,3 +1,4 @@
+import { fetchCurrentSession, logoutSession } from './api/authApi.js';
 import { createFolio } from './api/folioApi.js';
 import { getAuthToken } from './api/httpClient.js';
 import { checkServerHealth } from './api/syncApi.js';
@@ -151,6 +152,19 @@ async function bootstrap() {
   }
 
   await updateSyncQueueBadge();
+
+  if (getAuthToken() && navigator.onLine) {
+    try {
+      const me = await fetchCurrentSession();
+      if (me && me.rol) {
+        await handleAuthenticated(me);
+        return;
+      }
+    } catch {
+      logoutSession();
+    }
+  }
+
   await showLogin();
 }
 

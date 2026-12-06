@@ -136,8 +136,16 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
 
   async function loadTerminales() {
     terminalsBody.innerHTML = '';
+    const loadingTr = document.createElement('tr');
+    const loadingTd = document.createElement('td');
+    loadingTd.colSpan = 6;
+    loadingTd.textContent = 'Cargando dispositivos...';
+    loadingTr.appendChild(loadingTd);
+    terminalsBody.appendChild(loadingTr);
+
     try {
       const list = await fetchTerminales();
+      terminalsBody.innerHTML = '';
       const activeCount = list.filter((t) => t.activa).length;
       if (terminalsCountPill) {
         terminalsCountPill.textContent = `${activeCount} activa${activeCount === 1 ? '' : 's'}`;
@@ -220,7 +228,15 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
         terminalsBody.appendChild(tr);
       }
     } catch (err) {
-      showToast(err.message || 'Error al cargar terminales', 'error');
+      const msg = err.message || 'Error al cargar terminales';
+      terminalsBody.innerHTML = '';
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.textContent = `No se pudieron cargar las terminales: ${msg}`;
+      tr.appendChild(td);
+      terminalsBody.appendChild(tr);
+      showToast(msg, 'error');
     }
   }
 

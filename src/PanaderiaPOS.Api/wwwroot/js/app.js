@@ -15,12 +15,18 @@ const sqliteBadge = document.getElementById('sqlite-badge');
 const syncQueueBadge = document.getElementById('sync-queue-badge');
 const superAdminNav = document.getElementById('superadmin-nav');
 
+const globalNodeFooter = document.getElementById('global-node-footer');
+const globalNodeLabel = document.getElementById('global-node-label');
+
 let activeSession = null;
 let cachedNodeName = '';
 
 async function updateNetworkStatus() {
   if (!networkBadge) return;
   const online = navigator.onLine;
+  networkBadge.textContent = online ? 'En línea' : 'Modo Offline';
+  networkBadge.className = `badge ${online ? 'badge-online' : 'badge-offline'}`;
+
   if (online && !cachedNodeName) {
     try {
       const h = await checkServerHealth();
@@ -29,10 +35,14 @@ async function updateNetworkStatus() {
       // Ignore transient health errors
     }
   }
+
   const isBackup = /nodo-b|respaldo/i.test(cachedNodeName);
-  const nodeSuffix = cachedNodeName ? ` · ${cachedNodeName}` : '';
-  networkBadge.textContent = online ? `En línea${nodeSuffix}` : 'Modo Offline';
-  networkBadge.className = `badge ${online && !isBackup ? 'badge-online' : 'badge-offline'}`;
+  if (globalNodeLabel) {
+    globalNodeLabel.textContent = online
+      ? `Servidor: ${cachedNodeName || 'NODO-LOCAL'}`
+      : 'Servidor: Sin conexión';
+  }
+  globalNodeFooter?.classList.toggle('amber', !online || isBackup);
 }
 
 async function updateSyncQueueBadge() {

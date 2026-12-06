@@ -72,8 +72,36 @@
 }
 
 .app-shell.auth-mode > .topbar,
-.app-shell.pos-mode > .topbar {
+.app-shell.pos-mode > .topbar,
+.app-shell.auth-mode > .global-node-footer,
+.app-shell.pos-mode > .global-node-footer {
   display: none;
+}
+
+.global-node-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1rem;
+  font-size: 0.75rem;
+  color: #6B705C;
+}
+
+.node-footer-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--brand-olive-sage);
+}
+
+.global-node-footer.amber {
+  color: #8A5828;
+  font-weight: 600;
+}
+
+.global-node-footer.amber .node-footer-dot {
+  background-color: var(--brand-caramel);
 }
 
 .panel-grid {

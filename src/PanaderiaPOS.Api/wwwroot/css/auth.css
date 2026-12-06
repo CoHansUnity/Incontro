@@ -345,6 +345,32 @@
   margin-bottom: 0;
 }
 
+.auth-status-footer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: #6B705C;
+  padding-top: 0.25rem;
+}
+
+.auth-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--brand-olive-sage);
+  flex-shrink: 0;
+}
+
+.auth-status-dot.amber {
+  background-color: var(--brand-caramel);
+}
+
+.auth-status-footer.amber {
+  color: #8A5828;
+  font-weight: 600;
+}
+
 /* Tablet y Escritorio (>= 768px): Fondo panorámico anclado a la derecha */
 @media (min-width: 768px) {
   .auth-editorial {

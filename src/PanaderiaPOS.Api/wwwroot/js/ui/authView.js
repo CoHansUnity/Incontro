@@ -26,6 +26,8 @@ export async function renderAuthView(container, onAuthenticated) {
   const btnShowPin = document.getElementById('btn-show-pin-pad');
   const btnPinBack = document.getElementById('btn-pin-back');
   const netPill = document.getElementById('auth-net-pill');
+  const statusDot = document.getElementById('auth-status-dot');
+  const statusFooter = netPill?.closest('.auth-status-footer');
   const serverStatusEl = document.getElementById('meta-server-status');
 
   const dotsContainer = document.getElementById('pin-dots');
@@ -53,8 +55,9 @@ export async function renderAuthView(container, onAuthenticated) {
   function updateAuthNetwork() {
     if (!netPill) return;
     const online = navigator.onLine;
-    netPill.textContent = online ? 'En línea' : 'Modo Offline';
-    netPill.className = `badge ${online ? 'badge-online' : 'badge-offline'}`;
+    netPill.textContent = online ? 'En línea' : 'Sin conexión';
+    statusDot?.classList.toggle('amber', !online);
+    statusFooter?.classList.toggle('amber', !online);
   }
 
   updateAuthNetwork();
@@ -63,13 +66,15 @@ export async function renderAuthView(container, onAuthenticated) {
       .then((h) => {
         const nodeName = h.node || 'NODO-LOCAL';
         const isBackup = /nodo-b|respaldo/i.test(nodeName);
-        if (netPill) {
-          netPill.textContent = `En línea · ${nodeName}`;
-          netPill.className = `badge ${isBackup ? 'badge-offline' : 'badge-online'}`;
-        }
+        if (netPill) netPill.textContent = `En línea · ${nodeName}`;
+        statusDot?.classList.toggle('amber', isBackup);
+        statusFooter?.classList.toggle('amber', isBackup);
         if (serverStatusEl) serverStatusEl.textContent = `${nodeName} (${h.database})`;
       })
       .catch(() => {
+        if (netPill) netPill.textContent = 'Sin conexión';
+        statusDot?.classList.add('amber');
+        statusFooter?.classList.add('amber');
         if (serverStatusEl) serverStatusEl.textContent = 'Sin conexión (Modo Local)';
       });
   } else if (serverStatusEl) {

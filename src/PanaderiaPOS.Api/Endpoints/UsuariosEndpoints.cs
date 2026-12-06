@@ -206,6 +206,73 @@ public static class UsuariosEndpoints
             return Results.Ok(current with { Activo = req.Activo });
         });
 
+        usersGroup.MapDelete("/{id:int}", async (
+            int id,
+            ClaimsPrincipal user,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            string? rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (int.TryParse(rawUserId, out int currentUserId) && currentUserId == id)
+            {
+                return Results.BadRequest(new
+                {
+                    message = "No puedes eliminar tu propio usuario mientras tienes la sesión activa."
+                });
+            }
+
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            UsuarioPublicDto? current = await GetByIdAsync(conn, id, ct);
+            if (current is null)
+                return Results.NotFound(new { message = "Usuario no encontrado." });
+
+            if (current.Rol == "SuperAdmin" && current.Activo)
+            {
+                if (await CountActiveSuperAdminsAsync(conn, ct) <= 1)
+                {
+                    return Results.BadRequest(new
+                    {
+                        message = "No se puede eliminar al último SuperAdmin activo del sistema."
+                    });
+                }
+            }
+
+            const string historySql = """
+                SELECT
+                    (SELECT COUNT(1) FROM [pos].[Folios] WHERE [CajeraId] = @Id) +
+                    (SELECT COUNT(1) FROM [pos].[CortesCaja] WHERE [Usuario] = @Nombre) +
+                    (SELECT COUNT(1) FROM [pos].[AuditoriaFolios] WHERE [Usuario] = @Nombre) +
+                    (SELECT COUNT(1) FROM [pos].[HistorialPrecios] WHERE [Usuario] = @Nombre) +
+                    (SELECT COUNT(1) FROM [admin].[TicketsSoporte] WHERE [CreadoPor] = @Nombre) +
+                    (SELECT COUNT(1) FROM [admin].[CodigosVinculacion] WHERE [CreadoPor] = @Nombre);
+                """;
+
+            int historyCount;
+            await using (var histCmd = new SqlCommand(historySql, conn))
+            {
+                histCmd.Parameters.AddWithValue("@Id", id);
+                histCmd.Parameters.AddWithValue("@Nombre", current.Nombre);
+                historyCount = Convert.ToInt32(await histCmd.ExecuteScalarAsync(ct));
+            }
+
+            if (historyCount > 0)
+            {
+                return Results.Conflict(new
+                {
+                    message = "Este usuario ya tiene ventas o cortes registrados y no puede eliminarse para conservar el historial contable. Déjalo como Inactivo."
+                });
+            }
+
+            const string deleteSql = "DELETE FROM [admin].[Usuarios] WHERE [Id] = @Id;";
+            await using var delCmd = new SqlCommand(deleteSql, conn);
+            delCmd.Parameters.AddWithValue("@Id", id);
+            await delCmd.ExecuteNonQueryAsync(ct);
+
+            return Results.Ok(new { id, deleted = true });
+        });
+
         // Endpoints del Wizard y Gestión de Terminales (SuperAdmin y Administrador)
         RouteGroupBuilder sharedTermGroup = app.MapGroup("/api/terminales")
             .RequireAuthorization("AdminAccess")

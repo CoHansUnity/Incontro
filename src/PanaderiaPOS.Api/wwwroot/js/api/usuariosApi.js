@@ -32,6 +32,12 @@ export async function changeUsuarioEstado(id, activo) {
   });
 }
 
+export async function deleteUsuario(id) {
+  return apiRequest(`/api/superadmin/usuarios/${id}`, {
+    method: 'DELETE'
+  });
+}
+
 export async function fetchTerminales() {
   return apiRequest('/api/terminales', { method: 'GET' });
 }

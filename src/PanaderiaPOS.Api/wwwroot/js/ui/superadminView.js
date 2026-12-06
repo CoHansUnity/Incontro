@@ -3,6 +3,7 @@ import {
   changeUsuarioEstado,
   changeUsuarioPin,
   createUsuario,
+  deleteUsuario,
   fetchUsuarios,
   updateUsuario
 } from '../api/usuariosApi.js';
@@ -58,12 +59,15 @@ export async function renderSuperAdminView(container, session, onLogout) {
 
   const tbody = document.getElementById('superadmin-users-body');
   const usersCountPill = document.getElementById('sa-users-count');
+  const showInactiveCheck = document.getElementById('sa-show-inactive');
   const tabUsersBtn = document.getElementById('tab-sa-usuarios');
   const tabTerminalsBtn = document.getElementById('tab-sa-terminales');
   const tabUsersCount = document.getElementById('sa-tab-users-count');
   const tabTerminalsCount = document.getElementById('sa-tab-terminals-count');
   const panelUsuarios = document.getElementById('sa-panel-usuarios');
   const panelTerminales = document.getElementById('sa-panel-terminales');
+
+  let cachedUsers = [];
 
   function showSaTab(tab) {
     const isUsers = tab === 'usuarios';
@@ -108,18 +112,22 @@ export async function renderSuperAdminView(container, session, onLogout) {
   rolSelect?.addEventListener('change', syncRemoteFieldsState);
   syncRemoteFieldsState();
 
-  async function loadUsers() {
+  function renderUsersTable() {
     tbody.innerHTML = '';
-    try {
-      const users = await fetchUsuarios();
-      if (usersCountPill) {
-        usersCountPill.textContent = `${users.length} usuario${users.length === 1 ? '' : 's'}`;
-      }
-      if (tabUsersCount) {
-        tabUsersCount.textContent = String(users.length);
-      }
+    const activeCount = cachedUsers.filter((u) => u.activo).length;
+    const inactiveCount = cachedUsers.length - activeCount;
 
-      for (const u of users) {
+    if (usersCountPill) {
+      usersCountPill.textContent = `${activeCount} activo${activeCount === 1 ? '' : 's'} · ${inactiveCount} inactivo${inactiveCount === 1 ? '' : 's'}`;
+    }
+    if (tabUsersCount) {
+      tabUsersCount.textContent = String(activeCount);
+    }
+
+    const showInactive = Boolean(showInactiveCheck?.checked) || activeCount === 0;
+    const visibleUsers = showInactive ? cachedUsers : cachedUsers.filter((u) => u.activo);
+
+    for (const u of visibleUsers) {
         const tr = document.createElement('tr');
 
         const tdUser = document.createElement('td');
@@ -270,15 +278,50 @@ export async function renderSuperAdminView(container, session, onLogout) {
         });
 
         actionsRow.append(editBtn, pinBtn, toggleBtn);
+
+        const isCurrentUser = (session?.id && u.id === session.id) || (session?.nombre && u.nombre === session.nombre);
+        if (!isCurrentUser) {
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'btn-sa-action btn-sa-danger';
+          deleteBtn.textContent = 'Eliminar';
+          deleteBtn.addEventListener('click', async () => {
+            const confirmed = await uiModal.confirm({
+              title: 'Eliminar Usuario',
+              message: `¿Eliminar permanentemente a '${u.nombre}' (${u.rol})? Esta acción es permanente y solo procede si el usuario no tiene historial en caja.`,
+              confirmText: 'Sí, Eliminar',
+              cancelText: 'Cancelar',
+              danger: true
+            });
+            if (!confirmed) return;
+            try {
+              await deleteUsuario(u.id);
+              showToast(`Usuario '${u.nombre}' eliminado`, 'success');
+              await loadUsers();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+          actionsRow.appendChild(deleteBtn);
+        }
+
         actionsTd.appendChild(actionsRow);
 
         tr.append(tdUser, tdRol, tdRemote, tdState, actionsTd);
         tbody.appendChild(tr);
-      }
+    }
+  }
+
+  async function loadUsers() {
+    try {
+      cachedUsers = await fetchUsuarios();
+      renderUsersTable();
     } catch (err) {
       showToast(err.message || 'Error al cargar usuarios', 'error');
     }
   }
+
+  showInactiveCheck?.addEventListener('change', renderUsersTable);
 
   document.getElementById('create-user-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();

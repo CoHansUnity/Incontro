@@ -59,13 +59,27 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("auth-login-policy", httpContext =>
     {
-        string ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        string ip = ClientIpResolver.Resolve(httpContext);
         return RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: ip,
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+    });
+
+    options.AddPolicy("auth-pairing-policy", httpContext =>
+    {
+        string ip = ClientIpResolver.Resolve(httpContext);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ip,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromHours(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
             });

@@ -8,8 +8,8 @@
     </header>
 
     <div class="auth-stage">
-      <!-- Estado Inicial: Bloque Editorial de Bienvenida -->
-      <div id="auth-welcome-block" class="auth-welcome-block">
+      <!-- Caso B: Terminal Autorizada (Bienvenida + CTA Iniciar Sesión) -->
+      <div id="auth-welcome-block" class="auth-welcome-block hidden">
         <p class="auth-eyebrow">PANADERÍA &amp; PIZZERÍA</p>
         <h1 id="editorial-title" class="auth-editorial-title">Incontro</h1>
         <p class="auth-editorial-desc">
@@ -24,28 +24,32 @@
           <span>Iniciar Sesión</span>
         </button>
 
+        <button id="btn-open-remote-from-welcome" type="button" class="auth-discreet-link">
+          Acceso remoto (Usuario y contraseña)
+        </button>
+
         <div class="auth-meta-card" aria-label="Estado operativo del sistema">
           <div class="meta-row">
             <span class="meta-label">Servidor</span>
             <span id="meta-server-status" class="meta-value">Verificando...</span>
           </div>
           <div class="meta-row">
-            <span class="meta-label">Modo Offline</span>
-            <span id="meta-offline-status" class="meta-value">IndexedDB Listo</span>
+            <span class="meta-label">Terminal</span>
+            <span id="meta-terminal-name" class="meta-value">Autorizada</span>
           </div>
           <div class="meta-row">
-            <span class="meta-label">Acceso</span>
-            <span class="meta-value">PIN Cajera / Admin / SuperAdmin</span>
+            <span class="meta-label">Modo Offline</span>
+            <span id="meta-offline-status" class="meta-value">IndexedDB Listo</span>
           </div>
         </div>
       </div>
 
-      <!-- Estado Activo: Tarjeta Translúcida con Teclado PIN Táctil -->
+      <!-- Caso B (Activo): Tarjeta Translúcida con Teclado PIN Táctil (6+ dígitos) -->
       <div id="auth-pin-card" class="auth-pin-card hidden" aria-label="Ingreso por PIN">
         <div class="auth-pin-header">
           <div>
             <h2 class="auth-pin-title">Ingresa tu PIN</h2>
-            <p class="auth-pin-subtitle">4 a 8 dígitos numéricos</p>
+            <p class="auth-pin-subtitle">Mínimo 6 dígitos numéricos</p>
           </div>
           <button id="btn-pin-back" type="button" class="btn-pin-back">Volver</button>
         </div>
@@ -67,6 +71,73 @@
           <button type="button" class="pin-key" data-digit="0">0</button>
           <button type="button" id="btn-pin-submit" class="pin-key pin-key-submit">Entrar</button>
         </div>
+
+        <button id="btn-pin-to-remote" type="button" class="auth-discreet-link">
+          Acceso remoto (Usuario y contraseña)
+        </button>
+      </div>
+
+      <!-- Caso A / C: Tarjeta de Acceso Híbrido (Acceso Remoto + Vincular Terminal) -->
+      <div id="auth-hybrid-card" class="auth-hybrid-card hidden" aria-label="Acceso Híbrido y Vinculación">
+        <div class="auth-hybrid-head">
+          <div>
+            <p class="auth-eyebrow">PANADERÍA &amp; PIZZERÍA</p>
+            <h1 class="auth-editorial-title auth-hybrid-brand">Incontro</h1>
+          </div>
+          <button id="btn-hybrid-back" type="button" class="btn-pin-back hidden">Volver</button>
+        </div>
+
+        <div id="auth-hybrid-tabs" class="auth-tabs" role="tablist">
+          <button id="tab-remote-btn" type="button" class="auth-tab active" role="tab" aria-selected="true">
+            Acceso Remoto
+          </button>
+          <button id="tab-pair-btn" type="button" class="auth-tab" role="tab" aria-selected="false">
+            Vincular Terminal
+          </button>
+        </div>
+
+        <div id="auth-hybrid-feedback" class="auth-feedback hidden" role="alert"></div>
+
+        <!-- Pestaña 1: Acceso Remoto (Administración) -->
+        <form id="remote-login-form" class="auth-form-stack">
+          <div class="auth-field">
+            <label for="remote-username" class="auth-label">Usuario</label>
+            <input id="remote-username" type="text" class="auth-input" autocomplete="username" placeholder="Ej. admin.incontro" required />
+          </div>
+          <div class="auth-field">
+            <label for="remote-password" class="auth-label">Contraseña</label>
+            <input id="remote-password" type="password" class="auth-input" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres" required />
+          </div>
+          <label class="auth-checkbox-row">
+            <input id="remote-remember-device" type="checkbox" />
+            <span>Autorizar este dispositivo para futuro acceso rápido con PIN</span>
+          </label>
+          <div id="remote-device-name-wrap" class="auth-field hidden">
+            <label for="remote-device-name" class="auth-label">Nombre del dispositivo</label>
+            <input id="remote-device-name" type="text" class="auth-input" maxlength="100" placeholder="Ej. Laptop Administración" />
+          </div>
+          <button id="btn-remote-submit" type="submit" class="btn-editorial-cta auth-full-btn">
+            Entrar al Panel
+          </button>
+        </form>
+
+        <!-- Pestaña 2 / Caso A: Vincular Nuevo Dispositivo -->
+        <form id="pair-terminal-form" class="auth-form-stack hidden">
+          <p id="pair-mode-subtitle" class="auth-pair-subtitle">
+            Autoriza esta tablet o terminal de caja con el código generado por SuperAdmin.
+          </p>
+          <div class="auth-field">
+            <label for="pair-terminal-name" class="auth-label">Nombre de Terminal</label>
+            <input id="pair-terminal-name" type="text" class="auth-input" maxlength="100" placeholder="Ej. Tablet Mostrador 1" required />
+          </div>
+          <div class="auth-field">
+            <label for="pair-terminal-code" class="auth-label">Código de Vinculación</label>
+            <input id="pair-terminal-code" type="text" class="auth-input auth-code-input" maxlength="128" placeholder="Ej. INC-4K9X" required />
+          </div>
+          <button id="btn-pair-submit" type="submit" class="btn-editorial-cta auth-full-btn">
+            Autorizar Terminal
+          </button>
+        </form>
       </div>
     </div>
   </div>

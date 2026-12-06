@@ -2,16 +2,30 @@ namespace PanaderiaPOS.Api.Models;
 
 public sealed record PinLoginRequest(string Pin);
 
+public sealed record RemoteLoginRequest(
+    string Username,
+    string Password,
+    bool RecordarDispositivo = false,
+    string? NombreDispositivo = null);
+
+public sealed record VincularTerminalRequest(
+    string NombreTerminal,
+    string CodigoVinculacion);
+
 public sealed record AuthSessionResponse(
     string Token,
     int UsuarioId,
     string Nombre,
     string Rol,
-    DateTime ExpiresAtUtc);
+    DateTime ExpiresAtUtc,
+    string? TerminalToken = null,
+    string? NombreTerminal = null);
 
 public sealed record UsuarioRecord(
     int Id,
     string Nombre,
     string PinHash,
     string Rol,
-    bool Activo);
+    bool Activo,
+    string? Username = null,
+    string? PasswordHash = null);

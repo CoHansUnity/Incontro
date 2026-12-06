@@ -37,6 +37,40 @@
   color: var(--text-muted);
 }
 
+.sa-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.sa-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background-color: var(--brand-cream-card);
+  color: var(--brand-olive-dark);
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sa-tab-btn.active {
+  background-color: var(--brand-olive-dark);
+  border-color: var(--brand-olive-dark);
+  color: #ffffff;
+}
+
+.sa-tab-btn.active .sa-count-pill {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
 .sa-section-card {
   background-color: var(--brand-cream-card);
   border: 1px solid var(--border-color);

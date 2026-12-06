@@ -7,8 +7,19 @@
     <button id="btn-logout-superadmin" type="button" class="btn btn-secondary">Cerrar sesión</button>
   </header>
 
+  <nav class="sa-tabs-bar" aria-label="Secciones Super Usuario">
+    <button id="tab-sa-usuarios" type="button" class="sa-tab-btn active">
+      <span>Usuarios y Roles</span>
+      <span id="sa-tab-users-count" class="sa-count-pill">0</span>
+    </button>
+    <button id="tab-sa-terminales" type="button" class="sa-tab-btn">
+      <span>Dispositivos Autorizados (+ Vincular)</span>
+      <span id="sa-tab-terminals-count" class="sa-count-pill">0</span>
+    </button>
+  </nav>
+
   <!-- Sección 1: Gestión de Usuarios y Roles -->
-  <article class="sa-section-card">
+  <article id="sa-panel-usuarios" class="sa-section-card">
     <div class="sa-section-header">
       <div class="sa-section-title-group">
         <h2 class="sa-section-title">Gestión de Usuarios y Roles</h2>
@@ -74,81 +85,6 @@
     </table>
   </article>
 
-  <!-- Sección 2: Terminales Autorizadas y Wizard -->
-  <article class="sa-section-card">
-    <div class="sa-section-header">
-      <div>
-        <div class="sa-section-title-group">
-          <h2 class="sa-section-title">Terminales Autorizadas</h2>
-          <span id="sa-terminals-count" class="sa-count-pill">0 activas</span>
-        </div>
-        <p class="sa-subtitle">Dispositivos habilitados para acceso rápido con PIN</p>
-      </div>
-      <button id="btn-open-pairing-wizard" type="button" class="btn-sa-primary btn-auto">
-        + Vincular Nuevo Dispositivo
-      </button>
-    </div>
-
-    <table class="sa-table">
-      <thead>
-        <tr>
-          <th>Terminal</th>
-          <th>Navegador / SO</th>
-          <th>IP Registro</th>
-          <th>Último Acceso</th>
-          <th>Estado</th>
-          <th>Acción</th>
-        </tr>
-      </thead>
-      <tbody id="superadmin-terminals-body"></tbody>
-    </table>
-  </article>
+  <!-- Sección 2: Dispositivos Autorizados y Wizard (compartida con Administración) -->
+  <article id="sa-panel-terminales" class="sa-section-card hidden"></article>
 </section>
-
-<div id="pairing-wizard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
-  <div class="card wizard-modal-card">
-    <div class="toolbar">
-      <h3 id="wiz-title" class="card-title">Vincular Nuevo Dispositivo</h3>
-      <button id="btn-wiz-close" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
-    </div>
-
-    <div class="wizard-steps-bar">
-      <span id="wiz-pill-1" class="wizard-step-pill active">1. Equipo</span>
-      <span id="wiz-pill-2" class="wizard-step-pill">2. Código y QR</span>
-      <span id="wiz-pill-3" class="wizard-step-pill">3. Listo</span>
-    </div>
-
-    <div id="wizard-step-1">
-      <div class="form-group">
-        <label for="wiz-device-name">Nombre del dispositivo</label>
-        <input id="wiz-device-name" type="text" class="input-compact" placeholder="Ej. Tablet Mostrador 1" />
-      </div>
-      <div class="wizard-type-toggle">
-        <button id="wiz-type-pos" type="button" class="btn btn-secondary btn-sm">Tablet de Caja</button>
-        <button id="wiz-type-admin" type="button" class="btn btn-secondary btn-sm">Móvil Administración</button>
-      </div>
-      <button id="btn-wiz-generate" type="button" class="btn btn-primary">
-        Generar Código y QR
-      </button>
-    </div>
-
-    <div id="wizard-step-2" class="hidden">
-      <div class="wizard-code-box">
-        <div>Código temporal de vinculación</div>
-        <div id="wiz-code-display" class="wizard-code-big">INC-XXXX</div>
-        <small id="wiz-countdown">Válido por 30:00</small>
-      </div>
-      <div id="wiz-qr-container" class="wizard-qr-wrap"></div>
-      <button id="btn-wiz-copy-link" type="button" class="btn btn-secondary">Copiar Enlace Directo</button>
-      <p class="card-subtitle">Esperando confirmación del dispositivo en vivo...</p>
-    </div>
-
-    <div id="wizard-step-3" class="hidden">
-      <div class="wizard-success-box">
-        <h3>¡Dispositivo vinculado y listo para operar!</h3>
-        <p id="wiz-success-name"></p>
-      </div>
-      <button id="btn-wiz-done" type="button" class="btn btn-primary">Finalizar</button>
-    </div>
-  </div>
-</div>

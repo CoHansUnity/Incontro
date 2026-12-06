@@ -33,20 +33,20 @@ export async function changeUsuarioEstado(id, activo) {
 }
 
 export async function fetchTerminales() {
-  return apiRequest('/api/superadmin/terminales', { method: 'GET' });
+  return apiRequest('/api/terminales', { method: 'GET' });
 }
 
 export async function generarCodigoVinculacion(nombreTerminalSugerido) {
-  return apiRequest('/api/superadmin/terminales/generar-codigo', {
+  return apiRequest('/api/terminales/generar-codigo', {
     method: 'POST',
     body: JSON.stringify({ nombreTerminalSugerido })
   });
 }
 
 export async function fetchCodigoEstado(codigoId) {
-  return apiRequest(`/api/superadmin/terminales/codigo-estado/${codigoId}`, { method: 'GET' });
+  return apiRequest(`/api/terminales/codigo-estado/${codigoId}`, { method: 'GET' });
 }
 
 export async function revocarTerminal(id) {
-  return apiRequest(`/api/superadmin/terminales/${id}/revocar`, { method: 'PATCH' });
+  return apiRequest(`/api/terminales/${id}/revocar`, { method: 'PATCH' });
 }

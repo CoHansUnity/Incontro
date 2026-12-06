@@ -1,0 +1,235 @@
+import { fetchTerminales, revocarTerminal } from '../api/usuariosApi.js';
+import { createTerminalesWizard } from './terminalesWizard.js';
+import { showToast } from './toast.js';
+import { uiModal } from './uiModal.js';
+
+function formatShortDate(isoDate) {
+  if (!isoDate) return 'Sin accesos aún';
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return 'Sin accesos aún';
+  const datePart = d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }).replace('.', '');
+  const timePart = d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${datePart} · ${timePart}`;
+}
+
+function parseUserAgent(ua) {
+  const raw = ua || '';
+  if (!raw || /powershell|curl|invoke-restmethod|python/i.test(raw)) {
+    return { icon: '🔧', label: 'Cliente API / Prueba' };
+  }
+
+  let os = 'Equipo';
+  if (/ipad/i.test(raw)) os = 'iPad';
+  else if (/iphone/i.test(raw)) os = 'iPhone';
+  else if (/android/i.test(raw)) os = 'Android';
+  else if (/windows/i.test(raw)) os = 'Windows';
+  else if (/mac os x|macintosh/i.test(raw)) os = 'Mac';
+  else if (/linux/i.test(raw)) os = 'Linux';
+
+  let browser = 'Navegador';
+  if (/edg\//i.test(raw)) browser = 'Edge';
+  else if (/chrome|crios/i.test(raw)) browser = 'Chrome';
+  else if (/safari/i.test(raw) && !/chrome/i.test(raw)) browser = 'Safari';
+  else if (/firefox/i.test(raw)) browser = 'Firefox';
+
+  const icon = os === 'Android' || os === 'iPad' || os === 'iPhone' ? '📱' : '💻';
+  return { icon, label: `${os} · ${browser}` };
+}
+
+function ensureWizardModal() {
+  let existing = document.getElementById('pairing-wizard-modal');
+  if (existing) return existing;
+
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = `
+    <div id="pairing-wizard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+      <div class="card wizard-modal-card">
+        <div class="toolbar">
+          <h3 id="wiz-title" class="card-title">Vincular Nuevo Dispositivo</h3>
+          <button id="btn-wiz-close" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+        </div>
+
+        <div class="wizard-steps-bar">
+          <span id="wiz-pill-1" class="wizard-step-pill active">1. Equipo</span>
+          <span id="wiz-pill-2" class="wizard-step-pill">2. Código y QR</span>
+          <span id="wiz-pill-3" class="wizard-step-pill">3. Listo</span>
+        </div>
+
+        <div id="wizard-step-1">
+          <div class="form-group">
+            <label for="wiz-device-name">Nombre del dispositivo</label>
+            <input id="wiz-device-name" type="text" class="input-compact" placeholder="Ej. Tablet Mostrador 1" />
+          </div>
+          <div class="wizard-type-toggle">
+            <button id="wiz-type-pos" type="button" class="btn btn-secondary btn-sm">Tablet de Caja</button>
+            <button id="wiz-type-admin" type="button" class="btn btn-secondary btn-sm">Móvil Administración</button>
+          </div>
+          <button id="btn-wiz-generate" type="button" class="btn btn-primary">
+            Generar Código y QR
+          </button>
+        </div>
+
+        <div id="wizard-step-2" class="hidden">
+          <div class="wizard-code-box">
+            <div>Código temporal de vinculación</div>
+            <div id="wiz-code-display" class="wizard-code-big">INC-XXXX</div>
+            <small id="wiz-countdown">Válido por 30:00</small>
+          </div>
+          <div id="wiz-qr-container" class="wizard-qr-wrap"></div>
+          <button id="btn-wiz-copy-link" type="button" class="btn btn-secondary">Copiar Enlace Directo</button>
+          <p class="card-subtitle">Esperando confirmación del dispositivo en vivo...</p>
+        </div>
+
+        <div id="wizard-step-3" class="hidden">
+          <div class="wizard-success-box">
+            <h3>¡Dispositivo vinculado y listo para operar!</h3>
+            <p id="wiz-success-name"></p>
+          </div>
+          <button id="btn-wiz-done" type="button" class="btn btn-primary">Finalizar</button>
+        </div>
+      </div>
+    </div>
+  `;
+  const modalEl = wrapper.firstElementChild;
+  document.body.appendChild(modalEl);
+  return modalEl;
+}
+
+export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
+  if (!hostEl) return { reload: async () => {} };
+
+  if (!hostEl.dataset.mounted) {
+    hostEl.dataset.mounted = 'true';
+    hostEl.innerHTML = `
+      <div class="sa-section-header">
+        <div>
+          <div class="sa-section-title-group">
+            <h2 class="sa-section-title">Terminales Autorizadas</h2>
+            <span class="sa-count-pill js-terminals-count">0 activas</span>
+          </div>
+          <p class="sa-subtitle">Dispositivos habilitados para acceso rápido con PIN</p>
+        </div>
+        <button type="button" class="btn-sa-primary btn-auto js-open-pairing-wizard">
+          + Vincular Nuevo Dispositivo
+        </button>
+      </div>
+
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th>Terminal</th>
+            <th>Navegador / SO</th>
+            <th>IP Registro</th>
+            <th>Último Acceso</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody class="js-terminals-body"></tbody>
+      </table>
+    `;
+  }
+
+  const terminalsBody = hostEl.querySelector('.js-terminals-body');
+  const terminalsCountPill = hostEl.querySelector('.js-terminals-count');
+  const openBtn = hostEl.querySelector('.js-open-pairing-wizard');
+
+  async function loadTerminales() {
+    terminalsBody.innerHTML = '';
+    try {
+      const list = await fetchTerminales();
+      const activeCount = list.filter((t) => t.activa).length;
+      if (terminalsCountPill) {
+        terminalsCountPill.textContent = `${activeCount} activa${activeCount === 1 ? '' : 's'}`;
+      }
+      if (typeof onCountChange === 'function') {
+        onCountChange(activeCount);
+      }
+
+      if (!list.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6;
+        td.textContent = 'No hay terminales autorizadas aún.';
+        tr.appendChild(td);
+        terminalsBody.appendChild(tr);
+        return;
+      }
+
+      for (const t of list) {
+        const tr = document.createElement('tr');
+
+        const tdName = document.createElement('td');
+        tdName.dataset.label = 'Terminal';
+        tdName.textContent = t.nombreTerminal;
+
+        const tdUa = document.createElement('td');
+        tdUa.dataset.label = 'Navegador / SO';
+        const parsedUa = parseUserAgent(t.userAgentResumen);
+        const uaSpan = document.createElement('span');
+        uaSpan.className = 'ua-summary';
+        uaSpan.title = t.userAgentResumen || 'Sin User-Agent registrado';
+        uaSpan.textContent = `${parsedUa.icon} ${parsedUa.label}`;
+        tdUa.appendChild(uaSpan);
+
+        const tdIp = document.createElement('td');
+        tdIp.dataset.label = 'IP Registro';
+        tdIp.textContent = t.ipRegistro || '-';
+
+        const tdLast = document.createElement('td');
+        tdLast.dataset.label = 'Último Acceso';
+        tdLast.textContent = formatShortDate(t.ultimoAcceso);
+
+        const tdState = document.createElement('td');
+        tdState.dataset.label = 'Estado';
+        const statePill = document.createElement('span');
+        statePill.className = `badge-role ${t.activa ? 'badge-state-active' : 'badge-state-inactive'}`;
+        statePill.textContent = t.activa ? 'Activa' : 'Revocada';
+        tdState.appendChild(statePill);
+
+        const actionTd = document.createElement('td');
+        actionTd.dataset.label = 'Acción';
+        if (t.activa) {
+          const revBtn = document.createElement('button');
+          revBtn.type = 'button';
+          revBtn.className = 'btn-sa-action btn-sa-danger';
+          revBtn.textContent = 'Revocar Acceso';
+          revBtn.addEventListener('click', async () => {
+            const confirmed = await uiModal.confirm({
+              title: 'Revocar Terminal',
+              message: `¿Revocar el acceso rápido con PIN para '${t.nombreTerminal}'? El dispositivo ya no podrá iniciar sesión con PIN hasta vincularse de nuevo.`,
+              confirmText: 'Sí, Revocar Acceso',
+              cancelText: 'Cancelar',
+              danger: true
+            });
+            if (!confirmed) return;
+            try {
+              await revocarTerminal(t.id);
+              showToast(`Terminal '${t.nombreTerminal}' revocada`, 'success');
+              await loadTerminales();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+          actionTd.appendChild(revBtn);
+        } else {
+          actionTd.textContent = '—';
+        }
+
+        tr.append(tdName, tdUa, tdIp, tdLast, tdState, actionTd);
+        terminalsBody.appendChild(tr);
+      }
+    } catch (err) {
+      showToast(err.message || 'Error al cargar terminales', 'error');
+    }
+  }
+
+  if (!hostEl.dataset.wizardBound) {
+    hostEl.dataset.wizardBound = 'true';
+    const wizardModal = ensureWizardModal();
+    const wizard = createTerminalesWizard(wizardModal, loadTerminales);
+    openBtn?.addEventListener('click', () => wizard.open());
+  }
+
+  return { reload: loadTerminales };
+}

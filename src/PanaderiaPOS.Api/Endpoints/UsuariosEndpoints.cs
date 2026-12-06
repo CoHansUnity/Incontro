@@ -206,11 +206,22 @@ public static class UsuariosEndpoints
             return Results.Ok(current with { Activo = req.Activo });
         });
 
-        // Endpoints del Wizard y Gestión de Terminales
-        RouteGroupBuilder termGroup = app.MapGroup("/api/superadmin/terminales")
-            .RequireAuthorization("SuperAdminAccess")
-            .WithTags("SuperAdminTerminales");
+        // Endpoints del Wizard y Gestión de Terminales (SuperAdmin y Administrador)
+        RouteGroupBuilder sharedTermGroup = app.MapGroup("/api/terminales")
+            .RequireAuthorization("AdminAccess")
+            .WithTags("Terminales");
+        MapTerminalesEndpoints(sharedTermGroup);
 
+        RouteGroupBuilder legacyTermGroup = app.MapGroup("/api/superadmin/terminales")
+            .RequireAuthorization("AdminAccess")
+            .WithTags("SuperAdminTerminales");
+        MapTerminalesEndpoints(legacyTermGroup);
+
+        return app;
+    }
+
+    private static void MapTerminalesEndpoints(RouteGroupBuilder termGroup)
+    {
         termGroup.MapGet("/", async (TerminalService terminalService, CancellationToken ct) =>
         {
             return Results.Ok(await terminalService.ListTerminalesAsync(ct));
@@ -225,7 +236,7 @@ public static class UsuariosEndpoints
             if (string.IsNullOrWhiteSpace(req.NombreTerminalSugerido))
                 return Results.BadRequest(new { message = "El nombre sugerido del dispositivo es obligatorio." });
 
-            string creadoPor = user.FindFirstValue(ClaimTypes.Name) ?? "SuperAdmin";
+            string creadoPor = user.FindFirstValue(ClaimTypes.Name) ?? "Administrador";
             return Results.Ok(await terminalService.GeneratePairingCodeAsync(req.NombreTerminalSugerido, creadoPor, ct));
         });
 
@@ -240,14 +251,27 @@ public static class UsuariosEndpoints
 
         termGroup.MapPatch("/{id:int}/revocar", async (
             int id,
+            HttpContext httpContext,
+            ClaimsPrincipal user,
             TerminalService terminalService,
             CancellationToken ct) =>
         {
+            if (!user.IsInRole("SuperAdmin"))
+            {
+                string? rawTerminalToken = httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+                int? currentTerminalId = await terminalService.GetTerminalIdByTokenAsync(rawTerminalToken, ct);
+                if (currentTerminalId == id)
+                {
+                    return Results.BadRequest(new
+                    {
+                        message = "No puedes revocar la terminal desde la cual estás operando actualmente."
+                    });
+                }
+            }
+
             bool ok = await terminalService.RevokeTerminalAsync(id, ct);
             return ok ? Results.Ok(new { id, activa = false }) : Results.NotFound();
         });
-
-        return app;
     }
 
     private static bool IsStrongPin(string? pin, out string? error)

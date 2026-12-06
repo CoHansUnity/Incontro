@@ -47,6 +47,26 @@ public sealed class TerminalService
         return res is not null && res != DBNull.Value;
     }
 
+    public async Task<int?> GetTerminalIdByTokenAsync(string? rawToken, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(rawToken)) return null;
+
+        string hash = ComputeSha256Hex(rawToken.Trim());
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id]
+            FROM [admin].[TerminalesAutorizadas]
+            WHERE [TokenHash] = @TokenHash AND [Activa] = 1;
+            """;
+
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@TokenHash", hash);
+        object? res = await cmd.ExecuteScalarAsync(ct);
+        return res is not null && res != DBNull.Value ? Convert.ToInt32(res) : null;
+    }
+
     public async Task<(int TerminalId, string TerminalToken, string NombreTerminal)> RegisterTerminalAsync(
         string nombreTerminal,
         string? userAgent,

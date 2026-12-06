@@ -9,6 +9,7 @@ import { syncOrLoadLocalCatalog } from '../api/syncApi.js';
 import { mountAdminCortesPanel } from './cortesView.js';
 import { mountMovimientosView } from './movimientosView.js';
 import { mountSoporteView } from './soporteView.js';
+import { mountTerminalesSection } from './terminalesSection.js';
 import { showToast } from './toast.js';
 
 function renderCatalogRows(tbody, productos, onOpenHistory) {
@@ -223,7 +224,16 @@ export async function renderAdminView(container, session, onLogout) {
   const panelCortes = document.getElementById('admin-panel-cortes');
   const panelMovimientos = document.getElementById('admin-panel-movimientos');
   const panelSoporte = document.getElementById('admin-panel-soporte');
+  const panelTerminales = document.getElementById('admin-panel-terminales');
   const catalogCards = Array.from(container.querySelectorAll('section.panel-grid > article.card')).slice(0, 2);
+
+  const tabMap = {
+    catalogos: document.getElementById('tab-admin-catalogos'),
+    cortes: document.getElementById('tab-admin-cortes'),
+    movimientos: document.getElementById('tab-admin-movimientos'),
+    soporte: document.getElementById('tab-admin-soporte'),
+    terminales: document.getElementById('tab-admin-terminales')
+  };
 
   function showAdminSection(target) {
     const showCatalogs = target === 'catalogos';
@@ -231,20 +241,34 @@ export async function renderAdminView(container, session, onLogout) {
     panelCortes?.classList.toggle('hidden', target !== 'cortes');
     panelMovimientos?.classList.toggle('hidden', target !== 'movimientos');
     panelSoporte?.classList.toggle('hidden', target !== 'soporte');
+    panelTerminales?.classList.toggle('hidden', target !== 'terminales');
+
+    for (const [key, btn] of Object.entries(tabMap)) {
+      if (!btn) continue;
+      const isActive = key === target;
+      btn.classList.toggle('btn-primary', isActive);
+      btn.classList.toggle('btn-auto', isActive);
+      btn.classList.toggle('btn-secondary', !isActive);
+    }
   }
 
-  document.getElementById('tab-admin-catalogos')?.addEventListener('click', () => showAdminSection('catalogos'));
-  document.getElementById('tab-admin-cortes')?.addEventListener('click', async () => {
+  tabMap.catalogos?.addEventListener('click', () => showAdminSection('catalogos'));
+  tabMap.cortes?.addEventListener('click', async () => {
     showAdminSection('cortes');
     await mountAdminCortesPanel(panelCortes);
   });
-  document.getElementById('tab-admin-movimientos')?.addEventListener('click', async () => {
+  tabMap.movimientos?.addEventListener('click', async () => {
     showAdminSection('movimientos');
     await mountMovimientosView(panelMovimientos);
   });
-  document.getElementById('tab-admin-soporte')?.addEventListener('click', async () => {
+  tabMap.soporte?.addEventListener('click', async () => {
     showAdminSection('soporte');
     await mountSoporteView(panelSoporte, true);
+  });
+  tabMap.terminales?.addEventListener('click', async () => {
+    showAdminSection('terminales');
+    const termCtrl = mountTerminalesSection(panelTerminales);
+    await termCtrl.reload();
   });
 
   await refreshCatalog();

@@ -1,0 +1,156 @@
+/* Modales HTML5 <dialog> Responsivos — Incontro */
+
+dialog.pos-modal {
+  margin: auto;
+  padding: 1.35rem;
+  width: min(460px, calc(100vw - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background-color: var(--brand-cream-card, #FAF7F2);
+  color: var(--text-primary);
+  box-shadow: 0 18px 42px rgba(40, 53, 28, 0.28);
+  animation: pos-modal-enter 0.18s ease-out;
+}
+
+dialog.pos-modal::backdrop {
+  background-color: rgba(40, 53, 28, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+@keyframes pos-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pos-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.pos-modal-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--brand-olive-dark);
+}
+
+.pos-modal-subtitle {
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.pos-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.pos-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.pos-modal-field label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--brand-olive-dark);
+}
+
+.pos-modal-field input,
+.pos-modal-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: #ffffff;
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.pos-modal-field input:focus,
+.pos-modal-field select:focus {
+  outline: 2px solid var(--brand-olive-sage);
+  border-color: var(--brand-olive-sage);
+}
+
+.pos-modal-error {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background-color: #FDECEA;
+  border: 1px solid #F3B8B2;
+  color: var(--danger);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.pos-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.pos-modal-btn {
+  min-height: 44px;
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.pos-modal-btn-cancel {
+  background-color: var(--bg-muted);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+.pos-modal-btn-primary {
+  background-color: var(--brand-caramel);
+  color: #ffffff;
+}
+
+.pos-modal-btn-primary:hover {
+  background-color: var(--brand-caramel-hover);
+}
+
+.pos-modal-btn-danger {
+  background-color: var(--danger);
+  color: #ffffff;
+}
+
+@media (max-width: 639px) {
+  dialog.pos-modal {
+    margin: auto auto 0.75rem;
+    width: calc(100vw - 1.5rem);
+    max-width: calc(100vw - 1.5rem);
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  .pos-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .pos-modal-btn {
+    width: 100%;
+  }
+}

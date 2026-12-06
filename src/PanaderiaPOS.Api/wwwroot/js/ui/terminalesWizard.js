@@ -1,6 +1,7 @@
 import { fetchCodigoEstado, generarCodigoVinculacion } from '../api/usuariosApi.js';
 import { renderQrSvg } from './qrGenerator.js';
 import { showToast } from './toast.js';
+import { uiModal } from './uiModal.js';
 
 export function createTerminalesWizard(modalEl, onPaired) {
   const step1 = modalEl.querySelector('#wizard-step-1');
@@ -109,7 +110,15 @@ export function createTerminalesWizard(modalEl, onPaired) {
       await navigator.clipboard.writeText(generatedUrl);
       showToast('Enlace directo copiado al portapapeles', 'success');
     } catch {
-      window.prompt('Copia este enlace directo:', generatedUrl);
+      await uiModal.form({
+        title: 'Enlace Directo de Vinculación',
+        subtitle: 'Copia manualmente este enlace para enviarlo al dispositivo.',
+        submitText: 'Entendido',
+        cancelText: 'Cerrar',
+        fields: [
+          { name: 'url', label: 'URL de vinculación', type: 'text', value: generatedUrl, readOnly: true }
+        ]
+      });
     }
   });
 

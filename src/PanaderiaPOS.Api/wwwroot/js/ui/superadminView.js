@@ -10,6 +10,12 @@ import {
 } from '../api/usuariosApi.js';
 import { createTerminalesWizard } from './terminalesWizard.js';
 import { showToast } from './toast.js';
+import { uiModal } from './uiModal.js';
+
+const TRIVIAL_PINS = new Set([
+  '123456', '654321', '012345', '543210', '000000', '111111',
+  '222222', '333333', '444444', '555555', '666666', '888888', '999999'
+]);
 
 function formatSessionExpiration(isoDate) {
   if (!isoDate) return 'Sesión activa';
@@ -171,7 +177,14 @@ export async function renderSuperAdminView(container, session, onLogout) {
           revBtn.className = 'btn-sa-action btn-sa-danger';
           revBtn.textContent = 'Revocar Acceso';
           revBtn.addEventListener('click', async () => {
-            if (!window.confirm(`¿Revocar el acceso rápido con PIN para '${t.nombreTerminal}'?`)) return;
+            const confirmed = await uiModal.confirm({
+              title: 'Revocar Terminal',
+              message: `¿Revocar el acceso rápido con PIN para '${t.nombreTerminal}'? El dispositivo ya no podrá iniciar sesión con PIN hasta vincularse de nuevo.`,
+              confirmText: 'Sí, Revocar Acceso',
+              cancelText: 'Cancelar',
+              danger: true
+            });
+            if (!confirmed) return;
             try {
               await revocarTerminal(t.id);
               showToast(`Terminal '${t.nombreTerminal}' revocada`, 'success');
@@ -244,15 +257,42 @@ export async function renderSuperAdminView(container, session, onLogout) {
         editBtn.className = 'btn-sa-action';
         editBtn.textContent = 'Editar';
         editBtn.addEventListener('click', async () => {
-          const nombre = window.prompt('Nuevo nombre:', u.nombre);
-          if (!nombre || !nombre.trim()) return;
-          const rol = window.prompt('Rol (Cajera | Administrador | SuperAdmin):', u.rol);
-          if (!rol || !rol.trim()) return;
-          const username = rol.trim() === 'Cajera'
-            ? null
-            : window.prompt('Usuario remoto (opcional):', u.username || '');
+          const values = await uiModal.form({
+            title: 'Editar Usuario',
+            subtitle: `Actualiza los datos y rol de ${u.nombre}.`,
+            submitText: 'Guardar Cambios',
+            fields: [
+              { name: 'nombre', label: 'Nombre completo', type: 'text', value: u.nombre, required: true },
+              {
+                name: 'rol',
+                label: 'Rol del sistema',
+                type: 'select',
+                value: u.rol,
+                options: ['Cajera', 'Administrador', 'SuperAdmin'],
+                required: true
+              },
+              {
+                name: 'username',
+                label: 'Usuario remoto (solo Admin / SuperAdmin)',
+                type: 'text',
+                value: u.username || '',
+                placeholder: 'Ej. admin.incontro'
+              }
+            ],
+            validate: (v) => {
+              if (v.rol === 'Cajera' && v.username) {
+                return 'El rol Cajera no admite usuario remoto. Déjalo vacío.';
+              }
+              return null;
+            }
+          });
+          if (!values) return;
           try {
-            await updateUsuario(u.id, { nombre: nombre.trim(), rol: rol.trim(), username });
+            await updateUsuario(u.id, {
+              nombre: values.nombre,
+              rol: values.rol,
+              username: values.rol === 'Cajera' ? null : (values.username || null)
+            });
             showToast('Usuario actualizado', 'success');
             await loadUsers();
           } catch (err) {
@@ -265,10 +305,35 @@ export async function renderSuperAdminView(container, session, onLogout) {
         pinBtn.className = 'btn-sa-action';
         pinBtn.textContent = 'PIN';
         pinBtn.addEventListener('click', async () => {
-          const newPin = window.prompt(`Nuevo PIN (6-8 dígitos) para ${u.nombre}:`);
-          if (!newPin || !newPin.trim()) return;
+          const values = await uiModal.form({
+            title: 'Cambiar PIN de Acceso',
+            subtitle: `Asigna un nuevo PIN numérico de 6 a 8 dígitos para ${u.nombre}.`,
+            submitText: 'Actualizar PIN',
+            fields: [
+              {
+                name: 'pin',
+                label: 'Nuevo PIN (6 a 8 dígitos)',
+                type: 'password',
+                inputMode: 'numeric',
+                minLength: 6,
+                maxLength: 8,
+                placeholder: '••••••',
+                required: true
+              }
+            ],
+            validate: (v) => {
+              if (!/^\d{6,8}$/.test(v.pin)) {
+                return 'El PIN debe contener entre 6 y 8 dígitos numéricos.';
+              }
+              if (TRIVIAL_PINS.has(v.pin)) {
+                return 'Por seguridad, no se permiten secuencias triviales como 123456 o 000000.';
+              }
+              return null;
+            }
+          });
+          if (!values) return;
           try {
-            await changeUsuarioPin(u.id, newPin.trim());
+            await changeUsuarioPin(u.id, values.pin);
             showToast('PIN actualizado', 'success');
           } catch (err) {
             showToast(err.message, 'error');
@@ -280,9 +345,19 @@ export async function renderSuperAdminView(container, session, onLogout) {
         toggleBtn.className = `btn-sa-action ${u.activo ? 'btn-sa-danger' : ''}`;
         toggleBtn.textContent = u.activo ? 'Desactivar' : 'Activar';
         toggleBtn.addEventListener('click', async () => {
+          const nextState = !u.activo;
+          const confirmed = await uiModal.confirm({
+            title: nextState ? 'Activar Usuario' : 'Desactivar Usuario',
+            message: nextState
+              ? `¿Reactivar el acceso de '${u.nombre}' (${u.rol})?`
+              : `¿Desactivar el acceso de '${u.nombre}' (${u.rol})? No podrá iniciar sesión hasta reactivarse.`,
+            confirmText: nextState ? 'Activar' : 'Sí, Desactivar',
+            danger: !nextState
+          });
+          if (!confirmed) return;
           try {
-            await changeUsuarioEstado(u.id, !u.activo);
-            showToast(`Usuario ${!u.activo ? 'activado' : 'desactivado'}`, 'success');
+            await changeUsuarioEstado(u.id, nextState);
+            showToast(`Usuario ${nextState ? 'activado' : 'desactivado'}`, 'success');
             await loadUsers();
           } catch (err) {
             showToast(err.message, 'error');

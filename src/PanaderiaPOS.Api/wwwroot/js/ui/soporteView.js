@@ -4,6 +4,7 @@ import {
   responderTicketSoporte
 } from '../api/soporteApi.js';
 import { showToast } from './toast.js';
+import { uiModal } from './uiModal.js';
 
 export async function mountSoporteView(container, isMaestro = false) {
   container.innerHTML = '';
@@ -89,11 +90,32 @@ export async function mountSoporteView(container, isMaestro = false) {
           replyBtn.className = 'btn btn-primary btn-sm btn-auto';
           replyBtn.textContent = 'Responder';
           replyBtn.addEventListener('click', async () => {
-            const answer = window.prompt(`Respuesta técnica para ticket #${t.id}:`);
-            if (!answer || !answer.trim()) return;
+            const values = await uiModal.form({
+              title: `Responder Ticket #${t.id}`,
+              subtitle: t.titulo,
+              submitText: 'Enviar Respuesta',
+              fields: [
+                {
+                  name: 'respuesta',
+                  label: 'Respuesta técnica',
+                  type: 'text',
+                  placeholder: 'Describe la solución aplicada...',
+                  required: true
+                },
+                {
+                  name: 'estado',
+                  label: 'Estado del ticket',
+                  type: 'select',
+                  value: 'Resuelto',
+                  options: ['Resuelto', 'EnRevision'],
+                  required: true
+                }
+              ]
+            });
+            if (!values) return;
             try {
-              await responderTicketSoporte(t.id, answer.trim(), 'Resuelto');
-              showToast(`Ticket #${t.id} resuelto`, 'success');
+              await responderTicketSoporte(t.id, values.respuesta, values.estado);
+              showToast(`Ticket #${t.id} actualizado`, 'success');
               await loadTickets();
             } catch (err) {
               showToast(err.message, 'error');

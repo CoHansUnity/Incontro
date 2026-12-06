@@ -53,6 +53,46 @@ public sealed class SchemaMigrationService
 
             IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_FolioDetalles_FolioId_ProductoId' AND object_id = OBJECT_ID(N'[pos].[FolioDetalles]'))
                 EXEC(N'CREATE NONCLUSTERED INDEX [IX_FolioDetalles_FolioId_ProductoId] ON [pos].[FolioDetalles] ([FolioId], [ProductoId]);');
+
+            IF COL_LENGTH('pos.Folios', 'Anticipo') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [Anticipo] DECIMAL(18, 2) NOT NULL CONSTRAINT [DF_Folios_Anticipo] DEFAULT (0);');
+
+            IF COL_LENGTH('pos.Folios', 'SaldoPendiente') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [SaldoPendiente] DECIMAL(18, 2) NOT NULL CONSTRAINT [DF_Folios_SaldoPendiente] DEFAULT (0);');
+
+            IF COL_LENGTH('pos.Folios', 'EstadoPago') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [EstadoPago] NVARCHAR(30) NOT NULL CONSTRAINT [DF_Folios_EstadoPago] DEFAULT (N''Pagado'');');
+
+            IF COL_LENGTH('pos.Folios', 'FechaLiquidacion') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [FechaLiquidacion] DATETIME2 NULL;');
+
+            IF COL_LENGTH('pos.Folios', 'MetodoPagoLiquidacion') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [MetodoPagoLiquidacion] NVARCHAR(40) NULL;');
+
+            IF COL_LENGTH('pos.Folios', 'BancoLiquidacion') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [BancoLiquidacion] NVARCHAR(60) NULL;');
+
+            IF COL_LENGTH('pos.Folios', 'ReferenciaLiquidacion') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [ReferenciaLiquidacion] NVARCHAR(80) NULL;');
+
+            IF COL_LENGTH('pos.Folios', 'UsuarioLiquidacion') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [UsuarioLiquidacion] NVARCHAR(120) NULL;');
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Folios_EstadoPago_SaldoPendiente' AND object_id = OBJECT_ID(N'[pos].[Folios]'))
+                EXEC(N'CREATE NONCLUSTERED INDEX [IX_Folios_EstadoPago_SaldoPendiente] ON [pos].[Folios] ([EstadoPago], [SaldoPendiente]);');
+
+            EXEC(N'
+                UPDATE [pos].[Folios]
+                SET [EstadoPago] = CASE
+                    WHEN [Estado] = N''Cancelada'' THEN N''Cancelado''
+                    WHEN [SaldoPendiente] > 0 THEN N''Anticipo''
+                    ELSE N''Pagado''
+                END
+                WHERE [EstadoPago] IS NULL
+                   OR ([Subtotal] > 0 AND [SaldoPendiente] = 0 AND [Estado] <> N''Cancelada'' AND [EstadoPago] <> N''Pagado'')
+                   OR ([SaldoPendiente] > 0 AND [Estado] <> N''Cancelada'' AND [EstadoPago] <> N''Anticipo'')
+                   OR ([Estado] = N''Cancelada'' AND [EstadoPago] <> N''Cancelado'');
+            ');
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

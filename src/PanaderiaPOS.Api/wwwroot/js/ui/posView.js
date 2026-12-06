@@ -1,16 +1,16 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=36';
-import { createCliente } from '../api/clientesApi.js?v=36';
-import { cancelarFolio, createFolio, fetchFoliosActivos, liquidarFolio } from '../api/folioApi.js?v=36';
-import { printFolioTicket } from '../api/printApi.js?v=36';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=36';
-import { sqliteClient } from '../offline/sqliteClient.js?v=36';
-import { syncQueue } from '../offline/syncQueue.js?v=36';
-import { CartManager } from './cartManager.js?v=36';
-import { mountPosCortesPanel } from './cortesView.js?v=36';
-import { createOpenPriceNumpadController } from './numpadController.js?v=36';
-import { mountSoporteView } from './soporteView.js?v=36';
-import { showToast } from './toast.js?v=36';
-import { uiModal } from './uiModal.js?v=36';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=37';
+import { createCliente } from '../api/clientesApi.js?v=37';
+import { cancelarFolio, createFolio, fetchFoliosActivos, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=37';
+import { printFolioTicket } from '../api/printApi.js?v=37';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=37';
+import { sqliteClient } from '../offline/sqliteClient.js?v=37';
+import { syncQueue } from '../offline/syncQueue.js?v=37';
+import { CartManager } from './cartManager.js?v=37';
+import { mountPosCortesPanel } from './cortesView.js?v=37';
+import { createOpenPriceNumpadController } from './numpadController.js?v=37';
+import { mountSoporteView } from './soporteView.js?v=37';
+import { showToast } from './toast.js?v=37';
+import { uiModal } from './uiModal.js?v=37';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -292,6 +292,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       domReferenciasHint.textContent = refText ? `Ref. entrega: ${refText}` : '';
       domReferenciasHint.classList.toggle('hidden', !refText);
     }
+    updateClientDebtAlert(cli);
   }
 
   function renderClientSuggestions() {
@@ -748,6 +749,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     cart.clear();
     selectedClienteId = null;
+    updateClientDebtAlert(null);
     if (transferRefInput) transferRefInput.value = '';
     if (transferTitularInput) transferTitularInput.value = '';
     setTransferVerified(true);
@@ -755,6 +757,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     cartSheet?.classList.remove('sheet-open');
     renderCart();
     await refreshEnRutaBadge();
+    await refreshPendingBalances();
   });
 
   async function loadPendingFolios() {
@@ -858,6 +861,232 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   });
 
+  // Control de Anticipos, Saldos Pendientes y Liquidación en 1 toque
+  const pendingBalancesBtn = document.getElementById('btn-pending-balances');
+  const pendingBalancesModal = document.getElementById('pending-balances-modal');
+  const pendingBalancesCloseBtn = document.getElementById('btn-close-pending-balances');
+  const pendingBalancesSubtitle = document.getElementById('pending-balances-subtitle');
+  const pendingBalancesList = document.getElementById('pending-balances-list');
+  const clientDebtAlert = document.getElementById('client-debt-alert');
+
+  let pendingBalancesState = { count: 0, totalPorCobrar: 0, folios: [] };
+
+  function updateClientDebtAlert(cliente) {
+    if (!clientDebtAlert) return;
+    if (!cliente) {
+      clientDebtAlert.innerHTML = '';
+      clientDebtAlert.classList.add('hidden');
+      return;
+    }
+
+    const match = (pendingBalancesState.folios || []).find((f) => {
+      if (cliente.id > 0 && f.clienteId === cliente.id) return true;
+      if (cliente.telefono && f.clienteTelefono && f.clienteTelefono === cliente.telefono) return true;
+      if (cliente.nombre && f.clienteNombre && f.clienteNombre.toLowerCase() === cliente.nombre.toLowerCase()) return true;
+      return false;
+    });
+
+    if (!match) {
+      clientDebtAlert.innerHTML = '';
+      clientDebtAlert.classList.add('hidden');
+      return;
+    }
+
+    clientDebtAlert.innerHTML = '';
+    const msg = document.createElement('span');
+    msg.textContent = `⚠ Este cliente debe ${formatMxn(match.saldoPendiente)} de un anticipo previo (Folio #${match.numeroFolioConsecutivo})`;
+
+    const quickBtn = document.createElement('button');
+    quickBtn.type = 'button';
+    quickBtn.className = 'btn btn-secondary btn-sm btn-auto';
+    quickBtn.textContent = 'Liquidar ahora';
+    quickBtn.addEventListener('click', openPendingBalancesModal);
+
+    clientDebtAlert.append(msg, quickBtn);
+    clientDebtAlert.classList.remove('hidden');
+  }
+
+  async function refreshPendingBalances() {
+    if (!pendingBalancesBtn) return;
+    if (!navigator.onLine) return;
+    try {
+      const data = await fetchPendientesCobro();
+      pendingBalancesState = {
+        count: Number(data?.count ?? 0),
+        totalPorCobrar: Number(data?.totalPorCobrar ?? 0),
+        folios: Array.isArray(data?.folios) ? data.folios : []
+      };
+    } catch {
+      return;
+    }
+
+    const count = pendingBalancesState.count;
+    const total = pendingBalancesState.totalPorCobrar;
+    pendingBalancesBtn.textContent = `Por Cobrar: ${count} · ${formatMxn(total)}`;
+    pendingBalancesBtn.classList.toggle('has-debt', count > 0);
+  }
+
+  function renderPendingBalancesModal() {
+    if (!pendingBalancesList) return;
+    pendingBalancesList.innerHTML = '';
+    const folios = pendingBalancesState.folios || [];
+    if (pendingBalancesSubtitle) {
+      pendingBalancesSubtitle.textContent = `${folios.length} pedido(s) · Total por cobrar: ${formatMxn(pendingBalancesState.totalPorCobrar)}`;
+    }
+
+    if (!folios.length) {
+      const empty = document.createElement('p');
+      empty.className = 'card-subtitle';
+      empty.textContent = 'No hay saldos pendientes por cobrar en este momento.';
+      pendingBalancesList.appendChild(empty);
+      return;
+    }
+
+    for (const f of folios) {
+      const card = document.createElement('div');
+      card.className = 'pending-balance-card';
+
+      const head = document.createElement('div');
+      head.className = 'pending-balance-head';
+      const title = document.createElement('span');
+      title.textContent = `Folio #${f.numeroFolioConsecutivo} · ${f.clienteNombre || 'Cliente mostrador'}`;
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'pending-balance-meta';
+      dateSpan.textContent = new Date(f.fechaCreacion).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+      head.append(title, dateSpan);
+
+      const meta = document.createElement('div');
+      meta.className = 'pending-balance-meta';
+      const itemsSummary = (f.detalles || [])
+        .map((d) => `${d.cantidad}x ${d.descripcionLibre || d.productoNombre || 'Producto'}`)
+        .join(', ');
+      meta.textContent = `${f.clienteTelefono ? `Tel: ${f.clienteTelefono} · ` : ''}${itemsSummary || 'Sin detalle'}`;
+
+      const amounts = document.createElement('div');
+      amounts.className = 'pending-balance-amounts';
+      amounts.innerHTML = `
+        <span>Total: <strong>${formatMxn(f.subtotal)}</strong></span>
+        <span>Anticipo: <strong>${formatMxn(f.anticipo)}</strong></span>
+        <span class="pending-balance-due">Saldo a cobrar: ${formatMxn(f.saldoPendiente)}</span>
+      `;
+
+      const liqBtn = document.createElement('button');
+      liqBtn.type = 'button';
+      liqBtn.className = 'btn btn-primary btn-sm btn-auto';
+      liqBtn.textContent = 'Liquidar Saldo';
+
+      const inlinePanel = document.createElement('div');
+      inlinePanel.className = 'liquidate-inline-panel hidden';
+
+      const methodSelect = document.createElement('select');
+      methodSelect.className = 'input-compact';
+      for (const m of ['Efectivo', 'Tarjeta', 'Transferencia']) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        methodSelect.appendChild(opt);
+      }
+
+      const cashRow = document.createElement('div');
+      cashRow.className = 'form-inline';
+      const cashInput = document.createElement('input');
+      cashInput.type = 'number';
+      cashInput.setAttribute('inputmode', 'decimal');
+      cashInput.step = '0.01';
+      cashInput.min = '0';
+      cashInput.className = 'input-compact';
+      cashInput.placeholder = `Efectivo recibido (mín. ${Number(f.saldoPendiente).toFixed(2)})`;
+      const changeSpan = document.createElement('span');
+      changeSpan.className = 'pending-balance-meta';
+      changeSpan.textContent = 'Cambio: $0.00';
+      cashRow.append(cashInput, changeSpan);
+
+      const transferRow = document.createElement('div');
+      transferRow.className = 'form-inline hidden';
+      const bankInput = document.createElement('input');
+      bankInput.type = 'text';
+      bankInput.className = 'input-compact';
+      bankInput.placeholder = 'Banco (BBVA, Nu, etc.)';
+      const refInput = document.createElement('input');
+      refInput.type = 'text';
+      refInput.setAttribute('autocapitalize', 'characters');
+      refInput.className = 'input-compact';
+      refInput.placeholder = 'Referencia / Rastreo *';
+      transferRow.append(bankInput, refInput);
+
+      const confirmLiqBtn = document.createElement('button');
+      confirmLiqBtn.type = 'button';
+      confirmLiqBtn.className = 'btn btn-primary btn-sm';
+      confirmLiqBtn.textContent = `Confirmar Cobro (${formatMxn(f.saldoPendiente)})`;
+
+      cashInput.addEventListener('input', () => {
+        const rec = Number(cashInput.value) || 0;
+        const change = Math.max(0, rec - Number(f.saldoPendiente));
+        changeSpan.textContent = `Cambio: ${formatMxn(change)}`;
+      });
+
+      methodSelect.addEventListener('change', () => {
+        const m = methodSelect.value;
+        cashRow.classList.toggle('hidden', m !== 'Efectivo');
+        transferRow.classList.toggle('hidden', m !== 'Transferencia');
+      });
+
+      liqBtn.addEventListener('click', () => {
+        inlinePanel.classList.toggle('hidden');
+      });
+
+      confirmLiqBtn.addEventListener('click', async () => {
+        const metodo = methodSelect.value;
+        const banco = bankInput.value.trim();
+        const referencia = refInput.value.trim();
+        if (metodo === 'Transferencia' && referencia.length < 4) {
+          showToast('Ingresa la referencia de transferencia (mín. 4 caracteres).', 'error');
+          return;
+        }
+        confirmLiqBtn.disabled = true;
+        try {
+          await liquidarFolio(f.id, {
+            metodoPago: metodo,
+            banco: metodo === 'Transferencia' ? (banco || 'Otro') : null,
+            referencia: metodo === 'Transferencia' ? referencia : null,
+            motivo: 'Liquidación de saldo pendiente en Caja POS'
+          });
+          showToast(`Folio #${f.numeroFolioConsecutivo} liquidado (${metodo}).`, 'success');
+          await refreshPendingBalances();
+          renderPendingBalancesModal();
+          await loadPendingFolios();
+          await refreshEnRutaBadge();
+        } catch (err) {
+          confirmLiqBtn.disabled = false;
+          showToast(err.message || 'No se pudo liquidar el saldo.', 'error');
+        }
+      });
+
+      inlinePanel.append(methodSelect, cashRow, transferRow, confirmLiqBtn);
+      card.append(head, meta, amounts, liqBtn, inlinePanel);
+      pendingBalancesList.appendChild(card);
+    }
+  }
+
+  async function openPendingBalancesModal() {
+    await refreshPendingBalances();
+    renderPendingBalancesModal();
+    if (typeof pendingBalancesModal?.showModal === 'function') {
+      pendingBalancesModal.showModal();
+    } else {
+      pendingBalancesModal?.setAttribute('open', '');
+    }
+  }
+
+  pendingBalancesBtn?.addEventListener('click', openPendingBalancesModal);
+  pendingBalancesCloseBtn?.addEventListener('click', () => {
+    if (typeof pendingBalancesModal?.close === 'function') {
+      pendingBalancesModal.close();
+    } else {
+      pendingBalancesModal?.removeAttribute('open');
+    }
+  });
+
   function showPosPanel(targetPanel, activeTab) {
     for (const p of [panelVenta, panelPendientes, panelCortes, panelSoporte]) {
       p.classList.toggle('hidden', p !== targetPanel);
@@ -886,6 +1115,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   await refreshStatusPill();
   await refreshEnRutaBadge();
+  await refreshPendingBalances();
   renderCategoryPills();
   renderProductGrid();
   renderCart();

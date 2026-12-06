@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=36';
+import { apiRequest } from './httpClient.js?v=37';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -11,10 +11,18 @@ export async function fetchFoliosActivos() {
   return apiRequest('/api/folios/activos', { method: 'GET' });
 }
 
-export async function liquidarFolio(id, metodoPago, motivo = '') {
+export async function fetchPendientesCobro() {
+  return apiRequest('/api/folios/pendientes-cobro', { method: 'GET' });
+}
+
+export async function liquidarFolio(id, metodoOrPayload, motivo = '') {
+  const bodyObj = typeof metodoOrPayload === 'object' && metodoOrPayload !== null
+    ? metodoOrPayload
+    : { metodoPago: metodoOrPayload, motivo };
+
   return apiRequest(`/api/folios/${id}/liquidar`, {
-    method: 'PATCH',
-    body: JSON.stringify({ metodoPago, motivo })
+    method: 'POST',
+    body: JSON.stringify(bodyObj)
   });
 }
 

@@ -23,11 +23,13 @@ public sealed record CreateFolioRequest(
 
 public sealed record LiquidarFolioRequest(
     string MetodoPago,
-    string? Motivo,
+    string? Motivo = null,
     string? BancoTransferencia = null,
     string? ReferenciaTransferencia = null,
     string? TitularTransferencia = null,
-    bool TransferenciaVerificada = true);
+    bool TransferenciaVerificada = true,
+    string? Banco = null,
+    string? Referencia = null);
 
 public sealed record EditarFolioRequest(
     string Motivo,
@@ -73,7 +75,18 @@ public sealed record FolioDto(
     string? BancoTransferencia = null,
     string? ReferenciaTransferencia = null,
     string? TitularTransferencia = null,
-    bool TransferenciaVerificada = true);
+    bool TransferenciaVerificada = true,
+    string EstadoPago = "Pagado",
+    DateTime? FechaLiquidacion = null,
+    string? MetodoPagoLiquidacion = null,
+    string? BancoLiquidacion = null,
+    string? ReferenciaLiquidacion = null,
+    string? UsuarioLiquidacion = null);
+
+public sealed record PendientesCobroResponse(
+    int Count,
+    decimal TotalPorCobrar,
+    IReadOnlyList<FolioDto> Folios);
 
 public sealed record AuditoriaFolioDto(
     int Id,

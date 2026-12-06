@@ -16,7 +16,12 @@ public sealed record CorteResumenDto(
     int FoliosCanceladosCount,
     string Usuario,
     DateTime FechaCorte,
-    string? Notas);
+    string? Notas,
+    decimal VentasLiquidadasHoy = 0m,
+    decimal AnticiposRecibidosHoy = 0m,
+    decimal LiquidacionesCobradasHoy = 0m,
+    decimal SaldosPendientesPorCobrar = 0m,
+    int FoliosConSaldoPendienteCount = 0);
 
 public sealed record EjecutarCorteRequest(string TipoCorte, string? Notas);
 

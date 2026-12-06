@@ -4,10 +4,10 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=36';
-import { verificarTransferencia } from '../api/folioApi.js?v=36';
-import { printCorteTicket } from '../api/printApi.js?v=36';
-import { showToast } from './toast.js?v=36';
+} from '../api/corteApi.js?v=37';
+import { verificarTransferencia } from '../api/folioApi.js?v=37';
+import { printCorteTicket } from '../api/printApi.js?v=37';
+import { showToast } from './toast.js?v=37';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -16,6 +16,7 @@ function renderCorteSummaryBox(container, corte) {
     `Mostrador: $${Number(corte.totalMostrador).toFixed(2)} | Domicilio: $${Number(corte.totalDomicilio).toFixed(2)}`,
     `Efectivo: $${Number(corte.totalEfectivo).toFixed(2)} | Transferencia: $${Number(corte.totalTransferencia).toFixed(2)} | Tarjeta: $${Number(corte.totalTarjeta).toFixed(2)}`,
     `Total Precio Abierto: $${Number(corte.totalPrecioAbierto).toFixed(2)}`,
+    `Ventas liquidadas 100% hoy: $${Number(corte.ventasLiquidadasHoy ?? 0).toFixed(2)} | Anticipos hoy: $${Number(corte.anticiposRecibidosHoy ?? 0).toFixed(2)} | Liquidaciones cobradas hoy: $${Number(corte.liquidacionesCobradasHoy ?? 0).toFixed(2)}`,
     `Pagados: ${corte.foliosPagadosCount} | Pendientes (EnRuta/Abierta): ${corte.foliosPendientesCount} | Cancelados: ${corte.foliosCanceladosCount}`
   ];
 
@@ -23,6 +24,15 @@ function renderCorteSummaryBox(container, corte) {
     const p = document.createElement('p');
     p.textContent = text;
     container.appendChild(p);
+  }
+
+  const pendCount = Number(corte.foliosConSaldoPendienteCount ?? 0);
+  const pendTotal = Number(corte.saldosPendientesPorCobrar ?? 0);
+  if (pendCount > 0 || pendTotal > 0) {
+    const alertP = document.createElement('p');
+    alertP.className = 'badge badge-pending';
+    alertP.textContent = `⚠ Saldos aún pendientes por cobrar: ${pendCount} pedido(s) · $${pendTotal.toFixed(2)}`;
+    container.appendChild(alertP);
   }
 }
 

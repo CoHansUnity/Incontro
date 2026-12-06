@@ -50,10 +50,13 @@ public sealed class FolioService
         if (req.Anticipo > subtotal)
             throw new ArgumentException("El anticipo no puede superar el subtotal.");
 
-        decimal saldoPendiente = subtotal - req.Anticipo;
+        bool hasPartialDeposit = req.Anticipo > 0m && req.Anticipo < subtotal;
+        decimal anticipoFinal = hasPartialDeposit ? req.Anticipo : subtotal;
+        decimal saldoPendiente = hasPartialDeposit ? subtotal - req.Anticipo : 0m;
+        string estadoPago = hasPartialDeposit ? "Anticipo" : "Pagado";
         string tipoCanal = NormalizeCanal(req.TipoCanal);
         string estado = DetermineInitialEstado(tipoCanal, saldoPendiente);
-        string? metodoPago = req.Anticipo > 0 || estado == "Pagada"
+        string? metodoPago = anticipoFinal > 0 || estado == "Pagada"
             ? NormalizeMetodoPago(req.MetodoPago ?? "Efectivo")
             : null;
 
@@ -83,14 +86,14 @@ public sealed class FolioService
             const string insertFolioSql = """
                 INSERT INTO [pos].[Folios] (
                     [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
-                    [Subtotal], [Anticipo], [SaldoPendiente], [MetodoPago],
+                    [Subtotal], [Anticipo], [SaldoPendiente], [EstadoPago], [MetodoPago],
                     [FechaCierre], [CajeraId], [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
                     [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
                     @NumeroFolioConsecutivo, @ClienteUuid, @TipoCanal, @Estado,
-                    @Subtotal, @Anticipo, @SaldoPendiente, @MetodoPago,
+                    @Subtotal, @Anticipo, @SaldoPendiente, @EstadoPago, @MetodoPago,
                     CASE WHEN @Estado = N'Pagada' THEN SYSDATETIME() ELSE NULL END,
                     @CajeraId, @ClienteId, @ClienteNombre, @ClienteTelefono, @ClienteDireccion,
                     @BancoTransferencia, @ReferenciaTransferencia, @TitularTransferencia, @TransferenciaVerificada
@@ -107,8 +110,9 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@TipoCanal", tipoCanal);
                 cmd.Parameters.AddWithValue("@Estado", estado);
                 cmd.Parameters.AddWithValue("@Subtotal", subtotal);
-                cmd.Parameters.AddWithValue("@Anticipo", req.Anticipo);
+                cmd.Parameters.AddWithValue("@Anticipo", anticipoFinal);
                 cmd.Parameters.AddWithValue("@SaldoPendiente", saldoPendiente);
+                cmd.Parameters.AddWithValue("@EstadoPago", estadoPago);
                 cmd.Parameters.AddWithValue("@MetodoPago", (object?)metodoPago ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@CajeraId", cajeraId);
                 cmd.Parameters.AddWithValue("@ClienteId", (object?)req.ClienteId ?? DBNull.Value);
@@ -168,18 +172,27 @@ public sealed class FolioService
             FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
                 ?? throw new KeyNotFoundException("Folio no encontrado.");
 
-            if (before.Estado is not ("EnRuta" or "Abierta"))
-                throw new InvalidOperationException($"Solo se pueden liquidar folios en estado 'EnRuta' o 'Abierta' (estado actual: '{before.Estado}').");
+            if (before.Estado == "Cancelada")
+                throw new InvalidOperationException("No se puede liquidar un folio cancelado.");
+
+            if (before.SaldoPendiente <= 0m && before.EstadoPago == "Pagado" && before.Estado == "Pagada")
+                throw new InvalidOperationException("Este folio ya se encuentra liquidado al 100%.");
 
             bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
+            string? banco = NullIfEmpty(req.Banco ?? req.BancoTransferencia);
+            string? referencia = NullIfEmpty(req.Referencia ?? req.ReferenciaTransferencia);
 
             const string sql = """
                 UPDATE [pos].[Folios]
-                SET [Anticipo] = [Subtotal],
-                    [SaldoPendiente] = 0,
+                SET [SaldoPendiente] = 0,
                     [Estado] = N'Pagada',
-                    [MetodoPago] = @MetodoPago,
-                    [FechaCierre] = SYSDATETIME(),
+                    [EstadoPago] = N'Pagado',
+                    [FechaCierre] = ISNULL([FechaCierre], SYSDATETIME()),
+                    [FechaLiquidacion] = GETUTCDATE(),
+                    [MetodoPagoLiquidacion] = @MetodoPago,
+                    [BancoLiquidacion] = @Banco,
+                    [ReferenciaLiquidacion] = @Referencia,
+                    [UsuarioLiquidacion] = @Usuario,
                     [BancoTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Banco, [BancoTransferencia]) ELSE [BancoTransferencia] END,
                     [ReferenciaTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Referencia, [ReferenciaTransferencia]) ELSE [ReferenciaTransferencia] END,
                     [TitularTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Titular, [TitularTransferencia]) ELSE [TitularTransferencia] END,
@@ -192,10 +205,11 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@Id", folioId);
                 cmd.Parameters.AddWithValue("@MetodoPago", metodoPago);
                 cmd.Parameters.AddWithValue("@IsTransfer", isTransfer);
-                cmd.Parameters.AddWithValue("@Banco", (object?)NullIfEmpty(req.BancoTransferencia) ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Referencia", (object?)NullIfEmpty(req.ReferenciaTransferencia) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Banco", (object?)banco ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Referencia", (object?)referencia ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Titular", (object?)NullIfEmpty(req.TitularTransferencia) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Verificada", req.TransferenciaVerificada);
+                cmd.Parameters.AddWithValue("@Usuario", usuario);
                 await cmd.ExecuteNonQueryAsync(ct);
             }
 
@@ -423,6 +437,45 @@ public sealed class FolioService
         return result;
     }
 
+    public async Task<PendientesCobroResponse> GetPendientesCobroAsync(CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id]
+            FROM [pos].[Folios]
+            WHERE [EstadoPago] = N'Anticipo'
+              AND [SaldoPendiente] > 0
+              AND [Estado] <> N'Cancelada'
+            ORDER BY [FechaCreacion] ASC, [Id] ASC;
+            """;
+
+        var ids = new List<int>();
+        await using (var cmd = new SqlCommand(sql, conn))
+        await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
+        {
+            while (await r.ReadAsync(ct))
+            {
+                ids.Add(r.GetInt32(0));
+            }
+        }
+
+        var folios = new List<FolioDto>(ids.Count);
+        decimal totalPorCobrar = 0m;
+        foreach (int id in ids)
+        {
+            FolioDto? dto = await LoadFolioByIdAsync(conn, null, id, ct);
+            if (dto is not null)
+            {
+                folios.Add(dto);
+                totalPorCobrar += dto.SaldoPendiente;
+            }
+        }
+
+        return new PendientesCobroResponse(folios.Count, totalPorCobrar, folios);
+    }
+
     public async Task<IReadOnlyList<AuditoriaFolioDto>> GetAuditoriaByFolioIdAsync(int folioId, CancellationToken ct = default)
     {
         await using SqlConnection conn = _connectionFactory.CreateConnection();
@@ -540,7 +593,9 @@ public sealed class FolioService
                    [Subtotal], [Anticipo], [SaldoPendiente], [MetodoPago],
                    [FechaCreacion], [FechaCierre], [CajeraId],
                    [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
-                   [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada]
+                   [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada],
+                   [EstadoPago], [FechaLiquidacion], [MetodoPagoLiquidacion],
+                   [BancoLiquidacion], [ReferenciaLiquidacion], [UsuarioLiquidacion]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -573,7 +628,13 @@ public sealed class FolioService
                 r.IsDBNull(16) ? null : r.GetString(16),
                 r.IsDBNull(17) ? null : r.GetString(17),
                 r.IsDBNull(18) ? null : r.GetString(18),
-                r.IsDBNull(19) || r.GetBoolean(19));
+                r.IsDBNull(19) || r.GetBoolean(19),
+                r.IsDBNull(20) ? "Pagado" : r.GetString(20),
+                r.IsDBNull(21) ? null : r.GetDateTime(21),
+                r.IsDBNull(22) ? null : r.GetString(22),
+                r.IsDBNull(23) ? null : r.GetString(23),
+                r.IsDBNull(24) ? null : r.GetString(24),
+                r.IsDBNull(25) ? null : r.GetString(25));
         }
 
         const string detSql = """

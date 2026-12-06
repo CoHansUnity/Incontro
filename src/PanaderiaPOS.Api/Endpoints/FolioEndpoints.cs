@@ -34,12 +34,19 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
-        group.MapPatch("/{id:int}/liquidar", async (
+        group.MapGet("/pendientes-cobro", async (FolioService folioService, CancellationToken ct) =>
+        {
+            PendientesCobroResponse result = await folioService.GetPendientesCobroAsync(ct);
+            return Results.Ok(result);
+        })
+        .RequireAuthorization("PosAccess");
+
+        async Task<IResult> HandleLiquidar(
             int id,
             LiquidarFolioRequest req,
             ClaimsPrincipal user,
             FolioService folioService,
-            CancellationToken ct) =>
+            CancellationToken ct)
         {
             string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
             try
@@ -55,8 +62,10 @@ public static class FolioEndpoints
             {
                 return Results.BadRequest(new { message = ex.Message });
             }
-        })
-        .RequireAuthorization("PosAccess");
+        }
+
+        group.MapPatch("/{id:int}/liquidar", HandleLiquidar).RequireAuthorization("PosAccess");
+        group.MapPost("/{id:int}/liquidar", HandleLiquidar).RequireAuthorization("PosAccess");
 
         group.MapPatch("/{id:int}/editar", async (
             int id,

@@ -85,6 +85,7 @@
         <span id="pos-net-dot" class="status-dot"></span>
         <span id="pos-operator-name">Cajera</span>
         <button id="btn-switch-cashier" type="button" class="btn-switch-cashier" title="Cambiar cajera sin perder la comanda">Cambiar Cajera (PIN)</button>
+        <button id="btn-pending-balances" type="button" class="btn-pending-balances">Por Cobrar: 0 · $0.00</button>
         <span id="pos-net-pill">En línea · Cola: 0</span>
       </div>
 
@@ -154,6 +155,8 @@
       <input id="domicilio-telefono" type="tel" inputmode="numeric" class="input-compact" placeholder="Teléfono" />
       <input id="domicilio-direccion" type="text" class="input-compact" placeholder="Dirección de entrega *" />
     </div>
+
+    <div id="client-debt-alert" class="client-debt-alert hidden" role="status"></div>
 
     <div id="pos-cart-items" class="pos-cart-items"></div>
 
@@ -315,4 +318,15 @@
     <button type="button" class="switch-pin-key" data-key="0">0</button>
     <button type="button" class="switch-pin-key switch-pin-key-confirm" data-key="enter">Cambiar</button>
   </div>
+</dialog>
+
+<dialog id="pending-balances-modal" class="pos-modal pending-balances-modal" aria-labelledby="pending-balances-title">
+  <div class="pos-modal-header">
+    <div>
+      <h3 id="pending-balances-title" class="pos-modal-title">Saldos Pendientes por Cobrar</h3>
+      <p id="pending-balances-subtitle" class="pos-modal-subtitle">0 pedidos con anticipo pendiente</p>
+    </div>
+    <button id="btn-close-pending-balances" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+  </div>
+  <div id="pending-balances-list" class="pending-balances-list"></div>
 </dialog>

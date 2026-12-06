@@ -70,7 +70,7 @@ public static class CatalogoEndpoints
             var productos = new List<ProductoDto>();
             const string prodSql = """
                 SELECT p.[Id], p.[Codigo], p.[Nombre], p.[Precio], p.[CategoriaId],
-                       c.[Nombre] AS CategoriaNombre, c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo]
+                       c.[Nombre] AS CategoriaNombre, c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo], p.[Icono]
                 FROM [pos].[Productos] p
                 INNER JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
                 WHERE p.[Activo] = 1
@@ -90,7 +90,8 @@ public static class CatalogoEndpoints
                         r.GetString(5),
                         r.GetString(6),
                         r.GetBoolean(7),
-                        r.GetBoolean(8)));
+                        r.GetBoolean(8),
+                        r.IsDBNull(9) ? null : r.GetString(9)));
                 }
             }
 
@@ -158,6 +159,44 @@ public static class CatalogoEndpoints
         })
         .RequireAuthorization("AdminAccess");
 
+        app.MapGet("/api/productos", async (
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            var productos = new List<ProductoDto>();
+            const string prodSql = """
+                SELECT p.[Id], p.[Codigo], p.[Nombre], p.[Precio], p.[CategoriaId],
+                       c.[Nombre] AS CategoriaNombre, c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo], p.[Icono]
+                FROM [pos].[Productos] p
+                INNER JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
+                WHERE p.[Activo] = 1
+                ORDER BY c.[Nombre], p.[Nombre];
+                """;
+            await using var cmd = new SqlCommand(prodSql, conn);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                productos.Add(new ProductoDto(
+                    r.GetInt32(0),
+                    r.GetString(1),
+                    r.GetString(2),
+                    r.GetDecimal(3),
+                    r.GetInt32(4),
+                    r.GetString(5),
+                    r.GetString(6),
+                    r.GetBoolean(7),
+                    r.GetBoolean(8),
+                    r.IsDBNull(9) ? null : r.GetString(9)));
+            }
+
+            return Results.Ok(productos);
+        })
+        .WithTags("Catalogo")
+        .RequireAuthorization("PosAccess");
+
         group.MapPost("/productos", async (
             UpsertProductoRequest req,
             SqlConnectionFactory dbFactory,
@@ -171,14 +210,15 @@ public static class CatalogoEndpoints
             string codigo = string.IsNullOrWhiteSpace(req.Codigo)
                 ? $"PRD-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}"
                 : req.Codigo.Trim();
+            string? icono = string.IsNullOrWhiteSpace(req.Icono) ? null : req.Icono.Trim().ToLowerInvariant();
 
             await using SqlConnection conn = dbFactory.CreateConnection();
             await conn.OpenAsync(ct);
 
             const string sql = """
-                INSERT INTO [pos].[Productos] ([Codigo], [Nombre], [Precio], [CategoriaId], [EsPrecioAbierto], [Activo])
+                INSERT INTO [pos].[Productos] ([Codigo], [Nombre], [Precio], [CategoriaId], [EsPrecioAbierto], [Activo], [Icono])
                 OUTPUT INSERTED.[Id]
-                VALUES (@Codigo, @Nombre, @Precio, @CategoriaId, @EsPrecioAbierto, @Activo);
+                VALUES (@Codigo, @Nombre, @Precio, @CategoriaId, @EsPrecioAbierto, @Activo, @Icono);
                 """;
 
             await using var cmd = new SqlCommand(sql, conn);
@@ -188,9 +228,10 @@ public static class CatalogoEndpoints
             cmd.Parameters.AddWithValue("@CategoriaId", req.CategoriaId);
             cmd.Parameters.AddWithValue("@EsPrecioAbierto", req.EsPrecioAbierto);
             cmd.Parameters.AddWithValue("@Activo", req.Activo);
+            cmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
 
             int newId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
-            return Results.Created($"/api/catalogo/productos/{newId}", new { id = newId, codigo });
+            return Results.Created($"/api/catalogo/productos/{newId}", new { id = newId, codigo, icono });
         })
         .RequireAuthorization("AdminAccess");
 
@@ -205,6 +246,8 @@ public static class CatalogoEndpoints
             {
                 return Results.BadRequest(new { message = "Nombre válido y Precio >= 0 son requeridos." });
             }
+
+            string? icono = string.IsNullOrWhiteSpace(req.Icono) ? null : req.Icono.Trim().ToLowerInvariant();
 
             await using SqlConnection conn = dbFactory.CreateConnection();
             await conn.OpenAsync(ct);
@@ -232,7 +275,8 @@ public static class CatalogoEndpoints
                         [Precio] = @Precio,
                         [CategoriaId] = @CategoriaId,
                         [EsPrecioAbierto] = @EsPrecioAbierto,
-                        [Activo] = @Activo
+                        [Activo] = @Activo,
+                        [Icono] = @Icono
                     WHERE [Id] = @Id;
                     """;
 
@@ -245,6 +289,7 @@ public static class CatalogoEndpoints
                     updCmd.Parameters.AddWithValue("@CategoriaId", req.CategoriaId);
                     updCmd.Parameters.AddWithValue("@EsPrecioAbierto", req.EsPrecioAbierto);
                     updCmd.Parameters.AddWithValue("@Activo", req.Activo);
+                    updCmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
                     await updCmd.ExecuteNonQueryAsync(ct);
                 }
 

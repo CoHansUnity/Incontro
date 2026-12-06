@@ -1,16 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=41';
-import { createCliente } from '../api/clientesApi.js?v=41';
-import { cancelarFolio, createFolio, fetchFoliosActivos, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=41';
-import { printFolioTicket } from '../api/printApi.js?v=41';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=41';
-import { sqliteClient } from '../offline/sqliteClient.js?v=41';
-import { syncQueue } from '../offline/syncQueue.js?v=41';
-import { CartManager } from './cartManager.js?v=41';
-import { mountPosCortesPanel } from './cortesView.js?v=41';
-import { createOpenPriceNumpadController } from './numpadController.js?v=41';
-import { mountSoporteView } from './soporteView.js?v=41';
-import { showToast } from './toast.js?v=41';
-import { uiModal } from './uiModal.js?v=41';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=42';
+import { createCliente } from '../api/clientesApi.js?v=42';
+import { cancelarFolio, createFolio, fetchFoliosActivos, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=42';
+import { printFolioTicket } from '../api/printApi.js?v=42';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=42';
+import { sqliteClient } from '../offline/sqliteClient.js?v=42';
+import { syncQueue } from '../offline/syncQueue.js?v=42';
+import { CartManager } from './cartManager.js?v=42';
+import { mountPosCortesPanel } from './cortesView.js?v=42';
+import { createOpenPriceNumpadController } from './numpadController.js?v=42';
+import { mountSoporteView } from './soporteView.js?v=42';
+import { showToast } from './toast.js?v=42';
+import { uiModal } from './uiModal.js?v=42';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=42';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -435,12 +436,12 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     pillsContainer.innerHTML = '';
 
     const entries = [
-      { id: null, nombre: 'Todas', count: productos.length, iconKey: 'pan' },
+      { id: null, nombre: 'Todas', count: productos.length, iconSource: 'pan' },
       ...categorias.map((c) => ({
         id: c.id,
         nombre: c.nombre,
         count: productos.filter((p) => p.categoriaId === c.id).length,
-        iconKey: `${c.destinoImpresion} ${c.nombre}`
+        iconSource: { categoriaNombre: c.nombre, destinoImpresion: c.destinoImpresion }
       }))
     ];
 
@@ -449,7 +450,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       card.type = 'button';
       card.className = `cat-square-card ${selectedCategoriaId === entry.id ? 'active' : ''}`;
 
-      const icon = createCategorySvg(entry.iconKey, 'cat-card-icon');
+      const icon = createFoodIconSvg(entry.iconSource, 'cat-card-icon');
       const nameEl = document.createElement('span');
       nameEl.className = 'cat-card-name';
       nameEl.textContent = entry.nombre;
@@ -501,7 +502,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const visual = document.createElement('div');
       visual.className = 'product-card-visual';
 
-      const icon = createCategorySvg(`${prod.destinoImpresion} ${prod.categoriaNombre}`, 'product-visual-icon');
+      const icon = createFoodIconSvg(prod, 'product-visual-icon');
       const destEl = document.createElement('span');
       destEl.className = 'pos-dest-badge';
       destEl.textContent = prod.destinoImpresion;
@@ -585,7 +586,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const row = document.createElement('div');
       row.className = 'pos-cart-row';
 
-      const thumb = createCategorySvg(item.destinoImpresion || 'Cocina', 'cart-item-thumb');
+      const thumb = createFoodIconSvg(
+        {
+          nombre: item.descripcionLibre || item.productoNombre,
+          destinoImpresion: item.destinoImpresion || 'Cocina',
+          icono: item.icono
+        },
+        'cart-item-thumb'
+      );
 
       const info = document.createElement('div');
       info.className = 'pos-cart-row-info';

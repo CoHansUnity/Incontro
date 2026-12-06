@@ -19,7 +19,8 @@ export class CartManager {
       cantidad: 1,
       precioUnitario: Number(prod.precio),
       importe: Number(prod.precio),
-      esPrecioAbierto: Boolean(prod.esPrecioAbierto)
+      esPrecioAbierto: Boolean(prod.esPrecioAbierto),
+      icono: prod.icono || null
     });
   }
 

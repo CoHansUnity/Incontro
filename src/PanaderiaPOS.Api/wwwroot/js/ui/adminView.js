@@ -1,19 +1,20 @@
-import { logoutSession } from '../api/authApi.js?v=41';
+import { logoutSession } from '../api/authApi.js?v=42';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile
-} from '../api/catalogoApi.js?v=41';
-import { apiRequest } from '../api/httpClient.js?v=41';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=41';
-import { mountAdminClientesPanel } from './clientesView.js?v=41';
-import { mountAdminCortesPanel } from './cortesView.js?v=41';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=41';
-import { mountMovimientosView } from './movimientosView.js?v=41';
-import { mountSoporteView } from './soporteView.js?v=41';
-import { mountTerminalesSection } from './terminalesSection.js?v=41';
-import { showToast } from './toast.js?v=41';
+} from '../api/catalogoApi.js?v=42';
+import { apiRequest } from '../api/httpClient.js?v=42';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=42';
+import { mountAdminClientesPanel } from './clientesView.js?v=42';
+import { mountAdminCortesPanel } from './cortesView.js?v=42';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=42';
+import { mountMovimientosView } from './movimientosView.js?v=42';
+import { mountSoporteView } from './soporteView.js?v=42';
+import { mountTerminalesSection } from './terminalesSection.js?v=42';
+import { showToast } from './toast.js?v=42';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=42';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -65,9 +66,22 @@ function renderCatalogRows(tbody, productos, onOpenHistory) {
 
   for (const prod of productos) {
     const tr = document.createElement('tr');
+
+    const codeTd = document.createElement('td');
+    codeTd.textContent = prod.codigo;
+    tr.appendChild(codeTd);
+
+    const nameTd = document.createElement('td');
+    const nameWrap = document.createElement('div');
+    nameWrap.className = 'catalog-product-cell';
+    nameWrap.appendChild(createFoodIconSvg(prod, 'catalog-row-icon'));
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = prod.nombre;
+    nameWrap.appendChild(nameSpan);
+    nameTd.appendChild(nameWrap);
+    tr.appendChild(nameTd);
+
     const cells = [
-      prod.codigo,
-      prod.nombre,
       prod.categoriaNombre,
       prod.destinoImpresion,
       `$${Number(prod.precio).toFixed(2)}`
@@ -361,6 +375,36 @@ export async function renderAdminView(container, session, onLogout) {
     }
   });
 
+  const iconHiddenInput = document.getElementById('qp-icono');
+  const iconPickerEl = document.getElementById('qp-icon-picker');
+
+  function setSelectedProductIcon(key = '') {
+    if (iconHiddenInput) iconHiddenInput.value = key;
+    if (!iconPickerEl) return;
+    iconPickerEl.querySelectorAll('.icon-picker-btn').forEach((btn) => {
+      btn.classList.toggle('active', (btn.dataset.iconKey || '') === key);
+    });
+  }
+
+  if (iconPickerEl) {
+    iconPickerEl.innerHTML = '';
+    for (const opt of FOOD_ICON_OPTIONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'icon-picker-btn';
+      btn.dataset.iconKey = opt.key;
+      if (opt.key) {
+        btn.appendChild(createFoodIconSvg(opt.key, 'icon-picker-svg'));
+      }
+      const label = document.createElement('span');
+      label.textContent = opt.label;
+      btn.appendChild(label);
+      btn.addEventListener('click', () => setSelectedProductIcon(opt.key));
+      iconPickerEl.appendChild(btn);
+    }
+    setSelectedProductIcon('');
+  }
+
   document.getElementById('quick-product-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const codigo = document.getElementById('qp-codigo').value.trim();
@@ -368,6 +412,7 @@ export async function renderAdminView(container, session, onLogout) {
     const precio = Number(document.getElementById('qp-precio').value);
     const categoriaId = Number(categorySelect.value);
     const esPrecioAbierto = document.getElementById('qp-abierto').checked;
+    const icono = iconHiddenInput?.value?.trim() || null;
 
     if (!categoriaId) {
       showToast('Importa o crea al menos una categoría primero.', 'error');
@@ -375,9 +420,10 @@ export async function renderAdminView(container, session, onLogout) {
     }
 
     try {
-      await createProducto({ codigo, nombre, precio, categoriaId, esPrecioAbierto, activo: true });
+      await createProducto({ codigo, nombre, precio, categoriaId, esPrecioAbierto, activo: true, icono });
       showToast('Producto agregado', 'success');
       event.target.reset();
+      setSelectedProductIcon('');
       await refreshCatalog();
     } catch (err) {
       showToast(err.message || 'Error al crear producto', 'error');

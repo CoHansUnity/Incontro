@@ -93,6 +93,9 @@ public sealed class SchemaMigrationService
                    OR ([SaldoPendiente] > 0 AND [Estado] <> N''Cancelada'' AND [EstadoPago] <> N''Anticipo'')
                    OR ([Estado] = N''Cancelada'' AND [EstadoPago] <> N''Cancelado'');
             ');
+
+            IF COL_LENGTH('pos.Productos', 'Icono') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Productos] ADD [Icono] NVARCHAR(40) NULL;');
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

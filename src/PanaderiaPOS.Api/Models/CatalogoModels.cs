@@ -15,7 +15,8 @@ public sealed record ProductoDto(
     string CategoriaNombre,
     string DestinoImpresion,
     bool EsPrecioAbierto,
-    bool Activo);
+    bool Activo,
+    string? Icono = null);
 
 public sealed record ClienteDto(
     int Id,
@@ -49,7 +50,8 @@ public sealed record UpsertProductoRequest(
     decimal Precio,
     int CategoriaId,
     bool EsPrecioAbierto,
-    bool Activo = true);
+    bool Activo = true,
+    string? Icono = null);
 
 public sealed record UpsertClienteRequest(
     string Nombre,

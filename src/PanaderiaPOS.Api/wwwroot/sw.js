@@ -1,4 +1,4 @@
-const CACHE_NAME = 'panaderia-pos-shell-v19';
+const CACHE_NAME = 'panaderia-pos-shell-v20';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',

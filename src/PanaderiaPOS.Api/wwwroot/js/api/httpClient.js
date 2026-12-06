@@ -30,13 +30,28 @@ export async function apiRequest(url, options = {}) {
     headers
   });
 
-  const contentType = response.headers.get('content-type') || '';
-  const payload = contentType.includes('application/json')
-    ? await response.json()
-    : await response.text();
+  const rawText = await response.text();
+  let payload = rawText;
+  if (rawText) {
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('json') || rawText.trimStart().startsWith('{') || rawText.trimStart().startsWith('[')) {
+      try {
+        payload = JSON.parse(rawText);
+      } catch {
+        payload = rawText;
+      }
+    }
+  }
 
   if (!response.ok) {
-    const message = payload?.message || payload?.error || `Error HTTP ${response.status}`;
+    const data = payload && typeof payload === 'object' ? payload : null;
+    const message =
+      data?.message ||
+      data?.error ||
+      data?.detail ||
+      data?.title ||
+      (typeof payload === 'string' && payload.trim() ? payload.trim() : '') ||
+      `Error HTTP ${response.status}`;
     const error = new Error(message);
     error.status = response.status;
     error.payload = payload;

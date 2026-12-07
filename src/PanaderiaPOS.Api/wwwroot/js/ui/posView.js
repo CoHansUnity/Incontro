@@ -1,20 +1,20 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=57';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=57';
-import { createCliente } from '../api/clientesApi.js?v=57';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=57';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=57';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=57';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=57';
-import { sqliteClient } from '../offline/sqliteClient.js?v=57';
-import { syncQueue } from '../offline/syncQueue.js?v=57';
-import { CartManager } from './cartManager.js?v=57';
-import { mountPosCortesPanel } from './cortesView.js?v=57';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=57';
-import { createOpenPriceNumpadController } from './numpadController.js?v=57';
-import { mountSoporteView } from './soporteView.js?v=57';
-import { showToast } from './toast.js?v=57';
-import { uiModal } from './uiModal.js?v=57';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=57';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=58';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=58';
+import { createCliente } from '../api/clientesApi.js?v=58';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=58';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=58';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=58';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=58';
+import { sqliteClient } from '../offline/sqliteClient.js?v=58';
+import { syncQueue } from '../offline/syncQueue.js?v=58';
+import { CartManager } from './cartManager.js?v=58';
+import { mountPosCortesPanel } from './cortesView.js?v=58';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=58';
+import { createOpenPriceNumpadController } from './numpadController.js?v=58';
+import { mountSoporteView } from './soporteView.js?v=58';
+import { showToast } from './toast.js?v=58';
+import { uiModal } from './uiModal.js?v=58';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=58';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -24,7 +24,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=57';
+} from '../utils/ticketPreview.js?v=58';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -363,6 +363,16 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const btnGuardarMesa = document.getElementById('btn-guardar-mesa');
   const btnConfirmFolio = document.getElementById('btn-confirm-folio');
 
+  const comandaClienteSummary = document.getElementById('comanda-cliente-summary');
+  const comandaClienteBadges = document.getElementById('comanda-cliente-badges');
+  const btnOpenClienteModal = document.getElementById('btn-open-cliente-modal');
+  const btnOpenOpcionesPedido = document.getElementById('btn-open-opciones-pedido');
+  const btnEditClienteModal = document.getElementById('btn-edit-cliente-modal');
+  const btnClearCliente = document.getElementById('btn-clear-cliente');
+  const clientePedidoModal = document.getElementById('cliente-pedido-modal');
+  const btnCloseClientePedidoModal = document.getElementById('btn-close-cliente-pedido-modal');
+  const btnAplicarClientePedido = document.getElementById('btn-aplicar-cliente-pedido');
+
   const mesasAbiertasModal = document.getElementById('mesas-abiertas-modal');
   const btnCloseMesasModal = document.getElementById('btn-close-mesas-modal');
   const mesasAbiertasList = document.getElementById('mesas-abiertas-list');
@@ -520,6 +530,88 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   mobileCartBar?.addEventListener('click', () => cartSheet?.classList.add('sheet-open'));
   document.getElementById('btn-close-cart-sheet')?.addEventListener('click', () => cartSheet?.classList.remove('sheet-open'));
 
+  function renderComandaClientePill() {
+    if (!comandaClienteSummary || !comandaClienteBadges) return;
+    const cliName = selectedClienteObj?.nombre || (domNombre?.value || '').trim();
+    const hasCli = Boolean(selectedClienteObj || cliName);
+    comandaClienteSummary.textContent = hasCli ? `👤 ${cliName}` : '👤 Público General';
+
+    btnOpenClienteModal?.classList.toggle('hidden', hasCli);
+    btnOpenOpcionesPedido?.classList.toggle('hidden', hasCli);
+    btnEditClienteModal?.classList.toggle('hidden', !hasCli);
+    btnClearCliente?.classList.toggle('hidden', !hasCli);
+
+    comandaClienteBadges.innerHTML = '';
+    const tags = [];
+    if (Number(discountPct || 0) > 0) tags.push(`${Number(discountPct)}% Desc.`);
+    if (selectedClienteObj?.usaPrecioEspecial) tags.push('Precio Esp.');
+    if (selectedClienteObj?.condicionPago && selectedClienteObj.condicionPago !== 'Contado') {
+      tags.push(selectedClienteObj.condicionPago === 'Nómina' ? 'Con nómina' : selectedClienteObj.condicionPago);
+    }
+    if (selectedCaso === 'Domicilio') tags.push('Domicilio');
+    if (esProgramadoCheck?.checked) tags.push('📅 Programado');
+    if (requiereFacturaCheck?.checked) tags.push('🧾 Factura');
+
+    for (const t of tags) {
+      const span = document.createElement('span');
+      span.className = 'comanda-pill-tag';
+      span.textContent = t;
+      comandaClienteBadges.appendChild(span);
+    }
+  }
+
+  function openClientePedidoModal(focusTarget = 'search') {
+    if (!clientePedidoModal) return;
+    renderClientSuggestions();
+    updateDomicilioVueltoDisplay();
+    if (!clientePedidoModal.open) {
+      clientePedidoModal.showModal();
+    }
+    requestAnimationFrame(() => {
+      if (focusTarget === 'pagaCon' && domicilioPagaConInput) {
+        domicilioPagaConInput.focus();
+      } else if (focusTarget === 'fecha' && fechaEntregaInput) {
+        fechaEntregaInput.focus();
+      } else if (domicilioSearch) {
+        domicilioSearch.focus();
+      }
+    });
+  }
+
+  function clearSelectedCliente() {
+    selectedClienteObj = null;
+    selectedClienteId = null;
+    if (domNombre) domNombre.value = '';
+    if (domTel) domTel.value = '';
+    if (domDir) domDir.value = '';
+    if (domReferenciasHint) {
+      domReferenciasHint.textContent = '';
+      domReferenciasHint.classList.add('hidden');
+    }
+    if (clienteReglaBadge) {
+      clienteReglaBadge.textContent = '';
+      clienteReglaBadge.classList.add('hidden');
+    }
+    if (selectedCaso !== 'Mayorista') {
+      discountPct = 0;
+    }
+    updateClientDebtAlert(null);
+    renderComandaClientePill();
+    renderCart();
+  }
+
+  btnOpenClienteModal?.addEventListener('click', () => openClientePedidoModal('search'));
+  btnEditClienteModal?.addEventListener('click', () => openClientePedidoModal('search'));
+  btnOpenOpcionesPedido?.addEventListener('click', () => openClientePedidoModal('search'));
+  btnClearCliente?.addEventListener('click', clearSelectedCliente);
+  btnCloseClientePedidoModal?.addEventListener('click', () => clientePedidoModal?.close());
+  btnAplicarClientePedido?.addEventListener('click', () => {
+    renderComandaClientePill();
+    syncConfirmButtonLabel();
+    updateTotals();
+    clientePedidoModal?.close();
+  });
+
   function selectCliente(cli) {
     selectedClienteObj = cli && cli.id > 0 ? cli : null;
     selectedClienteId = cli.id > 0 ? cli.id : null;
@@ -569,18 +661,33 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     updateClientDebtAlert(cli);
+    renderComandaClientePill();
     renderCart();
   }
 
   function renderClientSuggestions() {
+    if (!domicilioSuggestions) return;
     domicilioSuggestions.innerHTML = '';
-    const q = (domicilioSearch.value || '').trim().toLowerCase();
-    const matches = (q
-      ? clientes.filter((c) =>
-          c.nombre.toLowerCase().includes(q) ||
-          (c.telefono || '').toLowerCase().includes(q))
-      : clientes
-    ).slice(0, 5);
+    const q = (domicilioSearch?.value || '').trim().toLowerCase();
+    let matches;
+    if (q) {
+      matches = clientes.filter((c) =>
+        c.nombre.toLowerCase().includes(q) ||
+        (c.telefono || '').toLowerCase().includes(q)
+      ).slice(0, 6);
+    } else {
+      const quickKeys = ['PERSONAL INCONTRO', 'DON ARTURO', 'ENZO', 'FUNICULA', 'GIANNI MOSSETTI'];
+      const prioritized = [];
+      for (const key of quickKeys) {
+        const found = clientes.find((c) => (c.nombre || '').toUpperCase().includes(key));
+        if (found && !prioritized.includes(found)) prioritized.push(found);
+      }
+      for (const c of clientes) {
+        if (prioritized.length >= 5) break;
+        if (!prioritized.includes(c)) prioritized.push(c);
+      }
+      matches = prioritized.slice(0, 5);
+    }
 
     for (const cli of matches) {
       const chip = document.createElement('button');
@@ -851,7 +958,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   });
 
-  function setCaso(caso, { preserveCliente = false } = {}) {
+  function setCaso(caso, { preserveCliente = false, fromReset = false } = {}) {
     selectedCaso = caso;
     selectedCanal = caso === 'Domicilio' ? 'Domicilio' : (caso === 'MesaEspecial' ? 'MesaEspecial' : 'Mostrador');
     for (const b of casoButtons) {
@@ -862,7 +969,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       Mostrador: '',
       Mayorista: 'MAYORISTAS · DESCUENTO / PRECIO ESPECIAL',
       Consumos: 'CONSUMOS / CARGO A NÓMINA (REQUIERE PIN)',
-      Domicilio: 'ENVÍO A DOMICILIO (VUELTO OBLIGATORIO)',
+      Domicilio: 'ENVÍO A DOMICILIO (POR COBRAR / VUELTO)',
       MesaEspecial: 'MESA ESPECIAL · CUENTA ABIERTA',
       PasteleriaEspecial: 'PEDIDO ESPECIAL PASTELERÍA'
     };
@@ -901,8 +1008,23 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     renderClientSuggestions();
+    renderComandaClientePill();
     syncTransferBoxVisibility();
     updateTotals();
+
+    if (!preserveCliente && !fromReset) {
+      const needsModal =
+        (caso === 'Domicilio' && (!selectedClienteObj || (domicilioContraEntrega && !(domicilioPagaConInput?.value || '').trim()))) ||
+        (caso === 'Mayorista' && !selectedClienteObj) ||
+        (caso === 'Consumos' && !selectedClienteObj) ||
+        (caso === 'PasteleriaEspecial' && (!selectedClienteObj || !fechaEntregaInput?.value));
+      if (needsModal) {
+        const focusTarget = caso === 'Domicilio' && selectedClienteObj
+          ? 'pagaCon'
+          : (caso === 'PasteleriaEspecial' && selectedClienteObj ? 'fecha' : 'search');
+        openClientePedidoModal(focusTarget);
+      }
+    }
   }
 
   for (const b of casoButtons) {
@@ -1448,7 +1570,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     setTransferVerified(true);
     selectMetodoPagoBtn('Efectivo');
     setPaymentMode('contado');
-    setCaso('Mostrador');
+    setCaso('Mostrador', { fromReset: true });
+    renderComandaClientePill();
     cartSheet?.classList.remove('sheet-open');
     renderCart();
   }

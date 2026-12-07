@@ -21,7 +21,9 @@ public sealed record CreateFolioRequest(
     string? TitularTransferencia = null,
     bool TransferenciaVerificada = true,
     decimal? EfectivoRecibido = null,
-    decimal? Cambio = null);
+    decimal? Cambio = null,
+    string? ClientRequestId = null,
+    string? Notas = null);
 
 public sealed record LiquidarFolioRequest(
     string MetodoPago,
@@ -85,7 +87,9 @@ public sealed record FolioDto(
     string? ReferenciaLiquidacion = null,
     string? UsuarioLiquidacion = null,
     decimal? EfectivoRecibido = null,
-    decimal? Cambio = null);
+    decimal? Cambio = null,
+    string? ClientRequestId = null,
+    string? Notas = null);
 
 public sealed record PendientesCobroResponse(
     int Count,
@@ -132,3 +136,36 @@ public sealed record BancoDto(
     int Id,
     string Nombre,
     int Orden);
+
+public sealed record ReconcileMirrorDetalleDto(
+    int? ProductoId,
+    string? ProductoNombre,
+    string? DescripcionLibre,
+    decimal Cantidad,
+    decimal PrecioUnitario);
+
+public sealed record ReconcileMirrorFolioInput(
+    string ClientRequestId,
+    DateTime? FechaCreacionLocal,
+    string? Cajera,
+    string? ClienteNombre,
+    string? ClienteTelefono,
+    string? ClienteDireccion,
+    string? Canal,
+    string? MetodoPago,
+    string? Banco,
+    decimal Subtotal,
+    decimal Anticipo,
+    decimal? EfectivoRecibido,
+    decimal? Cambio,
+    string? Notas,
+    IReadOnlyList<ReconcileMirrorDetalleDto> Detalles);
+
+public sealed record ReconcileMirrorRequest(
+    IReadOnlyList<ReconcileMirrorFolioInput> Folios);
+
+public sealed record ReconcileMirrorResponse(
+    int TotalRecibidos,
+    int YaExistentes,
+    int Recuperados,
+    IReadOnlyList<FolioDto> FoliosRecuperados);

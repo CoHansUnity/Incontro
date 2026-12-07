@@ -1,5 +1,5 @@
 export const IDB_DB_NAME = 'PanaderiaPOS_OfflineDB';
-export const IDB_DB_VERSION = 1;
+export const IDB_DB_VERSION = 2;
 
 export const IDB_STORES = {
   categorias: { keyPath: 'id', indexes: [{ name: 'nombre', keyPath: 'nombre', unique: false }] },
@@ -14,6 +14,10 @@ export const IDB_STORES = {
   folios: { keyPath: 'localId', indexes: [{ name: 'estado', keyPath: 'estado', unique: false }] },
   folioDetalles: { keyPath: 'localId', indexes: [{ name: 'folioLocalId', keyPath: 'folioLocalId', unique: false }] },
   syncOutbox: { keyPath: 'id', autoIncrement: true },
+  auditMirror24h: {
+    keyPath: 'clientRequestId',
+    indexes: [{ name: 'savedAt', keyPath: 'savedAt', unique: false }]
+  },
   meta: { keyPath: 'key' }
 };
 

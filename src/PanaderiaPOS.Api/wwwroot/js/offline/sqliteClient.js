@@ -1,5 +1,5 @@
-import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=45';
-import { detectPersistenceBackend } from './opfsStorage.js?v=45';
+import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=46';
+import { detectPersistenceBackend } from './opfsStorage.js?v=46';
 
 function openIndexedDb() {
   return new Promise((resolve, reject) => {
@@ -213,6 +213,48 @@ class OfflineDatabaseClient {
     return runTx(db, ['meta'], 'readwrite', (tx) => {
       tx.objectStore('meta').delete('terminalToken');
     });
+  }
+
+  async saveAuditMirrorEntry(entry) {
+    if (!entry?.clientRequestId) return;
+    const db = await this.ensureDb();
+    const now = Date.now();
+    const maxAgeMs = 86400000;
+    const record = { ...entry, savedAt: entry.savedAt || now };
+
+    return runTx(db, ['auditMirror24h'], 'readwrite', async (tx) => {
+      const store = tx.objectStore('auditMirror24h');
+      const all = await getAllFromStore(store);
+      for (const item of all) {
+        if (!item?.savedAt || (now - Number(item.savedAt)) > maxAgeMs) {
+          store.delete(item.clientRequestId);
+        }
+      }
+      store.put(record);
+    });
+  }
+
+  async getAuditMirrorEntries() {
+    const db = await this.ensureDb();
+    const now = Date.now();
+    const maxAgeMs = 86400000;
+    const all = await runTx(db, ['auditMirror24h'], 'readonly', (tx) => getAllFromStore(tx.objectStore('auditMirror24h')));
+    const expired = [];
+    const valid = [];
+    for (const item of all || []) {
+      if (!item?.savedAt || (now - Number(item.savedAt)) > maxAgeMs) {
+        if (item?.clientRequestId) expired.push(item.clientRequestId);
+      } else {
+        valid.push(item);
+      }
+    }
+    if (expired.length) {
+      await runTx(db, ['auditMirror24h'], 'readwrite', (tx) => {
+        const store = tx.objectStore('auditMirror24h');
+        for (const key of expired) store.delete(key);
+      });
+    }
+    return valid;
   }
 
   getStatus() {

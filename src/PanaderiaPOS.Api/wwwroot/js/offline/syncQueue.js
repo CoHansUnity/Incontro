@@ -1,5 +1,5 @@
-import { createCliente } from '../api/clientesApi.js?v=45';
-import { sqliteClient } from './sqliteClient.js?v=45';
+import { createCliente } from '../api/clientesApi.js?v=46';
+import { sqliteClient } from './sqliteClient.js?v=46';
 
 export class SyncQueue {
   async enqueue(entityType, entityLocalId, operation, payload) {
@@ -64,7 +64,33 @@ export class SyncQueue {
       if (entry.entityType !== 'Folio' || entry.operation !== 'CREATE') continue;
       try {
         const payload = JSON.parse(entry.payloadJson);
-        await createFolioFn(payload);
+        const res = await createFolioFn(payload);
+        const createdFolio = res?.folio;
+        if (payload.clientRequestId || payload.clienteUuid) {
+          await sqliteClient.saveAuditMirrorEntry({
+            clientRequestId: payload.clientRequestId || payload.clienteUuid,
+            fechaCreacionLocal: createdFolio?.fechaCreacion || entry.createdAt || new Date().toISOString(),
+            cajera: null,
+            clienteNombre: payload.clienteNombre || null,
+            clienteTelefono: payload.clienteTelefono || null,
+            clienteDireccion: payload.clienteDireccion || null,
+            canal: payload.tipoCanal || 'Mostrador',
+            metodoPago: payload.metodoPago || 'Efectivo',
+            banco: payload.bancoTransferencia || null,
+            subtotal: createdFolio?.subtotal ?? 0,
+            anticipo: payload.anticipo ?? 0,
+            efectivoRecibido: payload.efectivoRecibido ?? null,
+            cambio: payload.cambio ?? null,
+            notas: payload.notas || null,
+            detalles: (payload.detalles || []).map((d) => ({
+              productoId: d.productoId ?? null,
+              productoNombre: d.descripcionLibre || null,
+              descripcionLibre: d.descripcionLibre || null,
+              cantidad: d.cantidad,
+              precioUnitario: d.precioUnitario
+            }))
+          });
+        }
         await this.removeEntry(entry.id);
         await sqliteClient.deleteOfflineFolio(entry.entityLocalId);
         synced += 1;

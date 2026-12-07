@@ -41,6 +41,21 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapPost("/reconcile-mirror", async (
+            ReconcileMirrorRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out int cajeraId))
+                return Results.Unauthorized();
+
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            ReconcileMirrorResponse result = await folioService.ReconcileMirrorAsync(req, cajeraId, operatorName, ct);
+            return Results.Ok(result);
+        })
+        .RequireAuthorization("PosAccess");
+
         async Task<IResult> HandleLiquidar(
             int id,
             LiquidarFolioRequest req,

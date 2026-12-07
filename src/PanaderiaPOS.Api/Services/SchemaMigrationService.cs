@@ -124,6 +124,15 @@ public sealed class SchemaMigrationService
                 INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo]) VALUES (N'Santander', 4, 1);
             IF NOT EXISTS (SELECT 1 FROM [pos].[Bancos] WHERE [Nombre] = N'Mercado Pago')
                 INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo]) VALUES (N'Mercado Pago', 5, 1);
+
+            IF COL_LENGTH('pos.Folios', 'ClientRequestId') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [ClientRequestId] NVARCHAR(64) NULL;');
+
+            IF COL_LENGTH('pos.Folios', 'Notas') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [Notas] NVARCHAR(500) NULL;');
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Folios_ClientRequestId' AND object_id = OBJECT_ID(N'[pos].[Folios]'))
+                EXEC(N'CREATE UNIQUE NONCLUSTERED INDEX [IX_Folios_ClientRequestId] ON [pos].[Folios] ([ClientRequestId]) WHERE [ClientRequestId] IS NOT NULL;');
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

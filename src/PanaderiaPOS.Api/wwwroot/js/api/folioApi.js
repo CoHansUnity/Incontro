@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=45';
+import { apiRequest } from './httpClient.js?v=46';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -17,6 +17,13 @@ export async function fetchFoliosRecientes(limit = 25) {
 
 export async function fetchBancos() {
   return apiRequest('/api/bancos', { method: 'GET' });
+}
+
+export async function reconcileAuditMirror(folios) {
+  return apiRequest('/api/folios/reconcile-mirror', {
+    method: 'POST',
+    body: JSON.stringify({ folios })
+  });
 }
 
 export async function fetchPendientesCobro() {

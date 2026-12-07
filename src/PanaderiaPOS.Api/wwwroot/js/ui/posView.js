@@ -1,17 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=45';
-import { createCliente } from '../api/clientesApi.js?v=45';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=45';
-import { printFolioTicket } from '../api/printApi.js?v=45';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=45';
-import { sqliteClient } from '../offline/sqliteClient.js?v=45';
-import { syncQueue } from '../offline/syncQueue.js?v=45';
-import { CartManager } from './cartManager.js?v=45';
-import { mountPosCortesPanel } from './cortesView.js?v=45';
-import { createOpenPriceNumpadController } from './numpadController.js?v=45';
-import { mountSoporteView } from './soporteView.js?v=45';
-import { showToast } from './toast.js?v=45';
-import { uiModal } from './uiModal.js?v=45';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=45';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=46';
+import { createCliente } from '../api/clientesApi.js?v=46';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=46';
+import { printFolioTicket } from '../api/printApi.js?v=46';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=46';
+import { sqliteClient } from '../offline/sqliteClient.js?v=46';
+import { syncQueue } from '../offline/syncQueue.js?v=46';
+import { CartManager } from './cartManager.js?v=46';
+import { mountPosCortesPanel } from './cortesView.js?v=46';
+import { createOpenPriceNumpadController } from './numpadController.js?v=46';
+import { mountSoporteView } from './soporteView.js?v=46';
+import { showToast } from './toast.js?v=46';
+import { uiModal } from './uiModal.js?v=46';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=46';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +21,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=45';
+} from '../utils/ticketPreview.js?v=46';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -102,15 +102,49 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const saleReprintBtn = document.getElementById('btn-sale-reprint');
   const saleDoneBtn = document.getElementById('btn-sale-done');
 
+  const LAST_NODE_KEY = 'incontro_last_active_node';
   let activeNodeName = '';
+  let reconcileInFlight = false;
+  let initialReconcileDone = false;
+
+  async function reconcileAuditMirror24h() {
+    if (!navigator.onLine || reconcileInFlight) return;
+    reconcileInFlight = true;
+    try {
+      const entries = await sqliteClient.getAuditMirrorEntries();
+      if (!entries.length) return;
+      const res = await reconcileAuditMirror(entries);
+      if (Number(res?.recuperados || 0) > 0) {
+        showToast(
+          `Se recuperaron ${res.recuperados} ticket(s) desde el espejo local tras el cambio de servidor`,
+          'info'
+        );
+        await refreshEnRutaBadge();
+        await refreshPendingBalances();
+      }
+    } catch {
+      // Retry silently on next health/reconnect cycle
+    } finally {
+      reconcileInFlight = false;
+    }
+  }
 
   async function refreshStatusPill() {
     const pending = await syncQueue.getPendingCount();
     const online = navigator.onLine;
-    if (online && !activeNodeName) {
+    let nodeChanged = false;
+    if (online) {
       try {
         const h = await checkServerHealth();
-        activeNodeName = h.node || '';
+        const nextNode = h.node || '';
+        if (nextNode) {
+          const prevSaved = localStorage.getItem(LAST_NODE_KEY) || '';
+          if (prevSaved && prevSaved !== nextNode) {
+            nodeChanged = true;
+          }
+          localStorage.setItem(LAST_NODE_KEY, nextNode);
+          activeNodeName = nextNode;
+        }
       } catch {
         // Ignore health check errors in offline transition
       }
@@ -121,7 +155,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (operatorNameEl) operatorNameEl.textContent = session.nombre;
     if (netPillEl) netPillEl.textContent = `${online ? 'En línea' : 'Offline'}${nodeLabel} · Cola: ${pending}`;
     netDotEl?.classList.toggle('offline', !online || isBackup);
+
+    if (online && (nodeChanged || !initialReconcileDone)) {
+      initialReconcileDone = true;
+      reconcileAuditMirror24h();
+    }
   }
+
+  window.addEventListener('online', () => {
+    refreshStatusPill();
+    reconcileAuditMirror24h();
+  });
 
   async function refreshEnRutaBadge() {
     if (!enRutaBadgeEl) return;
@@ -903,8 +947,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     const clienteUuid = createLocalUuid();
+    const clientRequestId = clienteUuid;
     const payload = {
       clienteUuid,
+      clientRequestId,
       tipoCanal: selectedCanal,
       anticipo,
       metodoPago: selectedMetodoPago,
@@ -932,6 +978,29 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       if (!navigator.onLine) throw new Error('offline');
       const res = await createFolio(payload);
       folioForPrint = res.folio;
+      await sqliteClient.saveAuditMirrorEntry({
+        clientRequestId,
+        fechaCreacionLocal: folioForPrint?.fechaCreacion || new Date().toISOString(),
+        cajera: session.nombre,
+        clienteNombre: payload.clienteNombre,
+        clienteTelefono: payload.clienteTelefono,
+        clienteDireccion: payload.clienteDireccion,
+        canal: payload.tipoCanal,
+        metodoPago: payload.metodoPago,
+        banco: payload.bancoTransferencia,
+        subtotal: folioForPrint?.subtotal ?? subtotal,
+        anticipo: payload.anticipo,
+        efectivoRecibido: payload.efectivoRecibido,
+        cambio: payload.cambio,
+        notas: payload.notas || null,
+        detalles: cart.items.map((i) => ({
+          productoId: i.productoId ?? null,
+          productoNombre: i.productoNombre || i.descripcionLibre || null,
+          descripcionLibre: i.descripcionLibre || null,
+          cantidad: i.cantidad,
+          precioUnitario: i.precioUnitario
+        }))
+      });
       showToast(`Folio #${folioForPrint.numeroFolioConsecutivo} (${folioForPrint.estado}) creado.`, 'success');
     } catch {
       savedOffline = true;
@@ -944,6 +1013,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       folioForPrint = {
         localId,
         clienteUuid,
+        clientRequestId,
         tipoCanal: selectedCanal,
         estado,
         subtotal,

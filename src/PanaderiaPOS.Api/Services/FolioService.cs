@@ -66,6 +66,17 @@ public sealed class FolioService
 
         try
         {
+            string? clientRequestId = NullIfEmpty(req.ClientRequestId) ?? NullIfEmpty(req.ClienteUuid);
+            if (clientRequestId is not null)
+            {
+                FolioDto? existingByReq = await FindByClientRequestIdAsync(conn, tx, clientRequestId, ct);
+                if (existingByReq is not null)
+                {
+                    await tx.CommitAsync(ct);
+                    return (existingByReq, true);
+                }
+            }
+
             if (!string.IsNullOrWhiteSpace(req.ClienteUuid))
             {
                 FolioDto? existing = await FindByClienteUuidAsync(conn, tx, req.ClienteUuid.Trim(), ct);
@@ -85,20 +96,20 @@ public sealed class FolioService
 
             const string insertFolioSql = """
                 INSERT INTO [pos].[Folios] (
-                    [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
+                    [NumeroFolioConsecutivo], [ClienteUuid], [ClientRequestId], [TipoCanal], [Estado],
                     [Subtotal], [Anticipo], [SaldoPendiente], [EstadoPago], [MetodoPago],
                     [FechaCierre], [CajeraId], [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
                     [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada],
-                    [EfectivoRecibido], [Cambio]
+                    [EfectivoRecibido], [Cambio], [Notas]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
-                    @NumeroFolioConsecutivo, @ClienteUuid, @TipoCanal, @Estado,
+                    @NumeroFolioConsecutivo, @ClienteUuid, @ClientRequestId, @TipoCanal, @Estado,
                     @Subtotal, @Anticipo, @SaldoPendiente, @EstadoPago, @MetodoPago,
                     CASE WHEN @Estado = N'Pagada' THEN SYSDATETIME() ELSE NULL END,
                     @CajeraId, @ClienteId, @ClienteNombre, @ClienteTelefono, @ClienteDireccion,
                     @BancoTransferencia, @ReferenciaTransferencia, @TitularTransferencia, @TransferenciaVerificada,
-                    @EfectivoRecibido, @Cambio
+                    @EfectivoRecibido, @Cambio, @Notas
                 );
                 """;
 
@@ -124,6 +135,7 @@ public sealed class FolioService
             {
                 cmd.Parameters.AddWithValue("@NumeroFolioConsecutivo", nextConsecutivo);
                 cmd.Parameters.AddWithValue("@ClienteUuid", (object?)req.ClienteUuid?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClientRequestId", (object?)clientRequestId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@TipoCanal", tipoCanal);
                 cmd.Parameters.AddWithValue("@Estado", estado);
                 cmd.Parameters.AddWithValue("@Subtotal", subtotal);
@@ -142,6 +154,7 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@TransferenciaVerificada", !isTransfer || req.TransferenciaVerificada);
                 cmd.Parameters.AddWithValue("@EfectivoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Notas", (object?)NullIfEmpty(req.Notas) ?? DBNull.Value);
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
@@ -735,7 +748,7 @@ public sealed class FolioService
                    [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada],
                    [EstadoPago], [FechaLiquidacion], [MetodoPagoLiquidacion],
                    [BancoLiquidacion], [ReferenciaLiquidacion], [UsuarioLiquidacion],
-                   [EfectivoRecibido], [Cambio]
+                   [EfectivoRecibido], [Cambio], [ClientRequestId], [Notas]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -776,7 +789,9 @@ public sealed class FolioService
                 r.IsDBNull(24) ? null : r.GetString(24),
                 r.IsDBNull(25) ? null : r.GetString(25),
                 r.IsDBNull(26) ? null : r.GetDecimal(26),
-                r.IsDBNull(27) ? null : r.GetDecimal(27));
+                r.IsDBNull(27) ? null : r.GetDecimal(27),
+                r.IsDBNull(28) ? null : r.GetString(28),
+                r.IsDBNull(29) ? null : r.GetString(29));
         }
 
         const string detSql = """
@@ -938,5 +953,177 @@ public sealed class FolioService
         await using var cmd = new SqlCommand(sql, conn, tx);
         cmd.Parameters.AddWithValue("@Nombre", nombre);
         await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    private static async Task<FolioDto?> FindByClientRequestIdAsync(SqlConnection conn, SqlTransaction tx, string clientRequestId, CancellationToken ct)
+    {
+        const string sql = "SELECT [Id] FROM [pos].[Folios] WHERE [ClientRequestId] = @ReqId OR [ClienteUuid] = @ReqId;";
+        await using var cmd = new SqlCommand(sql, conn, tx);
+        cmd.Parameters.AddWithValue("@ReqId", clientRequestId);
+        object? idObj = await cmd.ExecuteScalarAsync(ct);
+        if (idObj is null || idObj == DBNull.Value) return null;
+        return await LoadFolioByIdAsync(conn, tx, Convert.ToInt32(idObj), ct);
+    }
+
+    public async Task<ReconcileMirrorResponse> ReconcileMirrorAsync(
+        ReconcileMirrorRequest req,
+        int defaultCajeraId,
+        string defaultUsuario,
+        CancellationToken ct = default)
+    {
+        IReadOnlyList<ReconcileMirrorFolioInput> items = req.Folios ?? Array.Empty<ReconcileMirrorFolioInput>();
+        if (items.Count == 0)
+            return new ReconcileMirrorResponse(0, 0, 0, Array.Empty<FolioDto>());
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+        int yaExistentes = 0;
+        var recuperados = new List<FolioDto>();
+
+        try
+        {
+            foreach (ReconcileMirrorFolioInput item in items)
+            {
+                string? reqId = NullIfEmpty(item.ClientRequestId);
+                if (reqId is null || item.Detalles is null || item.Detalles.Count == 0)
+                    continue;
+
+                FolioDto? existing = await FindByClientRequestIdAsync(conn, tx, reqId, ct);
+                if (existing is not null)
+                {
+                    yaExistentes++;
+                    continue;
+                }
+
+                decimal subtotal = Math.Round(
+                    item.Detalles.Sum(d => Math.Round(d.Cantidad * d.PrecioUnitario, 2, MidpointRounding.AwayFromZero)),
+                    2,
+                    MidpointRounding.AwayFromZero);
+                if (subtotal <= 0m && item.Subtotal > 0m)
+                    subtotal = Math.Round(item.Subtotal, 2, MidpointRounding.AwayFromZero);
+
+                decimal anticipo = Math.Clamp(Math.Round(item.Anticipo, 2, MidpointRounding.AwayFromZero), 0m, subtotal);
+                bool hasPartial = anticipo > 0m && anticipo < subtotal;
+                decimal anticipoFinal = hasPartial ? anticipo : subtotal;
+                decimal saldoPendiente = hasPartial ? subtotal - anticipo : 0m;
+                string estadoPago = hasPartial ? "Anticipo" : "Pagado";
+                string tipoCanal = NormalizeCanal(item.Canal ?? "Mostrador");
+                string estado = DetermineInitialEstado(tipoCanal, saldoPendiente);
+                string? metodoPago = anticipoFinal > 0 || estado == "Pagada"
+                    ? NormalizeMetodoPago(item.MetodoPago ?? "Efectivo")
+                    : null;
+
+                bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
+                string? normalizedBanco = isTransfer ? NormalizeBancoName(item.Banco) : null;
+                if (isTransfer && normalizedBanco is not null)
+                {
+                    await EnsureBancoExistsAsync(conn, tx, normalizedBanco, ct);
+                }
+
+                int cajeraId = defaultCajeraId;
+                string? cajeraNombre = NullIfEmpty(item.Cajera);
+                if (cajeraNombre is not null)
+                {
+                    await using var uCmd = new SqlCommand("SELECT TOP 1 [Id] FROM [pos].[Usuarios] WHERE [Nombre] = @Nombre;", conn, tx);
+                    uCmd.Parameters.AddWithValue("@Nombre", cajeraNombre);
+                    object? uid = await uCmd.ExecuteScalarAsync(ct);
+                    if (uid is not null && uid != DBNull.Value)
+                        cajeraId = Convert.ToInt32(uid);
+                }
+
+                const string nextSeqSql = "SELECT ISNULL(MAX([NumeroFolioConsecutivo]), 0) + 1 FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK);";
+                int nextConsecutivo;
+                await using (var seqCmd = new SqlCommand(nextSeqSql, conn, tx))
+                {
+                    nextConsecutivo = Convert.ToInt32(await seqCmd.ExecuteScalarAsync(ct));
+                }
+
+                string notasBase = NullIfEmpty(item.Notas) ?? string.Empty;
+                const string tag = "[Recuperado de espejo local tras failover]";
+                string notasFinal = string.IsNullOrEmpty(notasBase) ? tag : $"{notasBase} | {tag}";
+                if (notasFinal.Length > 500) notasFinal = notasFinal[..500];
+
+                DateTime fechaCreacion = item.FechaCreacionLocal ?? DateTime.Now;
+
+                const string insertSql = """
+                    INSERT INTO [pos].[Folios] (
+                        [NumeroFolioConsecutivo], [ClienteUuid], [ClientRequestId], [TipoCanal], [Estado],
+                        [Subtotal], [Anticipo], [SaldoPendiente], [EstadoPago], [MetodoPago],
+                        [FechaCreacion], [FechaCierre], [CajeraId],
+                        [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
+                        [BancoTransferencia], [TransferenciaVerificada],
+                        [EfectivoRecibido], [Cambio], [Notas]
+                    )
+                    OUTPUT INSERTED.[Id]
+                    VALUES (
+                        @NumeroFolioConsecutivo, @ClientRequestId, @ClientRequestId, @TipoCanal, @Estado,
+                        @Subtotal, @Anticipo, @SaldoPendiente, @EstadoPago, @MetodoPago,
+                        @FechaCreacion, CASE WHEN @Estado = N'Pagada' THEN @FechaCreacion ELSE NULL END, @CajeraId,
+                        @ClienteNombre, @ClienteTelefono, @ClienteDireccion,
+                        @BancoTransferencia, 1,
+                        @EfectivoRecibido, @Cambio, @Notas
+                    );
+                    """;
+
+                int folioId;
+                await using (var cmd = new SqlCommand(insertSql, conn, tx))
+                {
+                    cmd.Parameters.AddWithValue("@NumeroFolioConsecutivo", nextConsecutivo);
+                    cmd.Parameters.AddWithValue("@ClientRequestId", reqId);
+                    cmd.Parameters.AddWithValue("@TipoCanal", tipoCanal);
+                    cmd.Parameters.AddWithValue("@Estado", estado);
+                    cmd.Parameters.AddWithValue("@Subtotal", subtotal);
+                    cmd.Parameters.AddWithValue("@Anticipo", anticipoFinal);
+                    cmd.Parameters.AddWithValue("@SaldoPendiente", saldoPendiente);
+                    cmd.Parameters.AddWithValue("@EstadoPago", estadoPago);
+                    cmd.Parameters.AddWithValue("@MetodoPago", (object?)metodoPago ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@FechaCreacion", fechaCreacion);
+                    cmd.Parameters.AddWithValue("@CajeraId", cajeraId);
+                    cmd.Parameters.AddWithValue("@ClienteNombre", (object?)NullIfEmpty(item.ClienteNombre) ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@ClienteTelefono", (object?)NullIfEmpty(item.ClienteTelefono) ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@ClienteDireccion", (object?)NullIfEmpty(item.ClienteDireccion) ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@BancoTransferencia", (object?)normalizedBanco ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@EfectivoRecibido", (object?)item.EfectivoRecibido ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Cambio", (object?)item.Cambio ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Notas", notasFinal);
+                    folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+                }
+
+                var detalleInputs = item.Detalles
+                    .Select(d => new FolioDetalleInput(
+                        d.ProductoId,
+                        NullIfEmpty(d.DescripcionLibre) ?? NullIfEmpty(d.ProductoNombre),
+                        d.Cantidad,
+                        d.PrecioUnitario))
+                    .ToList();
+                await InsertDetallesAsync(conn, tx, folioId, detalleInputs, ct);
+
+                FolioDto? created = await LoadFolioByIdAsync(conn, tx, folioId, ct);
+                if (created is not null)
+                {
+                    recuperados.Add(created);
+                    await InsertAuditoriaAsync(
+                        conn,
+                        tx,
+                        folioId,
+                        "RECONCILIACION_ESPEJO",
+                        valorAnterior: null,
+                        valorNuevo: JsonSerializer.Serialize(created),
+                        motivo: tag,
+                        usuario: defaultUsuario,
+                        ct);
+                }
+            }
+
+            await tx.CommitAsync(ct);
+            return new ReconcileMirrorResponse(items.Count, yaExistentes, recuperados.Count, recuperados);
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
     }
 }

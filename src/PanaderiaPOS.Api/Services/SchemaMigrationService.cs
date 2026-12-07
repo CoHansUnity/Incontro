@@ -102,6 +102,28 @@ public sealed class SchemaMigrationService
 
             IF COL_LENGTH('pos.Folios', 'Cambio') IS NULL
                 EXEC(N'ALTER TABLE [pos].[Folios] ADD [Cambio] DECIMAL(18,2) NULL;');
+
+            IF OBJECT_ID(N'[pos].[Bancos]', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [pos].[Bancos] (
+                    [Id] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    [Nombre] NVARCHAR(80) NOT NULL UNIQUE,
+                    [Orden] INT NOT NULL CONSTRAINT [DF_Bancos_Orden] DEFAULT (100),
+                    [Activo] BIT NOT NULL CONSTRAINT [DF_Bancos_Activo] DEFAULT (1),
+                    [FechaCreacion] DATETIME2 NOT NULL CONSTRAINT [DF_Bancos_FechaCreacion] DEFAULT (GETUTCDATE())
+                );
+            END
+
+            IF NOT EXISTS (SELECT 1 FROM [pos].[Bancos] WHERE [Nombre] = N'BBVA')
+                INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo]) VALUES (N'BBVA', 1, 1);
+            IF NOT EXISTS (SELECT 1 FROM [pos].[Bancos] WHERE [Nombre] = N'Banorte')
+                INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo]) VALUES (N'Banorte', 2, 1);
+            IF NOT EXISTS (SELECT 1 FROM [pos].[Bancos] WHERE [Nombre] = N'Banamex')
+                INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo]) VALUES (N'Banamex', 3, 1);
+            IF NOT EXISTS (SELECT 1 FROM [pos].[Bancos] WHERE [Nombre] = N'Santander')
+                INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo]) VALUES (N'Santander', 4, 1);
+            IF NOT EXISTS (SELECT 1 FROM [pos].[Bancos] WHERE [Nombre] = N'Mercado Pago')
+                INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo]) VALUES (N'Mercado Pago', 5, 1);
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

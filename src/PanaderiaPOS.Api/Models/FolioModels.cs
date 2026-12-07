@@ -127,3 +127,8 @@ public sealed record FolioRecienteDto(
     decimal? EfectivoRecibido,
     decimal? Cambio,
     IReadOnlyList<FolioRecienteDetalleDto> Detalles);
+
+public sealed record BancoDto(
+    int Id,
+    string Nombre,
+    int Orden);

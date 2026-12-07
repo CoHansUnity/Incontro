@@ -1,17 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=44';
-import { createCliente } from '../api/clientesApi.js?v=44';
-import { cancelarFolio, createFolio, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=44';
-import { printFolioTicket } from '../api/printApi.js?v=44';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=44';
-import { sqliteClient } from '../offline/sqliteClient.js?v=44';
-import { syncQueue } from '../offline/syncQueue.js?v=44';
-import { CartManager } from './cartManager.js?v=44';
-import { mountPosCortesPanel } from './cortesView.js?v=44';
-import { createOpenPriceNumpadController } from './numpadController.js?v=44';
-import { mountSoporteView } from './soporteView.js?v=44';
-import { showToast } from './toast.js?v=44';
-import { uiModal } from './uiModal.js?v=44';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=44';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=45';
+import { createCliente } from '../api/clientesApi.js?v=45';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=45';
+import { printFolioTicket } from '../api/printApi.js?v=45';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=45';
+import { sqliteClient } from '../offline/sqliteClient.js?v=45';
+import { syncQueue } from '../offline/syncQueue.js?v=45';
+import { CartManager } from './cartManager.js?v=45';
+import { mountPosCortesPanel } from './cortesView.js?v=45';
+import { createOpenPriceNumpadController } from './numpadController.js?v=45';
+import { mountSoporteView } from './soporteView.js?v=45';
+import { showToast } from './toast.js?v=45';
+import { uiModal } from './uiModal.js?v=45';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=45';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +21,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=44';
+} from '../utils/ticketPreview.js?v=45';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -279,13 +279,126 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const domDir = document.getElementById('domicilio-direccion');
 
   const transferBox = document.getElementById('transfer-capture-box');
+  const posBankChipsEl = document.getElementById('pos-bank-chips');
+  const posBankOtherInput = document.getElementById('pos-bank-other-input');
   const transferRefInput = document.getElementById('transfer-ref-input');
   const transferTitularInput = document.getElementById('transfer-titular-input');
   const btnTransferVerified = document.getElementById('btn-transfer-verified');
   const btnTransferPending = document.getElementById('btn-transfer-pending');
 
-  let selectedBanco = 'BBVA';
+  const BANCOS_CACHE_KEY = 'incontro_bancos_cache';
+  const DEFAULT_BANCOS = ['BBVA', 'Banorte', 'Banamex', 'Santander', 'Mercado Pago'];
+  const KNOWN_BANK_ACRONYMS = new Set(['HSBC', 'BBVA', 'STP', 'BANCOPPEL']);
+
+  function normalizeBankName(raw) {
+    const collapsed = String(raw || '').trim().replace(/\s+/g, ' ');
+    if (!collapsed || collapsed.toLowerCase() === 'otro') return '';
+    return collapsed
+      .split(' ')
+      .map((w) => {
+        if (KNOWN_BANK_ACRONYMS.has(w.toUpperCase())) return w.toUpperCase();
+        if (w.length === 1) return w.toUpperCase();
+        return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      })
+      .join(' ')
+      .slice(0, 80);
+  }
+
+  function readCachedBancos() {
+    try {
+      const raw = localStorage.getItem(BANCOS_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) {
+          const clean = parsed.map((x) => normalizeBankName(typeof x === 'string' ? x : x?.nombre)).filter(Boolean);
+          if (clean.length) return clean;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [...DEFAULT_BANCOS];
+  }
+
+  function writeCachedBancos(list) {
+    try {
+      localStorage.setItem(BANCOS_CACHE_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  let bancosCatalog = readCachedBancos();
+  let selectedBanco = bancosCatalog[0] || 'BBVA';
   let transferenciaVerificada = true;
+
+  function renderBankChips(container, currentSelected, otherInput, onSelect) {
+    if (!container) return;
+    container.innerHTML = '';
+    const options = [...bancosCatalog, 'Otro'];
+    for (const bankName of options) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `bank-chip-btn ${currentSelected === bankName ? 'active' : ''}`;
+      btn.dataset.bank = bankName;
+      btn.textContent = bankName;
+      btn.addEventListener('click', () => {
+        onSelect(bankName);
+        for (const x of container.querySelectorAll('.bank-chip-btn')) {
+          x.classList.toggle('active', x === btn);
+        }
+        if (otherInput) {
+          const isOther = bankName === 'Otro';
+          otherInput.classList.toggle('hidden', !isOther);
+          if (isOther) {
+            otherInput.focus();
+          } else {
+            otherInput.value = '';
+          }
+        }
+      });
+      container.appendChild(btn);
+    }
+    if (otherInput) {
+      otherInput.classList.toggle('hidden', currentSelected !== 'Otro');
+    }
+  }
+
+  function renderPosBankChips() {
+    renderBankChips(posBankChipsEl, selectedBanco, posBankOtherInput, (val) => {
+      selectedBanco = val;
+    });
+  }
+
+  function rememberBankLocally(rawName) {
+    const clean = normalizeBankName(rawName);
+    if (!clean) return '';
+    const exists = bancosCatalog.some((b) => b.toLowerCase() === clean.toLowerCase());
+    if (!exists) {
+      bancosCatalog = [...bancosCatalog, clean];
+      writeCachedBancos(bancosCatalog);
+    }
+    return clean;
+  }
+
+  async function loadBancosCatalog() {
+    try {
+      if (!navigator.onLine) return;
+      const remote = await fetchBancos();
+      if (Array.isArray(remote) && remote.length) {
+        const names = remote.map((b) => normalizeBankName(typeof b === 'string' ? b : b?.nombre)).filter(Boolean);
+        if (names.length) {
+          bancosCatalog = names;
+          writeCachedBancos(bancosCatalog);
+          if (selectedBanco !== 'Otro' && !bancosCatalog.includes(selectedBanco)) {
+            selectedBanco = bancosCatalog[0] || 'BBVA';
+          }
+        }
+      }
+    } catch {
+      // Keep cached/default banks offline
+    }
+  }
 
   const searchInput = document.getElementById('pos-search-input');
   const pillsContainer = document.getElementById('pos-category-pills');
@@ -450,14 +563,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     syncCashBoxVisibility();
   }
 
-  for (const bBtn of transferBox?.querySelectorAll('.bank-chip-btn') || []) {
-    bBtn.addEventListener('click', () => {
-      selectedBanco = bBtn.dataset.bank || 'BBVA';
-      for (const x of transferBox.querySelectorAll('.bank-chip-btn')) {
-        x.classList.toggle('active', x === bBtn);
-      }
-    });
-  }
+  renderPosBankChips();
 
   function setTransferVerified(val) {
     transferenciaVerificada = val;
@@ -766,6 +872,20 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       return;
     }
 
+    let resolvedBanco = selectedBanco;
+    if (isTransferPayment && selectedBanco === 'Otro') {
+      const customBank = rememberBankLocally(posBankOtherInput?.value || '');
+      if (!customBank) {
+        showToast('Ingresa el nombre del banco.', 'error');
+        posBankOtherInput?.focus();
+        return;
+      }
+      resolvedBanco = customBank;
+      selectedBanco = customBank;
+      if (posBankOtherInput) posBankOtherInput.value = '';
+      renderPosBankChips();
+    }
+
     let efectivoRecibido = null;
     let cambio = null;
     if (isCashPayment) {
@@ -792,7 +912,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       clienteNombre: selectedCanal === 'Domicilio' ? domNombre.value.trim() : null,
       clienteTelefono: selectedCanal === 'Domicilio' ? domTel.value.trim() : null,
       clienteDireccion: selectedCanal === 'Domicilio' ? domDir.value.trim() : null,
-      bancoTransferencia: isTransferPayment ? selectedBanco : null,
+      bancoTransferencia: isTransferPayment ? resolvedBanco : null,
       referenciaTransferencia: isTransferPayment ? transferRef : null,
       titularTransferencia: isTransferPayment && transferTitular ? transferTitular : null,
       transferenciaVerificada: isTransferPayment ? transferenciaVerificada : true,
@@ -1238,17 +1358,25 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       cashRow.append(cashLabel, cashInput, quickRow, changeBox);
 
       const transferRow = document.createElement('div');
-      transferRow.className = 'form-inline hidden';
-      const bankInput = document.createElement('input');
-      bankInput.type = 'text';
-      bankInput.className = 'input-compact';
-      bankInput.placeholder = 'Banco (BBVA, Nu, etc.)';
+      transferRow.className = 'stack-sm hidden';
+      let liqSelectedBanco = bancosCatalog[0] || 'BBVA';
+      const liqBankChips = document.createElement('div');
+      liqBankChips.className = 'bank-chips-grid';
+      const liqOtherInput = document.createElement('input');
+      liqOtherInput.type = 'text';
+      liqOtherInput.className = 'input-compact hidden';
+      liqOtherInput.placeholder = 'Escribe el nombre del banco (ej. HSBC, Scotiabank)...';
+      liqOtherInput.maxLength = 60;
+      liqOtherInput.autocomplete = 'off';
+      renderBankChips(liqBankChips, liqSelectedBanco, liqOtherInput, (val) => {
+        liqSelectedBanco = val;
+      });
       const refInput = document.createElement('input');
       refInput.type = 'text';
       refInput.setAttribute('autocapitalize', 'characters');
       refInput.className = 'input-compact';
       refInput.placeholder = 'Referencia / Rastreo *';
-      transferRow.append(bankInput, refInput);
+      transferRow.append(liqBankChips, liqOtherInput, refInput);
 
       const confirmLiqBtn = document.createElement('button');
       confirmLiqBtn.type = 'button';
@@ -1296,7 +1424,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       confirmLiqBtn.addEventListener('click', async () => {
         const metodo = methodSelect.value;
-        const banco = bankInput.value.trim();
+        let banco = liqSelectedBanco;
         const referencia = refInput.value.trim();
         const due = Number(f.saldoPendiente);
         const recibido = metodo === 'Efectivo' ? (Number(cashInput.value) || 0) : due;
@@ -1305,16 +1433,29 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           showToast('El efectivo recibido es menor al saldo pendiente.', 'error');
           return;
         }
-        if (metodo === 'Transferencia' && referencia.length < 4) {
-          showToast('Ingresa la referencia de transferencia (mín. 4 caracteres).', 'error');
-          return;
+        if (metodo === 'Transferencia') {
+          if (liqSelectedBanco === 'Otro') {
+            const customBank = rememberBankLocally(liqOtherInput.value);
+            if (!customBank) {
+              showToast('Ingresa el nombre del banco.', 'error');
+              liqOtherInput.focus();
+              return;
+            }
+            banco = customBank;
+            renderPosBankChips();
+          }
+          if (referencia.length < 4) {
+            showToast('Ingresa la referencia de transferencia (mín. 4 caracteres).', 'error');
+            refInput.focus();
+            return;
+          }
         }
 
         confirmLiqBtn.disabled = true;
         try {
           await liquidarFolio(f.id, {
             metodoPago: metodo,
-            banco: metodo === 'Transferencia' ? (banco || 'Otro') : null,
+            banco: metodo === 'Transferencia' ? banco : null,
             referencia: metodo === 'Transferencia' ? referencia : null,
             motivo: 'Liquidación de saldo pendiente en Caja POS'
           });
@@ -1620,6 +1761,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   refreshRecentTicketsBadge();
+  await loadBancosCatalog();
+  renderPosBankChips();
   await refreshStatusPill();
   await refreshEnRutaBadge();
   await refreshPendingBalances();

@@ -1,5 +1,5 @@
-import { apiRequest, setAuthToken } from './httpClient.js?v=44';
-import { sqliteClient } from '../offline/sqliteClient.js?v=44';
+import { apiRequest, setAuthToken } from './httpClient.js?v=45';
+import { sqliteClient } from '../offline/sqliteClient.js?v=45';
 
 const TERMINAL_TOKEN_KEY = 'incontro_terminal_token';
 

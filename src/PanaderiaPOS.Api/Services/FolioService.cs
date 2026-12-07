@@ -104,6 +104,7 @@ public sealed class FolioService
 
             bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
             bool isCash = string.Equals(metodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase);
+            string? normalizedBanco = isTransfer ? NormalizeBancoName(req.BancoTransferencia) : null;
             decimal? efectivoRecibido = null;
             decimal? cambio = null;
             if (isCash && req.EfectivoRecibido.HasValue && req.EfectivoRecibido.Value >= 0m)
@@ -111,6 +112,11 @@ public sealed class FolioService
                 decimal montoCobrado = anticipoFinal > 0m ? anticipoFinal : subtotal;
                 efectivoRecibido = Math.Round(req.EfectivoRecibido.Value, 2, MidpointRounding.AwayFromZero);
                 cambio = Math.Max(0m, Math.Round(efectivoRecibido.Value - montoCobrado, 2, MidpointRounding.AwayFromZero));
+            }
+
+            if (isTransfer && normalizedBanco is not null)
+            {
+                await EnsureBancoExistsAsync(conn, tx, normalizedBanco, ct);
             }
 
             int folioId;
@@ -130,7 +136,7 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@ClienteNombre", (object?)NullIfEmpty(req.ClienteNombre) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ClienteTelefono", (object?)NullIfEmpty(req.ClienteTelefono) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ClienteDireccion", (object?)NullIfEmpty(req.ClienteDireccion) ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@BancoTransferencia", isTransfer ? ((object?)NullIfEmpty(req.BancoTransferencia) ?? DBNull.Value) : DBNull.Value);
+                cmd.Parameters.AddWithValue("@BancoTransferencia", isTransfer ? ((object?)normalizedBanco ?? DBNull.Value) : DBNull.Value);
                 cmd.Parameters.AddWithValue("@ReferenciaTransferencia", isTransfer ? ((object?)NullIfEmpty(req.ReferenciaTransferencia) ?? DBNull.Value) : DBNull.Value);
                 cmd.Parameters.AddWithValue("@TitularTransferencia", isTransfer ? ((object?)NullIfEmpty(req.TitularTransferencia) ?? DBNull.Value) : DBNull.Value);
                 cmd.Parameters.AddWithValue("@TransferenciaVerificada", !isTransfer || req.TransferenciaVerificada);
@@ -192,8 +198,13 @@ public sealed class FolioService
                 throw new InvalidOperationException("Este folio ya se encuentra liquidado al 100%.");
 
             bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
-            string? banco = NullIfEmpty(req.Banco ?? req.BancoTransferencia);
+            string? banco = NormalizeBancoName(req.Banco ?? req.BancoTransferencia);
             string? referencia = NullIfEmpty(req.Referencia ?? req.ReferenciaTransferencia);
+
+            if (banco is not null)
+            {
+                await EnsureBancoExistsAsync(conn, tx, banco, ct);
+            }
 
             const string sql = """
                 UPDATE [pos].[Folios]
@@ -849,5 +860,83 @@ public sealed class FolioService
     {
         string trimmed = s?.Trim() ?? string.Empty;
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
+    public async Task<IReadOnlyList<BancoDto>> GetBancosActivosAsync(CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id], [Nombre], [Orden]
+            FROM [pos].[Bancos]
+            WHERE [Activo] = 1
+            ORDER BY [Orden] ASC, [Id] ASC;
+            """;
+
+        var bancos = new List<BancoDto>();
+        await using var cmd = new SqlCommand(sql, conn);
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            bancos.Add(new BancoDto(r.GetInt32(0), r.GetString(1), r.GetInt32(2)));
+        }
+
+        return bancos;
+    }
+
+    private static readonly HashSet<string> KnownBankAcronyms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "HSBC", "BBVA", "STP", "BANCOPPEL"
+    };
+
+    private static string? NormalizeBancoName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+
+        string collapsed = string.Join(' ', raw.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (string.IsNullOrEmpty(collapsed) || string.Equals(collapsed, "Otro", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        string[] words = collapsed.Split(' ');
+        for (int i = 0; i < words.Length; i++)
+        {
+            string w = words[i];
+            if (KnownBankAcronyms.Contains(w))
+            {
+                words[i] = w.ToUpperInvariant();
+            }
+            else if (w.Length == 1)
+            {
+                words[i] = w.ToUpperInvariant();
+            }
+            else
+            {
+                words[i] = char.ToUpperInvariant(w[0]) + w[1..].ToLowerInvariant();
+            }
+        }
+
+        string normalized = string.Join(' ', words);
+        return normalized.Length > 80 ? normalized[..80] : normalized;
+    }
+
+    private static async Task EnsureBancoExistsAsync(SqlConnection conn, SqlTransaction? tx, string? rawBanco, CancellationToken ct)
+    {
+        string? nombre = NormalizeBancoName(rawBanco);
+        if (nombre is null)
+            return;
+
+        const string sql = """
+            IF NOT EXISTS (SELECT 1 FROM [pos].[Bancos] WHERE UPPER([Nombre]) = UPPER(@Nombre))
+            BEGIN
+                INSERT INTO [pos].[Bancos] ([Nombre], [Orden], [Activo])
+                VALUES (@Nombre, 50, 1);
+            END
+            """;
+
+        await using var cmd = new SqlCommand(sql, conn, tx);
+        cmd.Parameters.AddWithValue("@Nombre", nombre);
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 }

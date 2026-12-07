@@ -129,6 +129,14 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        app.MapGet("/api/bancos", async (FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<BancoDto> bancos = await folioService.GetBancosActivosAsync(ct);
+            return Results.Ok(bancos);
+        })
+        .WithTags("Catalogo")
+        .RequireAuthorization("PosAccess");
+
         group.MapGet("/{id:int}/auditoria", async (int id, FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<AuditoriaFolioDto> audit = await folioService.GetAuditoriaByFolioIdAsync(id, ct);

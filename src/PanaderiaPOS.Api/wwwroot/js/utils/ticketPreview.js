@@ -1,5 +1,5 @@
-import { printFolioTicket } from '../api/printApi.js?v=44';
-import { showToast } from '../ui/toast.js?v=44';
+import { printFolioTicket } from '../api/printApi.js?v=45';
+import { showToast } from '../ui/toast.js?v=45';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 

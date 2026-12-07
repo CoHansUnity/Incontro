@@ -5,11 +5,11 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=48';
-import { verificarTransferencia } from '../api/folioApi.js?v=48';
-import { printCorteByConfig } from '../services/printClient.js?v=48';
-import { showToast } from './toast.js?v=48';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=48';
+} from '../api/corteApi.js?v=49';
+import { verificarTransferencia } from '../api/folioApi.js?v=49';
+import { printCorteByConfig } from '../services/printClient.js?v=49';
+import { showToast } from './toast.js?v=49';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=49';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -467,7 +467,10 @@ export async function mountPosCortesPanel(container) {
         showToast(`Corte ${tipo} #${res.corte.id} guardado`, 'success');
       }
       try {
-        await printCorteByConfig(res.corte);
+        const printRes = await printCorteByConfig(res.corte);
+        if (!printRes?.printed) {
+          showToast(printRes?.reason || 'Corte guardado, pero la impresora térmica no respondió.', 'error');
+        }
       } catch {
         showToast('Corte guardado, pero la impresora térmica no respondió.', 'error');
       }

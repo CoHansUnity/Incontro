@@ -1,3 +1,5 @@
+import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=49';
+
 const TOKEN_STORAGE_KEY = 'panaderia_pos_jwt';
 
 const HTTP_STATUS_MESSAGES = {
@@ -76,6 +78,7 @@ export async function apiRequest(url, options = {}) {
         await delay(1200);
         continue;
       }
+      setNetworkOnlineStatus(false);
       throw networkErr;
     }
 
@@ -89,10 +92,13 @@ export async function apiRequest(url, options = {}) {
     }
 
     if (isTransientStatus(response.status) || htmlBody) {
+      setNetworkOnlineStatus(false);
       const error = new Error(RETRY_MESSAGE);
       error.status = response.status || 503;
       throw error;
     }
+
+    setNetworkOnlineStatus(true);
 
     let payload = rawText;
     if (rawText && (contentType.includes('json') || rawText.trimStart().startsWith('{') || rawText.trimStart().startsWith('['))) {

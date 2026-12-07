@@ -629,3 +629,40 @@
   font-size: 0.78rem;
   margin-bottom: 0.15rem;
 }
+
+.offline-status-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
+  width: 100%;
+  padding: 0.55rem 1rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.35;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.offline-status-banner.is-amber {
+  background-color: #fef3c7;
+  color: #78350f;
+  border-bottom: 2px solid #f59e0b;
+}
+
+.offline-status-banner.is-alert {
+  background-color: #ffedd5;
+  color: #9a3412;
+  border-bottom: 2px solid #ea580c;
+}
+
+.offline-status-banner.is-reconnected {
+  background-color: #dcfce7;
+  color: #14532d;
+  border-bottom: 2px solid #22c55e;
+}
+
+@media print {
+  .offline-status-banner {
+    display: none !important;
+  }
+}

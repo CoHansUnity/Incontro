@@ -1,17 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=48';
-import { createCliente } from '../api/clientesApi.js?v=48';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=48';
-import { loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=48';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=48';
-import { sqliteClient } from '../offline/sqliteClient.js?v=48';
-import { syncQueue } from '../offline/syncQueue.js?v=48';
-import { CartManager } from './cartManager.js?v=48';
-import { mountPosCortesPanel } from './cortesView.js?v=48';
-import { createOpenPriceNumpadController } from './numpadController.js?v=48';
-import { mountSoporteView } from './soporteView.js?v=48';
-import { showToast } from './toast.js?v=48';
-import { uiModal } from './uiModal.js?v=48';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=48';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=49';
+import { createCliente } from '../api/clientesApi.js?v=49';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=49';
+import { loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=49';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=49';
+import { sqliteClient } from '../offline/sqliteClient.js?v=49';
+import { syncQueue } from '../offline/syncQueue.js?v=49';
+import { CartManager } from './cartManager.js?v=49';
+import { mountPosCortesPanel } from './cortesView.js?v=49';
+import { createOpenPriceNumpadController } from './numpadController.js?v=49';
+import { mountSoporteView } from './soporteView.js?v=49';
+import { showToast } from './toast.js?v=49';
+import { uiModal } from './uiModal.js?v=49';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=49';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +21,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=48';
+} from '../utils/ticketPreview.js?v=49';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -1043,8 +1043,13 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     try {
-      await printFolioByConfig(folioForPrint, session.nombre);
-      clearPendingPrint(folioForPrint);
+      const printRes = await printFolioByConfig(folioForPrint, session.nombre);
+      if (printRes?.printed) {
+        clearPendingPrint(folioForPrint);
+      } else {
+        markPendingPrint(folioForPrint);
+        showToast('Folio guardado. Impresora no respondió; quedó en Tickets para reimprimir.', 'error');
+      }
     } catch {
       markPendingPrint(folioForPrint);
       showToast('Folio guardado. Impresora no respondió; quedó en Tickets para reimprimir.', 'error');
@@ -1136,12 +1141,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!lastConfirmedFolio) return;
     saleReprintBtn.disabled = true;
     try {
-      await printFolioByConfig(lastConfirmedFolio, lastConfirmedFolio.cajera || session.nombre, {
+      const printRes = await printFolioByConfig(lastConfirmedFolio, lastConfirmedFolio.cajera || session.nombre, {
         onBrowserOnly: () => openTicketPreviewModal(lastConfirmedFolio)
       });
-      clearPendingPrint(lastConfirmedFolio);
+      if (printRes?.printed) {
+        clearPendingPrint(lastConfirmedFolio);
+        showToast('Ticket reimpreso correctamente.', 'success');
+      } else {
+        markPendingPrint(lastConfirmedFolio);
+        showToast(printRes?.reason || 'Impresora no disponible.', 'error');
+      }
       refreshRecentTicketsBadge();
-      showToast('Ticket reimpreso correctamente.', 'success');
     } catch {
       markPendingPrint(lastConfirmedFolio);
       refreshRecentTicketsBadge();
@@ -1692,7 +1702,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     for (const ticket of filtered) {
-      const pending = isFolioPendingPrint(ticket);
+      const pending = Boolean(ticket.printPending) || isFolioPendingPrint(ticket);
       const card = document.createElement('div');
       card.className = `recent-ticket-card ${pending ? 'is-pending-print' : ''}`;
 
@@ -1713,7 +1723,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       const badge = document.createElement('span');
       badge.className = `recent-ticket-badge ${pending ? 'is-pending' : ''}`;
-      badge.textContent = pending ? 'Sin imprimir ⚠' : 'Impreso';
+      badge.textContent = pending ? 'Sin imprimir' : 'Impreso';
 
       top.append(title, badge);
 
@@ -1739,18 +1749,31 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       reprintBtn.addEventListener('click', async () => {
         reprintBtn.disabled = true;
         try {
-          await printFolioByConfig(ticket, ticket.cajera || session.nombre, {
+          const printRes = await printFolioByConfig(ticket, ticket.cajera || session.nombre, {
             onBrowserOnly: () => openTicketPreviewModal(ticket)
           });
-          clearPendingPrint(ticket);
+          if (printRes?.printed) {
+            ticket.printPending = false;
+            clearPendingPrint(ticket);
+            if (ticket.clientRequestId) {
+              try {
+                await sqliteClient.saveAuditMirrorEntry({ ...ticket, printPending: false });
+              } catch { /* ignore */ }
+            }
+            showToast(`Ticket ${folioLabel} reimpreso correctamente.`, 'success');
+          } else {
+            ticket.printPending = true;
+            markPendingPrint(ticket);
+            showToast(printRes?.reason || 'Impresora no disponible.', 'error');
+          }
           refreshRecentTicketsBadge();
           renderRecentTicketsList();
-          showToast(`Ticket ${folioLabel} reimpreso correctamente.`, 'success');
         } catch {
+          ticket.printPending = true;
           markPendingPrint(ticket);
           refreshRecentTicketsBadge();
           renderRecentTicketsList();
-          showToast('PrintAgent no respondió en puerto 5155.', 'error');
+          showToast('No se pudo reimprimir el ticket.', 'error');
         } finally {
           reprintBtn.disabled = false;
         }
@@ -1790,9 +1813,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const byKey = new Map();
     const addNormalized = (raw) => {
       const norm = normalizeFolioForTicket(raw);
+      if (raw?.escposBase64) norm.escposBase64 = raw.escposBase64;
+      if (raw?.printPending) norm.printPending = true;
+      if (raw?.clientRequestId) norm.clientRequestId = raw.clientRequestId;
       const key = getFolioPrintKey(norm) || `${norm.fechaCreacion}-${norm.total}`;
       if (!byKey.has(key)) {
         byKey.set(key, norm);
+      } else if (raw?.printPending || raw?.escposBase64) {
+        const existing = byKey.get(key);
+        if (raw.printPending) existing.printPending = true;
+        if (raw.escposBase64 && !existing.escposBase64) existing.escposBase64 = raw.escposBase64;
+        if (raw.clientRequestId && !existing.clientRequestId) existing.clientRequestId = raw.clientRequestId;
       }
     };
 
@@ -1808,6 +1839,15 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     try {
       const offline = await sqliteClient.getOfflineFolios();
       for (const o of offline || []) addNormalized(o);
+    } catch {
+      // Ignore IDB errors
+    }
+
+    try {
+      const mirrorEntries = await sqliteClient.getAuditMirrorEntries();
+      for (const m of mirrorEntries || []) {
+        addNormalized({ ...m, fechaCreacion: m.fechaCreacionLocal || m.fechaCreacion });
+      }
     } catch {
       // Ignore IDB errors
     }

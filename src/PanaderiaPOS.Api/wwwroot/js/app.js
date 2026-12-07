@@ -1,14 +1,15 @@
-import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=48';
-import { createFolio } from './api/folioApi.js?v=48';
-import { getAuthToken } from './api/httpClient.js?v=48';
-import { checkServerHealth } from './api/syncApi.js?v=48';
-import { sqliteClient } from './offline/sqliteClient.js?v=48';
-import { syncQueue } from './offline/syncQueue.js?v=48';
-import { renderAuthView } from './ui/authView.js?v=48';
-import { renderPosView } from './ui/posView.js?v=48';
-import { renderAdminView } from './ui/adminView.js?v=48';
-import { renderSuperAdminView } from './ui/superadminView.js?v=48';
-import { showToast } from './ui/toast.js?v=48';
+import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=49';
+import { createFolio } from './api/folioApi.js?v=49';
+import { getAuthToken } from './api/httpClient.js?v=49';
+import { checkServerHealth } from './api/syncApi.js?v=49';
+import { sqliteClient } from './offline/sqliteClient.js?v=49';
+import { syncQueue } from './offline/syncQueue.js?v=49';
+import { renderAuthView } from './ui/authView.js?v=49';
+import { renderPosView } from './ui/posView.js?v=49';
+import { renderAdminView } from './ui/adminView.js?v=49';
+import { renderSuperAdminView } from './ui/superadminView.js?v=49';
+import { initNetworkBanner, setNetworkOnlineStatus } from './services/networkBanner.js?v=49';
+import { showToast } from './ui/toast.js?v=49';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -44,6 +45,7 @@ async function updateNetworkStatus() {
       : 'Servidor: Sin conexión';
   }
   globalNodeFooter?.classList.toggle('amber', !online || isBackup);
+  setNetworkOnlineStatus(online);
 }
 
 async function updateSyncQueueBadge() {
@@ -222,6 +224,7 @@ async function bootstrap() {
     await tryFlushOutbox();
   });
   window.addEventListener('offline', updateNetworkStatus);
+  initNetworkBanner();
   updateNetworkStatus();
 
   document.getElementById('nav-superadmin')?.addEventListener('click', () => navigateSuperAdmin('superadmin'));

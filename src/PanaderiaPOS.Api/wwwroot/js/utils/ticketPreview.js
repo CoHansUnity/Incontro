@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=48';
-import { showToast } from '../ui/toast.js?v=48';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=49';
+import { showToast } from '../ui/toast.js?v=49';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -534,15 +534,20 @@ export function openTicketPreviewModal(folioData, options = {}) {
   reprintBtn.addEventListener('click', async () => {
     reprintBtn.disabled = true;
     try {
-      await printFolioByConfig(folio, folio.cajera);
-      clearPendingPrint(folio);
-      showToast(`Ticket ${folioLabel} enviado a impresora térmica.`, 'success');
+      const printRes = await printFolioByConfig(folio, folio.cajera);
+      if (printRes?.printed) {
+        clearPendingPrint(folio);
+        showToast(`Ticket ${folioLabel} enviado a impresora térmica.`, 'success');
+      } else {
+        markPendingPrint(folio);
+        showToast(printRes?.reason || 'Impresora no disponible. Queda en cola pendiente.', 'error');
+      }
       if (typeof options.onPrinted === 'function') {
         await options.onPrinted(folio);
       }
     } catch {
       markPendingPrint(folio);
-      showToast('PrintAgent no respondió en puerto 5155. Queda en cola pendiente.', 'error');
+      showToast('No se pudo imprimir el ticket. Queda en cola pendiente.', 'error');
       if (typeof options.onPrinted === 'function') {
         await options.onPrinted(folio);
       }
@@ -706,10 +711,14 @@ export function openCortePreviewModal(corteData) {
   printThermalBtn.addEventListener('click', async () => {
     printThermalBtn.disabled = true;
     try {
-      await printCorteByConfig(corte);
-      showToast(`Corte ${tipo} enviado a impresora térmica.`, 'success');
+      const printRes = await printCorteByConfig(corte);
+      if (printRes?.printed) {
+        showToast(`Corte ${tipo} enviado a impresora térmica.`, 'success');
+      } else {
+        showToast(printRes?.reason || 'La impresora térmica no respondió.', 'error');
+      }
     } catch {
-      showToast('PrintAgent no respondió en puerto 5155.', 'error');
+      showToast('La impresora térmica no respondió.', 'error');
     } finally {
       printThermalBtn.disabled = false;
     }

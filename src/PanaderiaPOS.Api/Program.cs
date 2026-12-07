@@ -107,7 +107,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseDefaultFiles();
-app.UseStaticFiles(new StaticFileOptions
+StaticFileOptions staticFileOptions = new()
 {
     OnPrepareResponse = ctx =>
     {
@@ -143,7 +143,8 @@ app.UseStaticFiles(new StaticFileOptions
             ctx.Context.Response.Headers["Pragma"] = "no-cache";
         }
     }
-});
+};
+app.UseStaticFiles(staticFileOptions);
 
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -160,5 +161,6 @@ app.MapCorteEndpoints();
 app.MapSoporteEndpoints();
 app.MapUsuariosEndpoints();
 app.MapGet("/favicon.ico", () => Results.Redirect("/favicon.svg", permanent: false)).AllowAnonymous();
+app.MapFallbackToFile("index.html", staticFileOptions);
 
 app.Run();

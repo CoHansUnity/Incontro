@@ -224,6 +224,29 @@
         </div>
       </div>
 
+      <div id="pos-cash-box" class="pos-cash-box" aria-label="Cobro en Efectivo">
+        <div class="pos-cash-input-row">
+          <label for="pos-cash-received" class="pos-cash-label">Efectivo recibido ($)</label>
+          <input
+            id="pos-cash-received"
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            min="0"
+            class="input-compact pos-cash-input"
+            placeholder="0.00"
+          />
+        </div>
+        <div class="pos-cash-quick-row" role="group" aria-label="Montos rápidos en efectivo">
+          <button type="button" class="pos-cash-quick-btn" data-cash-quick="exact">Exacto</button>
+          <button type="button" class="pos-cash-quick-btn" data-cash-quick="50">$50</button>
+          <button type="button" class="pos-cash-quick-btn" data-cash-quick="100">$100</button>
+          <button type="button" class="pos-cash-quick-btn" data-cash-quick="200">$200</button>
+          <button type="button" class="pos-cash-quick-btn" data-cash-quick="500">$500</button>
+        </div>
+        <div id="pos-cash-change-box" class="pos-cash-change-box is-short" aria-live="polite">Falta por recibir: $0.00</div>
+      </div>
+
       <button id="btn-confirm-folio" type="button" class="btn-confirm-pos">Confirmar e Imprimir</button>
       <button id="btn-last-sale-receipt" type="button" class="btn btn-secondary btn-sm hidden">Ver / Reimprimir Recibo</button>
     </div>
@@ -354,4 +377,20 @@
     />
   </div>
   <div id="recent-tickets-list" class="recent-tickets-list"></div>
+</dialog>
+
+<dialog id="sale-completed-modal" class="pos-modal sale-completed-modal" aria-labelledby="sale-completed-title">
+  <div class="pos-modal-header">
+    <div>
+      <h3 id="sale-completed-title" class="pos-modal-title">Venta Registrada</h3>
+      <p id="sale-completed-subtitle" class="pos-modal-subtitle"></p>
+    </div>
+  </div>
+  <div id="sale-completed-breakdown" class="sale-completed-breakdown"></div>
+  <div id="sale-completed-change" class="sale-completed-change hidden"></div>
+  <div class="sale-completed-actions">
+    <button id="btn-sale-view-receipt" type="button" class="btn btn-secondary">Ver Recibo</button>
+    <button id="btn-sale-reprint" type="button" class="btn btn-secondary">Reimprimir</button>
+    <button id="btn-sale-done" type="button" class="btn btn-primary btn-auto">Listo / Nueva Venta</button>
+  </div>
 </dialog>

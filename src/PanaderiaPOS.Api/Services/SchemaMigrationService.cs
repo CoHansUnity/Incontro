@@ -96,6 +96,12 @@ public sealed class SchemaMigrationService
 
             IF COL_LENGTH('pos.Productos', 'Icono') IS NULL
                 EXEC(N'ALTER TABLE [pos].[Productos] ADD [Icono] NVARCHAR(40) NULL;');
+
+            IF COL_LENGTH('pos.Folios', 'EfectivoRecibido') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [EfectivoRecibido] DECIMAL(18,2) NULL;');
+
+            IF COL_LENGTH('pos.Folios', 'Cambio') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Folios] ADD [Cambio] DECIMAL(18,2) NULL;');
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

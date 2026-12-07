@@ -1,17 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=43';
-import { createCliente } from '../api/clientesApi.js?v=43';
-import { cancelarFolio, createFolio, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=43';
-import { printFolioTicket } from '../api/printApi.js?v=43';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=43';
-import { sqliteClient } from '../offline/sqliteClient.js?v=43';
-import { syncQueue } from '../offline/syncQueue.js?v=43';
-import { CartManager } from './cartManager.js?v=43';
-import { mountPosCortesPanel } from './cortesView.js?v=43';
-import { createOpenPriceNumpadController } from './numpadController.js?v=43';
-import { mountSoporteView } from './soporteView.js?v=43';
-import { showToast } from './toast.js?v=43';
-import { uiModal } from './uiModal.js?v=43';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=43';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=44';
+import { createCliente } from '../api/clientesApi.js?v=44';
+import { cancelarFolio, createFolio, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=44';
+import { printFolioTicket } from '../api/printApi.js?v=44';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=44';
+import { sqliteClient } from '../offline/sqliteClient.js?v=44';
+import { syncQueue } from '../offline/syncQueue.js?v=44';
+import { CartManager } from './cartManager.js?v=44';
+import { mountPosCortesPanel } from './cortesView.js?v=44';
+import { createOpenPriceNumpadController } from './numpadController.js?v=44';
+import { mountSoporteView } from './soporteView.js?v=44';
+import { showToast } from './toast.js?v=44';
+import { uiModal } from './uiModal.js?v=44';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=44';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +21,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=43';
+} from '../utils/ticketPreview.js?v=44';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -90,6 +90,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const recentTicketsCloseBtn = document.getElementById('btn-close-recent-tickets');
   const recentTicketsSearchInput = document.getElementById('recent-tickets-search');
   const recentTicketsList = document.getElementById('recent-tickets-list');
+  const cashBox = document.getElementById('pos-cash-box');
+  const cashReceivedInput = document.getElementById('pos-cash-received');
+  const cashChangeBox = document.getElementById('pos-cash-change-box');
+  const saleCompletedModal = document.getElementById('sale-completed-modal');
+  const saleCompletedTitle = document.getElementById('sale-completed-title');
+  const saleCompletedSubtitle = document.getElementById('sale-completed-subtitle');
+  const saleCompletedBreakdown = document.getElementById('sale-completed-breakdown');
+  const saleCompletedChange = document.getElementById('sale-completed-change');
+  const saleViewReceiptBtn = document.getElementById('btn-sale-view-receipt');
+  const saleReprintBtn = document.getElementById('btn-sale-reprint');
+  const saleDoneBtn = document.getElementById('btn-sale-done');
 
   let activeNodeName = '';
 
@@ -383,11 +394,60 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   });
 
+  function getAmountToChargeNow() {
+    const subtotal = cart.getSubtotal();
+    if (paymentMode === 'anticipo') {
+      return Math.min(subtotal, Math.max(0, Number(anticipoInput.value) || 0));
+    }
+    return selectedCanal === 'Domicilio' ? 0 : subtotal;
+  }
+
+  function updateCashChangeDisplay() {
+    if (!cashChangeBox) return;
+    const toCharge = getAmountToChargeNow();
+    const raw = (cashReceivedInput?.value || '').trim();
+    const received = raw === '' ? NaN : Number(raw);
+
+    if (!Number.isFinite(received) || received < toCharge) {
+      const paidSoFar = Number.isFinite(received) ? Math.max(0, received) : 0;
+      const missing = Math.max(0, toCharge - paidSoFar);
+      cashChangeBox.textContent = `Falta por recibir: ${formatMxn(missing)}`;
+      cashChangeBox.classList.remove('is-ok');
+      cashChangeBox.classList.add('is-short');
+    } else {
+      const change = Math.max(0, received - toCharge);
+      cashChangeBox.textContent = `Cambio a entregar: ${formatMxn(change)}`;
+      cashChangeBox.classList.remove('is-short');
+      cashChangeBox.classList.add('is-ok');
+    }
+  }
+
+  function syncCashBoxVisibility() {
+    if (!cashBox) return;
+    const isCash = selectedMetodoPago === 'Efectivo';
+    const hasPaymentNow = paymentMode === 'anticipo' ? Number(anticipoInput.value || 0) > 0 : selectedCanal !== 'Domicilio';
+    cashBox.classList.toggle('hidden', !(isCash && hasPaymentNow));
+    updateCashChangeDisplay();
+  }
+
+  cashReceivedInput?.addEventListener('input', updateCashChangeDisplay);
+
+  for (const qBtn of cashBox?.querySelectorAll('.pos-cash-quick-btn') || []) {
+    qBtn.addEventListener('click', () => {
+      const val = qBtn.dataset.cashQuick;
+      if (!cashReceivedInput) return;
+      const amount = val === 'exact' ? getAmountToChargeNow() : Number(val || 0);
+      cashReceivedInput.value = Number(amount).toFixed(2);
+      updateCashChangeDisplay();
+    });
+  }
+
   function syncTransferBoxVisibility() {
     if (!transferBox) return;
     const isTransfer = selectedMetodoPago === 'Transferencia';
     const hasPaymentNow = paymentMode === 'anticipo' ? Number(anticipoInput.value || 0) > 0 : selectedCanal !== 'Domicilio';
     transferBox.classList.toggle('hidden', !(isTransfer && hasPaymentNow));
+    syncCashBoxVisibility();
   }
 
   for (const bBtn of transferBox?.querySelectorAll('.bank-chip-btn') || []) {
@@ -586,6 +646,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const totalItems = cart.items.reduce((sum, i) => sum + i.cantidad, 0);
     if (mobileSummaryEl) mobileSummaryEl.textContent = `Ver Orden · ${totalItems} ítems`;
     if (mobileTotalEl) mobileTotalEl.textContent = formatMxn(subtotal);
+    syncCashBoxVisibility();
   }
 
   function renderCart() {
@@ -695,6 +756,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     const hasImmediatePayment = anticipo > 0 || selectedCanal !== 'Domicilio';
     const isTransferPayment = selectedMetodoPago === 'Transferencia' && hasImmediatePayment;
+    const isCashPayment = selectedMetodoPago === 'Efectivo' && hasImmediatePayment;
     const transferRef = (transferRefInput?.value || '').trim();
     const transferTitular = (transferTitularInput?.value || '').trim();
 
@@ -702,6 +764,22 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       showToast('Captura el Folio / Clave de rastreo de la transferencia (mín. 4 caracteres).', 'error');
       transferRefInput?.focus();
       return;
+    }
+
+    let efectivoRecibido = null;
+    let cambio = null;
+    if (isCashPayment) {
+      const montoACobrar = anticipo > 0 ? anticipo : subtotal;
+      const rawCash = (cashReceivedInput?.value || '').trim();
+      const parsedCash = rawCash === '' ? NaN : Number(rawCash);
+      if (!Number.isFinite(parsedCash) || parsedCash < montoACobrar) {
+        showToast('Captura el efectivo recibido (debe ser igual o mayor al monto a cobrar).', 'error');
+        cashReceivedInput?.focus();
+        cashReceivedInput?.select?.();
+        return;
+      }
+      efectivoRecibido = Number(parsedCash.toFixed(2));
+      cambio = Number(Math.max(0, efectivoRecibido - montoACobrar).toFixed(2));
     }
 
     const clienteUuid = createLocalUuid();
@@ -718,6 +796,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       referenciaTransferencia: isTransferPayment ? transferRef : null,
       titularTransferencia: isTransferPayment && transferTitular ? transferTitular : null,
       transferenciaVerificada: isTransferPayment ? transferenciaVerificada : true,
+      efectivoRecibido,
+      cambio,
       detalles: cart.items.map((i) => ({
         productoId: i.productoId,
         descripcionLibre: i.descripcionLibre,
@@ -727,12 +807,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     };
 
     let folioForPrint;
+    let savedOffline = false;
     try {
       if (!navigator.onLine) throw new Error('offline');
       const res = await createFolio(payload);
       folioForPrint = res.folio;
       showToast(`Folio #${folioForPrint.numeroFolioConsecutivo} (${folioForPrint.estado}) creado.`, 'success');
     } catch {
+      savedOffline = true;
       const localId = `OFF-${String(Date.now()).slice(-4)}`;
       const saldoPendiente = Number((subtotal - anticipo).toFixed(2));
       const estado = selectedCanal === 'Domicilio'
@@ -748,6 +830,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         anticipo,
         saldoPendiente,
         metodoPago: selectedMetodoPago,
+        efectivoRecibido,
+        cambio,
         bancoTransferencia: payload.bancoTransferencia,
         referenciaTransferencia: payload.referenciaTransferencia,
         titularTransferencia: payload.titularTransferencia,
@@ -776,7 +860,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     lastConfirmedFolio = normalizeFolioForTicket({
       ...folioForPrint,
-      cajera: session.nombre
+      cajera: session.nombre,
+      efectivoRecibido: folioForPrint.efectivoRecibido ?? efectivoRecibido,
+      cambio: folioForPrint.cambio ?? cambio
     });
     if (lastSaleReceiptBtn) {
       const fLabel = lastConfirmedFolio.numeroFolioConsecutivo
@@ -789,6 +875,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     cart.clear();
     selectedClienteId = null;
     updateClientDebtAlert(null);
+    if (cashReceivedInput) cashReceivedInput.value = '';
     if (transferRefInput) transferRefInput.value = '';
     if (transferTitularInput) transferTitularInput.value = '';
     setTransferVerified(true);
@@ -798,6 +885,76 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     refreshRecentTicketsBadge();
     await refreshEnRutaBadge();
     await refreshPendingBalances();
+    openSaleCompletedModal(lastConfirmedFolio, savedOffline);
+  });
+
+  function openSaleCompletedModal(folio, isOffline) {
+    if (!saleCompletedModal || !folio) return;
+    const folioLabel = folio.numeroFolioConsecutivo
+      ? `#${String(folio.numeroFolioConsecutivo).padStart(4, '0')}`
+      : (folio.localId || 'OFFLINE');
+    if (saleCompletedTitle) {
+      saleCompletedTitle.textContent = `Venta Registrada · Folio ${folioLabel}`;
+    }
+    if (saleCompletedSubtitle) {
+      saleCompletedSubtitle.textContent = isOffline
+        ? 'Guardado en cola offline (se sincronizará al recuperar red)'
+        : 'Sincronizado correctamente en servidor';
+    }
+    if (saleCompletedBreakdown) {
+      saleCompletedBreakdown.innerHTML = '';
+      const lines = [`Total: ${formatMxn(folio.total)}`];
+      if (folio.anticipo > 0 && folio.saldoPendiente > 0) {
+        lines.push(`Anticipo: ${formatMxn(folio.anticipo)} · Saldo Pendiente: ${formatMxn(folio.saldoPendiente)}`);
+      }
+      lines.push(`Método: ${folio.metodoPago || 'Efectivo'}`);
+      if (folio.efectivoRecibido !== null && folio.efectivoRecibido !== undefined) {
+        lines.push(`Efectivo recibido: ${formatMxn(folio.efectivoRecibido)}`);
+      }
+      for (const text of lines) {
+        const row = document.createElement('div');
+        row.textContent = text;
+        saleCompletedBreakdown.appendChild(row);
+      }
+    }
+    if (saleCompletedChange) {
+      if (folio.metodoPago === 'Efectivo' && folio.cambio !== null && folio.cambio !== undefined) {
+        saleCompletedChange.textContent = `Cambio a entregar: ${formatMxn(folio.cambio)}`;
+        saleCompletedChange.classList.remove('hidden');
+      } else {
+        saleCompletedChange.classList.add('hidden');
+      }
+    }
+    if (typeof saleCompletedModal.showModal === 'function') {
+      if (!saleCompletedModal.open) saleCompletedModal.showModal();
+    } else {
+      saleCompletedModal.setAttribute('open', '');
+    }
+  }
+
+  saleDoneBtn?.addEventListener('click', () => saleCompletedModal?.close?.());
+  saleViewReceiptBtn?.addEventListener('click', () => {
+    if (!lastConfirmedFolio) return;
+    saleCompletedModal?.close?.();
+    openTicketPreviewModal(lastConfirmedFolio, {
+      onPrinted: () => refreshRecentTicketsBadge()
+    });
+  });
+  saleReprintBtn?.addEventListener('click', async () => {
+    if (!lastConfirmedFolio) return;
+    saleReprintBtn.disabled = true;
+    try {
+      await printFolioTicket(lastConfirmedFolio, lastConfirmedFolio.cajera || session.nombre);
+      clearPendingPrint(lastConfirmedFolio);
+      refreshRecentTicketsBadge();
+      showToast('Ticket reimpreso correctamente.', 'success');
+    } catch {
+      markPendingPrint(lastConfirmedFolio);
+      refreshRecentTicketsBadge();
+      showToast('PrintAgent no respondió en puerto 5155.', 'error');
+    } finally {
+      saleReprintBtn.disabled = false;
+    }
   });
 
   async function loadPendingFolios() {

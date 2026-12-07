@@ -1077,3 +1077,115 @@ dialog.recent-tickets-modal {
   gap: 0.45rem;
   margin-top: 0.2rem;
 }
+
+/* Cobro en Efectivo y Cambio en Vivo */
+.pos-cash-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background-color: #fffdf9;
+  margin-bottom: 0.6rem;
+}
+
+.pos-cash-input-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pos-cash-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #3d2c20;
+}
+
+.pos-cash-input {
+  width: 125px;
+  text-align: right;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.pos-cash-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pos-cash-quick-btn {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 0.25rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid #d4ccc3;
+  background-color: #ffffff;
+  color: #3d2c20;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-cash-quick-btn:hover {
+  border-color: #b45309;
+  background-color: #fff3e0;
+}
+
+.pos-cash-change-box {
+  padding: 0.48rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.pos-cash-change-box.is-ok {
+  background-color: #e9f5ec;
+  border: 1px solid #9bd0a8;
+  color: #1b5e20;
+}
+
+.pos-cash-change-box.is-short {
+  background-color: #fff3e0;
+  border: 1px solid #ffb74d;
+  color: #b45309;
+}
+
+dialog.sale-completed-modal {
+  width: min(460px, calc(100vw - 1.5rem));
+}
+
+.sale-completed-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  background-color: #faf7f2;
+  border: 1px solid var(--border-color);
+  font-size: 0.9rem;
+  color: #2c1e16;
+}
+
+.sale-completed-change {
+  margin: 0.75rem 0;
+  padding: 0.9rem;
+  border-radius: 12px;
+  background-color: #e9f5ec;
+  border: 2px solid #66bb6a;
+  color: #1b5e20;
+  font-size: 1.4rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+.sale-completed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.85rem;
+}

@@ -88,7 +88,8 @@ public sealed class FolioService
                     [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
                     [Subtotal], [Anticipo], [SaldoPendiente], [EstadoPago], [MetodoPago],
                     [FechaCierre], [CajeraId], [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
-                    [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada]
+                    [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada],
+                    [EfectivoRecibido], [Cambio]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
@@ -96,11 +97,21 @@ public sealed class FolioService
                     @Subtotal, @Anticipo, @SaldoPendiente, @EstadoPago, @MetodoPago,
                     CASE WHEN @Estado = N'Pagada' THEN SYSDATETIME() ELSE NULL END,
                     @CajeraId, @ClienteId, @ClienteNombre, @ClienteTelefono, @ClienteDireccion,
-                    @BancoTransferencia, @ReferenciaTransferencia, @TitularTransferencia, @TransferenciaVerificada
+                    @BancoTransferencia, @ReferenciaTransferencia, @TitularTransferencia, @TransferenciaVerificada,
+                    @EfectivoRecibido, @Cambio
                 );
                 """;
 
             bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
+            bool isCash = string.Equals(metodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase);
+            decimal? efectivoRecibido = null;
+            decimal? cambio = null;
+            if (isCash && req.EfectivoRecibido.HasValue && req.EfectivoRecibido.Value >= 0m)
+            {
+                decimal montoCobrado = anticipoFinal > 0m ? anticipoFinal : subtotal;
+                efectivoRecibido = Math.Round(req.EfectivoRecibido.Value, 2, MidpointRounding.AwayFromZero);
+                cambio = Math.Max(0m, Math.Round(efectivoRecibido.Value - montoCobrado, 2, MidpointRounding.AwayFromZero));
+            }
 
             int folioId;
             await using (var cmd = new SqlCommand(insertFolioSql, conn, tx))
@@ -123,6 +134,8 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@ReferenciaTransferencia", isTransfer ? ((object?)NullIfEmpty(req.ReferenciaTransferencia) ?? DBNull.Value) : DBNull.Value);
                 cmd.Parameters.AddWithValue("@TitularTransferencia", isTransfer ? ((object?)NullIfEmpty(req.TitularTransferencia) ?? DBNull.Value) : DBNull.Value);
                 cmd.Parameters.AddWithValue("@TransferenciaVerificada", !isTransfer || req.TransferenciaVerificada);
+                cmd.Parameters.AddWithValue("@EfectivoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
@@ -449,7 +462,8 @@ public sealed class FolioService
                    ISNULL(u.[Nombre], N'Cajera') AS Cajera,
                    f.[ClienteNombre], f.[ClienteTelefono], f.[ClienteDireccion],
                    f.[TipoCanal], f.[MetodoPago], f.[EstadoPago], f.[Estado],
-                   f.[Subtotal], f.[Anticipo], f.[SaldoPendiente]
+                   f.[Subtotal], f.[Anticipo], f.[SaldoPendiente],
+                   f.[EfectivoRecibido], f.[Cambio]
             FROM [pos].[Folios] f
             LEFT JOIN [pos].[Usuarios] u ON u.[Id] = f.[CajeraId]
             WHERE CAST(f.[FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
@@ -460,7 +474,8 @@ public sealed class FolioService
             int Id, int Consecutivo, DateTime FechaCreacion, string Cajera,
             string? ClienteNombre, string? ClienteTelefono, string? ClienteDireccion,
             string Canal, string? MetodoPago, string EstadoPago, string Estado,
-            decimal Subtotal, decimal Anticipo, decimal SaldoPendiente)>();
+            decimal Subtotal, decimal Anticipo, decimal SaldoPendiente,
+            decimal? EfectivoRecibido, decimal? Cambio)>();
 
         await using (var cmd = new SqlCommand(sql, conn))
         {
@@ -482,7 +497,9 @@ public sealed class FolioService
                     r.GetString(10),
                     r.GetDecimal(11),
                     r.GetDecimal(12),
-                    r.GetDecimal(13)));
+                    r.GetDecimal(13),
+                    r.IsDBNull(14) ? null : r.GetDecimal(14),
+                    r.IsDBNull(15) ? null : r.GetDecimal(15)));
             }
         }
 
@@ -540,8 +557,8 @@ public sealed class FolioService
                 h.Subtotal,
                 h.Anticipo,
                 h.SaldoPendiente,
-                null,
-                null,
+                h.EfectivoRecibido,
+                h.Cambio,
                 (IReadOnlyList<FolioRecienteDetalleDto>?)dets ?? Array.Empty<FolioRecienteDetalleDto>()));
         }
 
@@ -706,7 +723,8 @@ public sealed class FolioService
                    [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
                    [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada],
                    [EstadoPago], [FechaLiquidacion], [MetodoPagoLiquidacion],
-                   [BancoLiquidacion], [ReferenciaLiquidacion], [UsuarioLiquidacion]
+                   [BancoLiquidacion], [ReferenciaLiquidacion], [UsuarioLiquidacion],
+                   [EfectivoRecibido], [Cambio]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -745,7 +763,9 @@ public sealed class FolioService
                 r.IsDBNull(22) ? null : r.GetString(22),
                 r.IsDBNull(23) ? null : r.GetString(23),
                 r.IsDBNull(24) ? null : r.GetString(24),
-                r.IsDBNull(25) ? null : r.GetString(25));
+                r.IsDBNull(25) ? null : r.GetString(25),
+                r.IsDBNull(26) ? null : r.GetDecimal(26),
+                r.IsDBNull(27) ? null : r.GetDecimal(27));
         }
 
         const string detSql = """

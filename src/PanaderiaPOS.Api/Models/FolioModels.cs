@@ -19,7 +19,9 @@ public sealed record CreateFolioRequest(
     string? BancoTransferencia = null,
     string? ReferenciaTransferencia = null,
     string? TitularTransferencia = null,
-    bool TransferenciaVerificada = true);
+    bool TransferenciaVerificada = true,
+    decimal? EfectivoRecibido = null,
+    decimal? Cambio = null);
 
 public sealed record LiquidarFolioRequest(
     string MetodoPago,
@@ -81,7 +83,9 @@ public sealed record FolioDto(
     string? MetodoPagoLiquidacion = null,
     string? BancoLiquidacion = null,
     string? ReferenciaLiquidacion = null,
-    string? UsuarioLiquidacion = null);
+    string? UsuarioLiquidacion = null,
+    decimal? EfectivoRecibido = null,
+    decimal? Cambio = null);
 
 public sealed record PendientesCobroResponse(
     int Count,

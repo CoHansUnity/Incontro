@@ -5,11 +5,11 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=46';
-import { verificarTransferencia } from '../api/folioApi.js?v=46';
-import { printCorteTicket } from '../api/printApi.js?v=46';
-import { showToast } from './toast.js?v=46';
-import { openTicketPreviewModal } from '../utils/ticketPreview.js?v=46';
+} from '../api/corteApi.js?v=47';
+import { verificarTransferencia } from '../api/folioApi.js?v=47';
+import { printCorteTicket } from '../api/printApi.js?v=47';
+import { showToast } from './toast.js?v=47';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=47';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -426,7 +426,19 @@ export async function mountPosCortesPanel(container) {
   btnZ.className = 'btn btn-primary btn-auto';
   btnZ.textContent = 'Ejecutar Corte Final (Z) e Imprimir';
 
-  actions.append(notesInput, btnX, btnZ);
+  const btnPreviewCorte = document.createElement('button');
+  btnPreviewCorte.type = 'button';
+  btnPreviewCorte.className = 'btn btn-secondary';
+  btnPreviewCorte.textContent = 'Ver / Imprimir Corte 80mm';
+  btnPreviewCorte.addEventListener('click', () => {
+    if (!currentPreview) {
+      showToast('Aún no hay datos de corte cargados.', 'error');
+      return;
+    }
+    openCortePreviewModal(currentPreview);
+  });
+
+  actions.append(notesInput, btnX, btnZ, btnPreviewCorte);
   const today = new Date().toISOString().slice(0, 10);
   const transferencias = createTransferenciasSection(() => ({ desde: today, hasta: today }));
   const auditoria = createAuditoriaFoliosSection(() => ({ desde: today, hasta: today }));
@@ -525,6 +537,7 @@ export async function mountAdminCortesPanel(container) {
         <th>Efectivo</th>
         <th>Transf/Tarj</th>
         <th>Usuario</th>
+        <th>Acciones</th>
       </tr>
     </thead>
   `;
@@ -548,7 +561,7 @@ export async function mountAdminCortesPanel(container) {
       if (!rows.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 8;
+        td.colSpan = 9;
         td.textContent = 'No hay cortes registrados en el rango seleccionado.';
         tr.appendChild(td);
         tbody.appendChild(tr);
@@ -570,6 +583,14 @@ export async function mountAdminCortesPanel(container) {
             td.textContent = v;
             tr.appendChild(td);
           }
+          const actionTd = document.createElement('td');
+          const viewCorteBtn = document.createElement('button');
+          viewCorteBtn.type = 'button';
+          viewCorteBtn.className = 'btn btn-secondary btn-sm';
+          viewCorteBtn.textContent = 'Ver / Imprimir Corte 80mm';
+          viewCorteBtn.addEventListener('click', () => openCortePreviewModal(r));
+          actionTd.appendChild(viewCorteBtn);
+          tr.appendChild(actionTd);
           tbody.appendChild(tr);
         }
       }

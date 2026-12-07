@@ -11,7 +11,7 @@ namespace PanaderiaPOS.Api.Services;
 /// </summary>
 public sealed class FolioService
 {
-    private static readonly HashSet<string> ValidCanales = new(StringComparer.OrdinalIgnoreCase) { "Mostrador", "Domicilio" };
+    private static readonly HashSet<string> ValidCanales = new(StringComparer.OrdinalIgnoreCase) { "Mostrador", "Para Llevar", "Domicilio" };
     private static readonly HashSet<string> ValidMetodosPago = new(StringComparer.OrdinalIgnoreCase) { "Efectivo", "Transferencia", "Tarjeta" };
 
     private readonly SqlConnectionFactory _connectionFactory;
@@ -855,14 +855,18 @@ public sealed class FolioService
 
     private static string DetermineInitialEstado(string tipoCanal, decimal saldoPendiente)
     {
-        if (tipoCanal == "Domicilio")
+        if (tipoCanal is "Domicilio" or "Para Llevar")
             return saldoPendiente > 0 ? "EnRuta" : "Pagada";
 
         return saldoPendiente == 0 ? "Pagada" : "Abierta";
     }
 
-    private static string NormalizeCanal(string raw) =>
-        string.Equals(raw, "Domicilio", StringComparison.OrdinalIgnoreCase) ? "Domicilio" : "Mostrador";
+    private static string NormalizeCanal(string raw)
+    {
+        if (string.Equals(raw, "Para Llevar", StringComparison.OrdinalIgnoreCase)) return "Para Llevar";
+        if (string.Equals(raw, "Domicilio", StringComparison.OrdinalIgnoreCase)) return "Domicilio";
+        return "Mostrador";
+    }
 
     private static string NormalizeMetodoPago(string raw)
     {

@@ -260,7 +260,7 @@ public sealed class CorteService
                 ISNULL(MIN([NumeroFolioConsecutivo]), 0) AS FolioIni,
                 ISNULL(MAX([NumeroFolioConsecutivo]), 0) AS FolioFin,
                 ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [TipoCanal] = N'Mostrador' THEN [Anticipo] ELSE 0 END), 0) AS TotalMostrador,
-                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [TipoCanal] = N'Domicilio' THEN [Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN [Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
                 ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Efectivo' THEN [Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
                 ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Transferencia' THEN [Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
                 ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Tarjeta' THEN [Anticipo] ELSE 0 END), 0) AS TotalTarjeta,

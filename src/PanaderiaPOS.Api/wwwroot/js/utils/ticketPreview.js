@@ -1,7 +1,8 @@
-import { printFolioTicket } from '../api/printApi.js?v=46';
-import { showToast } from '../ui/toast.js?v=46';
+import { printCorteTicket, printFolioTicket } from '../api/printApi.js?v=47';
+import { showToast } from '../ui/toast.js?v=47';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function readPendingPrintsMap() {
   try {
@@ -33,8 +34,7 @@ export function getFolioPrintKey(folio) {
 }
 
 export function getPendingPrints() {
-  const map = readPendingPrintsMap();
-  return Object.values(map);
+  return Object.values(readPendingPrintsMap());
 }
 
 export function getPendingPrintsCount() {
@@ -44,8 +44,7 @@ export function getPendingPrintsCount() {
 export function isFolioPendingPrint(folio) {
   const key = getFolioPrintKey(folio);
   if (!key) return false;
-  const map = readPendingPrintsMap();
-  return Boolean(map[key]);
+  return Boolean(readPendingPrintsMap()[key]);
 }
 
 export function markPendingPrint(folio) {
@@ -66,6 +65,11 @@ export function clearPendingPrint(folio) {
   }
 }
 
+function isTakeoutChannel(canal) {
+  const c = String(canal || '').trim().toLowerCase();
+  return c === 'para llevar' || c === 'domicilio';
+}
+
 export function normalizeFolioForTicket(raw) {
   const consecutivo = raw?.numeroFolioConsecutivo ?? raw?.consecutivo ?? null;
   const total = Number(raw?.total ?? raw?.subtotal ?? 0);
@@ -84,7 +88,8 @@ export function normalizeFolioForTicket(raw) {
           precioUnitario,
           importe,
           subtotal: importe,
-          destinoImpresion: d.destinoImpresion || 'Cocina'
+          destinoImpresion: d.destinoImpresion || 'Cocina',
+          notas: d.notas || null
         };
       })
     : [];
@@ -103,6 +108,8 @@ export function normalizeFolioForTicket(raw) {
     estado: raw?.estado || 'Pagada',
     estadoPago: raw?.estadoPago || (saldoPendiente > 0 ? 'Anticipo' : 'Pagado'),
     metodoPago: raw?.metodoPago || 'Efectivo',
+    bancoTransferencia: raw?.bancoTransferencia ?? raw?.banco ?? null,
+    referenciaTransferencia: raw?.referenciaTransferencia ?? null,
     subtotal,
     total,
     anticipo,
@@ -117,6 +124,132 @@ function formatMxn(val) {
   return `$${Number(val || 0).toFixed(2)}`;
 }
 
+function formatTicketDateTime(isoDate) {
+  const d = new Date(isoDate || Date.now());
+  if (Number.isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  let hours = d.getHours();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+  const hh = String(hours).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${mi}:${ss} ${ampm}`;
+}
+
+function convertHundredsEs(n) {
+  const unidades = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'];
+  const especiales = ['DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISEIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE'];
+  const decenas = ['', '', 'VEINTE', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
+  const centenas = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
+
+  if (n === 100) return 'CIEN';
+  const parts = [];
+  const c = Math.floor(n / 100);
+  const r = n % 100;
+  if (c > 0) parts.push(centenas[c]);
+  if (r > 0) {
+    if (r < 10) parts.push(unidades[r]);
+    else if (r < 20) parts.push(especiales[r - 10]);
+    else if (r < 30) parts.push(r === 20 ? 'VEINTE' : `VEINTI${unidades[r - 20]}`);
+    else {
+      const d = Math.floor(r / 10);
+      const u = r % 10;
+      parts.push(u === 0 ? decenas[d] : `${decenas[d]} Y ${unidades[u]}`);
+    }
+  }
+  return parts.join(' ');
+}
+
+function numberToSpanishWords(n) {
+  if (n === 0) return 'CERO';
+  if (n === 1) return 'UN';
+  if (n < 1000) return convertHundredsEs(n);
+  if (n < 1_000_000) {
+    const miles = Math.floor(n / 1000);
+    const resto = n % 1000;
+    const milesTxt = miles === 1 ? 'MIL' : `${convertHundredsEs(miles)} MIL`;
+    return resto === 0 ? milesTxt : `${milesTxt} ${convertHundredsEs(resto)}`;
+  }
+  const millones = Math.floor(n / 1_000_000);
+  const rest = n % 1_000_000;
+  const millTxt = millones === 1 ? 'UN MILLON' : `${convertHundredsEs(millones)} MILLONES`;
+  return rest === 0 ? millTxt : `${millTxt} ${numberToSpanishWords(rest)}`;
+}
+
+export function convertAmountToSpanishWords(amount) {
+  const safe = Math.max(0, Number(amount || 0));
+  let entero = Math.floor(safe);
+  let centavos = Math.round((safe - entero) * 100);
+  if (centavos === 100) {
+    entero += 1;
+    centavos = 0;
+  }
+  return `${numberToSpanishWords(entero)} PESOS ${String(centavos).padStart(2, '0')}/100 M.N.`;
+}
+
+function createIncontroEmblemSvg() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'ticket-80mm-logo');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const bg = document.createElementNS(SVG_NS, 'rect');
+  bg.setAttribute('width', '64');
+  bg.setAttribute('height', '64');
+  bg.setAttribute('rx', '14');
+  bg.setAttribute('fill', '#181410');
+
+  const ring = document.createElementNS(SVG_NS, 'circle');
+  ring.setAttribute('cx', '32');
+  ring.setAttribute('cy', '32');
+  ring.setAttribute('r', '22');
+  ring.setAttribute('fill', 'none');
+  ring.setAttribute('stroke', '#ffffff');
+  ring.setAttribute('stroke-width', '2.5');
+
+  const letter = document.createElementNS(SVG_NS, 'text');
+  letter.setAttribute('x', '32');
+  letter.setAttribute('y', '41');
+  letter.setAttribute('text-anchor', 'middle');
+  letter.setAttribute('font-family', 'Georgia, serif');
+  letter.setAttribute('font-size', '28');
+  letter.setAttribute('font-weight', '700');
+  letter.setAttribute('fill', '#ffffff');
+  letter.textContent = 'I';
+
+  svg.append(bg, ring, letter);
+  return svg;
+}
+
+function appendFiscalHeader(paper) {
+  const logoWrap = document.createElement('div');
+  logoWrap.className = 'ticket-80mm-center';
+  logoWrap.appendChild(createIncontroEmblemSvg());
+
+  const brand = document.createElement('div');
+  brand.className = 'ticket-80mm-center ticket-80mm-brand';
+  brand.textContent = 'INCONTRO';
+
+  const fiscalLines = [
+    'RFC: IMA9612046S8',
+    'FRAY ANDRES DE URDANETA NO. 1970-B',
+    'COL. JARDINES DE LA CRUZ 2DA. SECCION',
+    'GUADALAJARA, JALISCO, MEXICO CP 44950'
+  ];
+  const fiscalBox = document.createElement('div');
+  fiscalBox.className = 'ticket-80mm-center ticket-80mm-fiscal';
+  for (const l of fiscalLines) {
+    const div = document.createElement('div');
+    div.textContent = l;
+    fiscalBox.appendChild(div);
+  }
+
+  paper.append(logoWrap, brand, fiscalBox);
+}
+
 let activeDialog = null;
 
 function ensureTicketDialog() {
@@ -129,6 +262,17 @@ function ensureTicketDialog() {
   document.body.appendChild(dialog);
   activeDialog = dialog;
   return dialog;
+}
+
+function triggerBrowserPrint() {
+  document.body.classList.add('printing-thermal-ticket');
+  const cleanup = () => {
+    document.body.classList.remove('printing-thermal-ticket');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  setTimeout(cleanup, 1500);
 }
 
 export function openTicketPreviewModal(folioData, options = {}) {
@@ -148,7 +292,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
   title.textContent = `Recibo Térmico · Folio ${folioLabel}`;
   const sub = document.createElement('p');
   sub.className = 'pos-modal-subtitle';
-  sub.textContent = 'Vista previa 80 mm';
+  sub.textContent = 'Vista previa 80 mm (Cliente + Comandas Internas)';
   titleWrap.append(title, sub);
 
   const closeBtn = document.createElement('button');
@@ -161,34 +305,54 @@ export function openTicketPreviewModal(folioData, options = {}) {
   const paper = document.createElement('div');
   paper.className = 'ticket-80mm-paper';
 
-  const brand = document.createElement('div');
-  brand.className = 'ticket-80mm-center ticket-80mm-brand';
-  brand.textContent = 'INCONTRO';
-  const brandSub = document.createElement('div');
-  brandSub.className = 'ticket-80mm-center ticket-80mm-sub';
-  brandSub.textContent = 'Panadería & Café';
+  appendFiscalHeader(paper);
+
+  const sepTop = document.createElement('div');
+  sepTop.className = 'ticket-80mm-sep';
+  paper.appendChild(sepTop);
 
   const meta = document.createElement('div');
   meta.className = 'ticket-80mm-meta';
-  const dt = new Date(folio.fechaCreacion).toLocaleString('es-MX', {
-    dateStyle: 'short',
-    timeStyle: 'short'
-  });
+  const dt = formatTicketDateTime(folio.fechaCreacion);
+  const isTakeout = isTakeoutChannel(folio.canal);
 
   const metaLines = [
-    `Folio: ${folioLabel}`,
-    `Fecha: ${dt}`,
-    `Cajera: ${folio.cajera}`,
-    `Canal: ${folio.canal}`
+    `FOLIO: ${folioLabel}`,
+    `FECHA: ${dt}`,
+    `CAJERO: ${folio.cajera}`
   ];
-  if (folio.clienteNombre) metaLines.push(`Cliente: ${folio.clienteNombre}`);
-  if (folio.canal === 'Domicilio' && folio.clienteTelefono) metaLines.push(`Tel: ${folio.clienteTelefono}`);
-  if (folio.canal === 'Domicilio' && folio.clienteDireccion) metaLines.push(`Dir: ${folio.clienteDireccion}`);
-
   for (const line of metaLines) {
     const div = document.createElement('div');
     div.textContent = line;
     meta.appendChild(div);
+  }
+  paper.appendChild(meta);
+
+  if (isTakeout) {
+    const banner = document.createElement('div');
+    banner.className = 'ticket-80mm-center ticket-80mm-takeout-badge';
+    banner.textContent = '*** PARA LLEVAR ***';
+    paper.appendChild(banner);
+    if (folio.clienteNombre || folio.clienteTelefono) {
+      const cliMeta = document.createElement('div');
+      cliMeta.className = 'ticket-80mm-meta';
+      if (folio.clienteNombre) {
+        const d = document.createElement('div');
+        d.textContent = `CLIENTE: ${folio.clienteNombre}`;
+        cliMeta.appendChild(d);
+      }
+      if (folio.clienteTelefono) {
+        const d = document.createElement('div');
+        d.textContent = `TEL: ${folio.clienteTelefono}`;
+        cliMeta.appendChild(d);
+      }
+      paper.appendChild(cliMeta);
+    }
+  } else {
+    const canalLine = document.createElement('div');
+    canalLine.className = 'ticket-80mm-meta';
+    canalLine.textContent = 'CANAL: MOSTRADOR';
+    paper.appendChild(canalLine);
   }
 
   const sep1 = document.createElement('div');
@@ -200,11 +364,11 @@ export function openTicketPreviewModal(folioData, options = {}) {
   const itemsHead = document.createElement('div');
   itemsHead.className = 'ticket-80mm-item-row ticket-80mm-item-head';
   const hCant = document.createElement('span');
-  hCant.textContent = 'Cant';
+  hCant.textContent = 'CANT';
   const hProd = document.createElement('span');
-  hProd.textContent = 'Producto';
+  hProd.textContent = 'DESCRIPCION';
   const hImp = document.createElement('span');
-  hImp.textContent = 'Importe';
+  hImp.textContent = 'IMPORTE';
   itemsHead.append(hCant, hProd, hImp);
   itemsWrap.appendChild(itemsHead);
 
@@ -219,6 +383,13 @@ export function openTicketPreviewModal(folioData, options = {}) {
     imp.textContent = formatMxn(d.importe);
     row.append(c, p, imp);
     itemsWrap.appendChild(row);
+
+    if (d.notas) {
+      const noteRow = document.createElement('div');
+      noteRow.className = 'ticket-80mm-item-note';
+      noteRow.textContent = `> ${d.notas}`;
+      itemsWrap.appendChild(noteRow);
+    }
   }
 
   const sep2 = document.createElement('div');
@@ -238,25 +409,120 @@ export function openTicketPreviewModal(folioData, options = {}) {
     totals.appendChild(r);
   };
 
-  addTotalRow('Subtotal:', formatMxn(folio.subtotal));
   addTotalRow('TOTAL:', formatMxn(folio.total), true);
-  if (folio.anticipo > 0 && folio.saldoPendiente > 0) {
-    addTotalRow('Anticipo:', formatMxn(folio.anticipo));
-    addTotalRow('Saldo Pendiente:', formatMxn(folio.saldoPendiente), true);
+  const wordsEl = document.createElement('div');
+  wordsEl.className = 'ticket-80mm-words';
+  wordsEl.textContent = `SON: ${convertAmountToSpanishWords(folio.total)}`;
+  totals.appendChild(wordsEl);
+
+  const sep3 = document.createElement('div');
+  sep3.className = 'ticket-80mm-sep';
+
+  const payBox = document.createElement('div');
+  payBox.className = 'ticket-80mm-totals';
+  const addPayRow = (label, value, bold = false) => {
+    const r = document.createElement('div');
+    r.className = bold ? 'ticket-80mm-total-row is-bold' : 'ticket-80mm-total-row';
+    const l = document.createElement('span');
+    l.textContent = label;
+    const v = document.createElement('span');
+    v.textContent = value;
+    r.append(l, v);
+    payBox.appendChild(r);
+  };
+
+  addPayRow('FORMA DE PAGO:', (folio.metodoPago || 'Efectivo').toUpperCase());
+  if (String(folio.metodoPago || '').toLowerCase() === 'transferencia' && folio.bancoTransferencia) {
+    addPayRow('BANCO:', folio.bancoTransferencia);
   }
-  addTotalRow('Método:', folio.metodoPago || 'Efectivo');
   if (folio.efectivoRecibido !== null && folio.efectivoRecibido !== undefined) {
-    addTotalRow('Efectivo recibido:', formatMxn(folio.efectivoRecibido));
+    addPayRow('EFECTIVO RECIBIDO:', formatMxn(folio.efectivoRecibido));
   }
   if (folio.cambio !== null && folio.cambio !== undefined) {
-    addTotalRow('Cambio:', formatMxn(folio.cambio));
+    addPayRow('CAMBIO:', formatMxn(folio.cambio));
+  }
+  if (folio.anticipo > 0 && folio.saldoPendiente > 0) {
+    addPayRow('ANTICIPO:', formatMxn(folio.anticipo));
+    addPayRow('SALDO PENDIENTE:', formatMxn(folio.saldoPendiente), true);
   }
 
   const footer = document.createElement('div');
   footer.className = 'ticket-80mm-center ticket-80mm-footer';
-  footer.textContent = '¡Gracias por su preferencia!';
+  footer.innerHTML = '<div>ESTE NO ES UN COMPROBANTE FISCAL</div><div>GRACIAS POR SU PREFERENCIA</div>';
 
-  paper.append(brand, brandSub, meta, sep1, itemsWrap, sep2, totals, footer);
+  paper.append(sep1, itemsWrap, sep2, totals, sep3, payBox, footer);
+
+  // =====================================================
+  // CORTE PARCIAL + COMANDAS INTERNAS (BARRA / COCINA)
+  // =====================================================
+  const barraItems = folio.detalles.filter((d) => String(d.destinoImpresion || '').toLowerCase() === 'barra');
+  const cocinaItems = folio.detalles.filter((d) => String(d.destinoImpresion || '').toLowerCase() !== 'barra');
+  const groups = [];
+  if (barraItems.length) groups.push({ station: 'BARRA', items: barraItems });
+  if (cocinaItems.length) groups.push({ station: 'COCINA', items: cocinaItems });
+
+  if (groups.length) {
+    const cutDiv = document.createElement('div');
+    cutDiv.className = 'ticket-80mm-partial-cut';
+    cutDiv.textContent = '✂ CORTE PARCIAL — COMANDA(S) INTERNA(S)';
+    paper.appendChild(cutDiv);
+
+    groups.forEach((grp, idx) => {
+      if (idx > 0) {
+        const subCut = document.createElement('div');
+        subCut.className = 'ticket-80mm-partial-cut';
+        subCut.textContent = '✂ CORTE PARCIAL';
+        paper.appendChild(subCut);
+      }
+
+      const comandaBox = document.createElement('div');
+      comandaBox.className = 'ticket-80mm-comanda';
+
+      const banner = document.createElement('div');
+      banner.className = isTakeout
+        ? 'ticket-80mm-comanda-giant'
+        : 'ticket-80mm-comanda-counter';
+      banner.textContent = isTakeout ? '*** PARA LLEVAR ***' : '== MOSTRADOR ==';
+      comandaBox.appendChild(banner);
+
+      const cMeta = document.createElement('div');
+      cMeta.className = 'ticket-80mm-meta';
+      const metaRows = [
+        `ESTACION: ${grp.station}   FOLIO: ${folioLabel}`,
+        `FECHA: ${dt}`,
+        `CAJERO: ${folio.cajera}`
+      ];
+      if (folio.clienteNombre) metaRows.push(`CLIENTE: ${folio.clienteNombre}`);
+      for (const mr of metaRows) {
+        const d = document.createElement('div');
+        d.textContent = mr;
+        cMeta.appendChild(d);
+      }
+      comandaBox.appendChild(cMeta);
+
+      const eqSep = document.createElement('div');
+      eqSep.className = 'ticket-80mm-eq-sep';
+      eqSep.textContent = '================================';
+      comandaBox.appendChild(eqSep);
+
+      const cItems = document.createElement('div');
+      cItems.className = 'ticket-80mm-comanda-items';
+      for (const item of grp.items) {
+        const line = document.createElement('div');
+        line.className = 'ticket-80mm-comanda-item';
+        line.textContent = `${Number(item.cantidad)} ${item.productoNombre}`;
+        cItems.appendChild(line);
+        if (item.notas) {
+          const note = document.createElement('div');
+          note.className = 'ticket-80mm-item-note';
+          note.textContent = `  > ${item.notas}`;
+          cItems.appendChild(note);
+        }
+      }
+      comandaBox.appendChild(cItems);
+      paper.appendChild(comandaBox);
+    });
+  }
 
   const actions = document.createElement('div');
   actions.className = 'ticket-preview-actions ticket-preview-no-print';
@@ -289,18 +555,173 @@ export function openTicketPreviewModal(folioData, options = {}) {
   browserPrintBtn.type = 'button';
   browserPrintBtn.className = 'btn btn-secondary';
   browserPrintBtn.textContent = 'Imprimir Navegador / PDF';
-  browserPrintBtn.addEventListener('click', () => {
-    document.body.classList.add('printing-thermal-ticket');
-    const cleanup = () => {
-      document.body.classList.remove('printing-thermal-ticket');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    window.print();
-    setTimeout(cleanup, 1500);
-  });
+  browserPrintBtn.addEventListener('click', triggerBrowserPrint);
 
   actions.append(reprintBtn, browserPrintBtn);
+  dialog.append(header, paper, actions);
+
+  if (typeof dialog.showModal === 'function') {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
+}
+
+export function openCortePreviewModal(corteData) {
+  const corte = corteData || {};
+  const dialog = ensureTicketDialog();
+  dialog.innerHTML = '';
+
+  const tipo = String(corte.tipoCorte || 'X').toUpperCase() === 'Z' ? 'Z' : 'X';
+  const fechaCorte = corte.fechaCorte || new Date().toISOString();
+  const fechaIni = corte.fechaInicio || new Date(new Date(fechaCorte).setHours(0, 0, 0, 0)).toISOString();
+  const totalEfectivo = Number(corte.totalEfectivo || 0);
+  const totalTarjeta = Number(corte.totalTarjeta || 0);
+  const totalTransfer = Number(corte.totalTransferencia || 0);
+  const otros = Math.max(0, Number(corte.totalPrecioAbierto || 0));
+  const depositos = Number(corte.depositosEfectivo || 0);
+  const retiros = Number(corte.retirosEfectivo || 0);
+  const propinasPagadas = Number(corte.propinasPagadas || 0);
+  const propinasTarjeta = Number(corte.propinasTarjeta || 0);
+
+  const saldoFinal = totalEfectivo + totalTarjeta + totalTransfer + otros + depositos - retiros - propinasPagadas;
+  const efectivoFinal = totalEfectivo + depositos - retiros - propinasPagadas;
+  const totalFormasPago = totalEfectivo + totalTarjeta + totalTransfer;
+
+  const declEfectivo = corte.declaradoEfectivo ?? efectivoFinal;
+  const declTarjeta = corte.declaradoTarjeta ?? totalTarjeta;
+  const declTransfer = corte.declaradoTransferencia ?? totalTransfer;
+  const declOtros = corte.declaradoOtros ?? 0;
+  const declTotal = declEfectivo + declTarjeta + declTransfer + declOtros;
+  const diff = declTotal - (efectivoFinal + totalTarjeta + totalTransfer);
+
+  const header = document.createElement('div');
+  header.className = 'pos-modal-header ticket-preview-no-print';
+  const titleWrap = document.createElement('div');
+  const title = document.createElement('h3');
+  title.className = 'pos-modal-title';
+  title.textContent = `Corte de Caja ${tipo} · 80 mm`;
+  const sub = document.createElement('p');
+  sub.className = 'pos-modal-subtitle';
+  sub.textContent = `Folios #${corte.folioInicial ?? 0} a #${corte.folioFinal ?? 0}`;
+  titleWrap.append(title, sub);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'btn btn-secondary btn-sm';
+  closeBtn.textContent = 'Cerrar';
+  closeBtn.addEventListener('click', () => dialog.close?.());
+  header.append(titleWrap, closeBtn);
+
+  const paper = document.createElement('div');
+  paper.className = 'ticket-80mm-paper';
+
+  appendFiscalHeader(paper);
+
+  const corteTitle = document.createElement('div');
+  corteTitle.className = 'ticket-80mm-center ticket-80mm-brand';
+  corteTitle.textContent = `CORTE DE CAJA ${tipo}`;
+  paper.appendChild(corteTitle);
+
+  const addSection = (sectionTitle, rows) => {
+    const sep = document.createElement('div');
+    sep.className = 'ticket-80mm-sep';
+    paper.appendChild(sep);
+
+    if (sectionTitle) {
+      const h = document.createElement('div');
+      h.className = 'ticket-80mm-section-title';
+      h.textContent = sectionTitle;
+      paper.appendChild(h);
+    }
+
+    const box = document.createElement('div');
+    box.className = 'ticket-80mm-totals';
+    for (const [label, value, bold] of rows) {
+      const r = document.createElement('div');
+      r.className = bold ? 'ticket-80mm-total-row is-bold' : 'ticket-80mm-total-row';
+      const l = document.createElement('span');
+      l.textContent = label;
+      const v = document.createElement('span');
+      v.textContent = value;
+      r.append(l, v);
+      box.appendChild(r);
+    }
+    paper.appendChild(box);
+  };
+
+  addSection(null, [
+    ['DEL:', formatTicketDateTime(fechaIni)],
+    ['AL:', formatTicketDateTime(fechaCorte)],
+    ['TURNO / CAJERA:', corte.usuario || 'Cajera'],
+    ['CAJA - ESTACION:', corte.estacion || 'CAJA 01']
+  ]);
+
+  addSection('CAJA', [
+    ['+EFECTIVO:', formatMxn(totalEfectivo)],
+    ['+TARJETA:', formatMxn(totalTarjeta)],
+    ['+TRANSFER:', formatMxn(totalTransfer)],
+    ['+OTROS:', formatMxn(otros)],
+    ['+DEPOSITOS EFECTIVO:', formatMxn(depositos)],
+    ['-RETIROS EFECTIVO:', formatMxn(retiros)],
+    ['-PROPINAS PAGADAS:', formatMxn(propinasPagadas)],
+    ['=SALDO FINAL:', formatMxn(saldoFinal), true],
+    ['EFECTIVO FINAL:', formatMxn(efectivoFinal), true]
+  ]);
+
+  addSection('FORMA DE PAGO VENTAS', [
+    ['EFECTIVO:', formatMxn(totalEfectivo)],
+    ['TARJETA DEBITO/CREDITO:', formatMxn(totalTarjeta)],
+    ['TRANSFERENCIA:', formatMxn(totalTransfer)],
+    ['TOTAL FORMAS DE PAGO:', formatMxn(totalFormasPago), true]
+  ]);
+
+  addSection('FORMA DE PAGO PROPINA', [
+    ['TARJETA DEBITO/CREDITO:', formatMxn(propinasTarjeta)],
+    ['TOTAL FORMAS PAGO PROPINA:', formatMxn(propinasTarjeta), true]
+  ]);
+
+  addSection(null, [
+    ['FOLIO INICIAL:', `#${corte.folioInicial ?? 0}`],
+    ['FOLIO FINAL:', `#${corte.folioFinal ?? 0}`]
+  ]);
+
+  const diffSign = diff >= 0 ? '+' : '-';
+  addSection('DECLARACION DE CAJERO', [
+    ['EFECTIVO:', formatMxn(declEfectivo)],
+    ['TARJETA:', formatMxn(declTarjeta)],
+    ['TRANSFER:', formatMxn(declTransfer)],
+    ['OTROS:', formatMxn(declOtros)],
+    ['TOTAL:', formatMxn(declTotal), true],
+    ['SOBRANTE(+) O FALTANTE(-):', `${diffSign}${formatMxn(Math.abs(diff))}`, true]
+  ]);
+
+  const actions = document.createElement('div');
+  actions.className = 'ticket-preview-actions ticket-preview-no-print';
+
+  const printThermalBtn = document.createElement('button');
+  printThermalBtn.type = 'button';
+  printThermalBtn.className = 'btn btn-primary';
+  printThermalBtn.textContent = 'Imprimir en Térmica';
+  printThermalBtn.addEventListener('click', async () => {
+    printThermalBtn.disabled = true;
+    try {
+      await printCorteTicket(corte);
+      showToast(`Corte ${tipo} enviado a impresora térmica.`, 'success');
+    } catch {
+      showToast('PrintAgent no respondió en puerto 5155.', 'error');
+    } finally {
+      printThermalBtn.disabled = false;
+    }
+  });
+
+  const browserPrintBtn = document.createElement('button');
+  browserPrintBtn.type = 'button';
+  browserPrintBtn.className = 'btn btn-secondary';
+  browserPrintBtn.textContent = 'Imprimir Navegador / PDF';
+  browserPrintBtn.addEventListener('click', triggerBrowserPrint);
+
+  actions.append(printThermalBtn, browserPrintBtn);
   dialog.append(header, paper, actions);
 
   if (typeof dialog.showModal === 'function') {

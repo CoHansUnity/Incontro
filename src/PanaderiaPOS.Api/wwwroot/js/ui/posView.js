@@ -1,17 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=46';
-import { createCliente } from '../api/clientesApi.js?v=46';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=46';
-import { printFolioTicket } from '../api/printApi.js?v=46';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=46';
-import { sqliteClient } from '../offline/sqliteClient.js?v=46';
-import { syncQueue } from '../offline/syncQueue.js?v=46';
-import { CartManager } from './cartManager.js?v=46';
-import { mountPosCortesPanel } from './cortesView.js?v=46';
-import { createOpenPriceNumpadController } from './numpadController.js?v=46';
-import { mountSoporteView } from './soporteView.js?v=46';
-import { showToast } from './toast.js?v=46';
-import { uiModal } from './uiModal.js?v=46';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=46';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=47';
+import { createCliente } from '../api/clientesApi.js?v=47';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=47';
+import { printFolioTicket } from '../api/printApi.js?v=47';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=47';
+import { sqliteClient } from '../offline/sqliteClient.js?v=47';
+import { syncQueue } from '../offline/syncQueue.js?v=47';
+import { CartManager } from './cartManager.js?v=47';
+import { mountPosCortesPanel } from './cortesView.js?v=47';
+import { createOpenPriceNumpadController } from './numpadController.js?v=47';
+import { mountSoporteView } from './soporteView.js?v=47';
+import { showToast } from './toast.js?v=47';
+import { uiModal } from './uiModal.js?v=47';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=47';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +21,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=46';
+} from '../utils/ticketPreview.js?v=47';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -624,17 +624,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   function setCanal(canal) {
     selectedCanal = canal;
+    const isTakeout = canal === 'Para Llevar' || canal === 'Domicilio';
     btnMostrador.className = `channel-btn ${canal === 'Mostrador' ? 'active-mostrador' : ''}`;
-    btnDomicilio.className = `channel-btn ${canal === 'Domicilio' ? 'active-domicilio' : ''}`;
-    domicilioBanner.classList.toggle('hidden', canal !== 'Domicilio');
-    domicilioBox.classList.toggle('hidden', canal !== 'Domicilio');
-    if (canal === 'Domicilio') renderClientSuggestions();
+    btnDomicilio.className = `channel-btn ${isTakeout ? 'active-domicilio' : ''}`;
+    domicilioBanner.classList.toggle('hidden', !isTakeout);
+    domicilioBox.classList.toggle('hidden', !isTakeout);
+    if (isTakeout) renderClientSuggestions();
     syncTransferBoxVisibility();
     updateTotals();
   }
 
   btnMostrador.addEventListener('click', () => setCanal('Mostrador'));
-  btnDomicilio.addEventListener('click', () => setCanal('Domicilio'));
+  btnDomicilio.addEventListener('click', () => setCanal('Para Llevar'));
 
   function setPaymentMode(mode) {
     paymentMode = mode;
@@ -899,6 +900,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       return;
     }
 
+    const isTakeout = selectedCanal === 'Para Llevar' || selectedCanal === 'Domicilio';
     if (selectedCanal === 'Domicilio' && (!domNombre.value.trim() || !domDir.value.trim())) {
       showToast('En Domicilio debes capturar Nombre y Dirección del cliente.', 'error');
       return;
@@ -955,9 +957,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       anticipo,
       metodoPago: selectedMetodoPago,
       clienteId: selectedClienteId,
-      clienteNombre: selectedCanal === 'Domicilio' ? domNombre.value.trim() : null,
-      clienteTelefono: selectedCanal === 'Domicilio' ? domTel.value.trim() : null,
-      clienteDireccion: selectedCanal === 'Domicilio' ? domDir.value.trim() : null,
+      clienteNombre: isTakeout ? (domNombre.value.trim() || null) : null,
+      clienteTelefono: isTakeout ? (domTel.value.trim() || null) : null,
+      clienteDireccion: isTakeout ? (domDir.value.trim() || null) : null,
       bancoTransferencia: isTransferPayment ? resolvedBanco : null,
       referenciaTransferencia: isTransferPayment ? transferRef : null,
       titularTransferencia: isTransferPayment && transferTitular ? transferTitular : null,

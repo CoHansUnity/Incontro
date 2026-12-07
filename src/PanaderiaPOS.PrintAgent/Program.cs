@@ -24,10 +24,10 @@ app.MapGet("/health", (IConfiguration cfg) => Results.Ok(new
     printerTarget = $"{cfg["Printer:IpAddress"]}:{cfg.GetValue("Printer:Port", 9100)}"
 }));
 
-app.MapPost("/print/ticket", async (
+async Task<IResult> HandlePrintTicket(
     PrintTicketRequest req,
     TcpPrinterSender sender,
-    CancellationToken ct) =>
+    CancellationToken ct)
 {
     (byte[] rawBytes, string preview) = EscPosTicketBuilder.Build(req);
     (bool simulated, string target, string? savedFile) = await sender.SendAsync(rawBytes, preview, req.FolioDisplay, ct);
@@ -41,12 +41,12 @@ app.MapPost("/print/ticket", async (
         bytes = rawBytes.Length,
         preview
     });
-});
+}
 
-app.MapPost("/print/corte", async (
+async Task<IResult> HandlePrintCorte(
     PrintCorteRequest req,
     TcpPrinterSender sender,
-    CancellationToken ct) =>
+    CancellationToken ct)
 {
     (byte[] rawBytes, string preview) = EscPosTicketBuilder.BuildCorte(req);
     string label = $"CORTE-{req.TipoCorte}-{req.FolioFinal}";
@@ -61,6 +61,11 @@ app.MapPost("/print/corte", async (
         bytes = rawBytes.Length,
         preview
     });
-});
+}
+
+app.MapPost("/print/ticket", HandlePrintTicket);
+app.MapPost("/api/print/ticket", HandlePrintTicket);
+app.MapPost("/print/corte", HandlePrintCorte);
+app.MapPost("/api/print/corte", HandlePrintCorte);
 
 app.Run();

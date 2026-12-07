@@ -5,7 +5,8 @@ public sealed record PrintTicketItem(
     decimal Cantidad,
     decimal PrecioUnitario,
     decimal Importe,
-    string DestinoImpresion);
+    string DestinoImpresion,
+    string? Notas = null);
 
 public sealed record PrintTicketRequest(
     string FolioDisplay,
@@ -24,7 +25,9 @@ public sealed record PrintTicketRequest(
     string? BancoTransferencia = null,
     string? ReferenciaTransferencia = null,
     string? TitularTransferencia = null,
-    bool TransferenciaVerificada = true);
+    bool TransferenciaVerificada = true,
+    decimal? EfectivoRecibido = null,
+    decimal? Cambio = null);
 
 public sealed record PrintCorteRequest(
     string TipoCorte,
@@ -41,4 +44,14 @@ public sealed record PrintCorteRequest(
     int FoliosCanceladosCount,
     string Usuario,
     DateTime FechaCorte,
-    string? Notas);
+    string? Notas = null,
+    DateTime? FechaInicio = null,
+    string? Estacion = "CAJA 01",
+    decimal DepositosEfectivo = 0m,
+    decimal RetirosEfectivo = 0m,
+    decimal PropinasPagadas = 0m,
+    decimal PropinasTarjeta = 0m,
+    decimal? DeclaradoEfectivo = null,
+    decimal? DeclaradoTarjeta = null,
+    decimal? DeclaradoTransferencia = null,
+    decimal? DeclaradoOtros = null);

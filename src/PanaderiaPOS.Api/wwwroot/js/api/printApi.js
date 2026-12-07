@@ -27,12 +27,15 @@ export async function printFolioTicket(folio, cajeraNombre = '') {
     referenciaTransferencia: folio.referenciaTransferencia || null,
     titularTransferencia: folio.titularTransferencia || null,
     transferenciaVerificada: folio.transferenciaVerificada !== false,
+    efectivoRecibido: folio.efectivoRecibido ?? null,
+    cambio: folio.cambio ?? null,
     items: (folio.detalles || []).map((d) => ({
       nombre: d.descripcionLibre || d.productoNombre || 'Artículo',
       cantidad: Number(d.cantidad),
       precioUnitario: Number(d.precioUnitario),
-      importe: Number(d.importe),
-      destinoImpresion: d.destinoImpresion || 'Cocina'
+      importe: Number(d.importe ?? d.subtotal ?? (Number(d.cantidad) * Number(d.precioUnitario))),
+      destinoImpresion: d.destinoImpresion || 'Cocina',
+      notas: d.notas || null
     }))
   };
 

@@ -536,3 +536,96 @@
   justify-content: center;
   margin-top: 0.75rem;
 }
+
+.ticket-80mm-logo {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 0.25rem;
+  display: block;
+}
+
+.ticket-80mm-fiscal {
+  font-size: 0.68rem;
+  line-height: 1.25;
+  margin-top: 0.15rem;
+}
+
+.ticket-80mm-takeout-badge {
+  margin: 0.35rem 0 0.25rem;
+  padding: 0.2rem 0.35rem;
+  font-weight: 900;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  border: 1.5px solid #181410;
+}
+
+.ticket-80mm-words {
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ticket-80mm-item-note {
+  padding-left: 38px;
+  font-size: 0.72rem;
+  color: #4a4037;
+}
+
+.ticket-80mm-partial-cut {
+  margin: 0.85rem -0.85rem;
+  padding: 0.25rem 0.5rem;
+  border-top: 2px dashed #181410;
+  border-bottom: 2px dashed #181410;
+  background: #f3ede4;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.ticket-80mm-comanda {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ticket-80mm-comanda-giant {
+  text-align: center;
+  font-size: 1.18rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 0.3rem 0.25rem;
+  background: #181410;
+  color: #ffffff;
+  margin-bottom: 0.2rem;
+}
+
+.ticket-80mm-comanda-counter {
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  padding: 0.15rem 0;
+}
+
+.ticket-80mm-eq-sep {
+  font-size: 0.72rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ticket-80mm-comanda-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ticket-80mm-comanda-item {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.ticket-80mm-section-title {
+  font-weight: 800;
+  font-size: 0.78rem;
+  margin-bottom: 0.15rem;
+}

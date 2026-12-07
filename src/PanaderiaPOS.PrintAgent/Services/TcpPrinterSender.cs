@@ -50,4 +50,34 @@ public sealed class TcpPrinterSender
         _logger.LogInformation("Ticket {Folio} enviado a {Ip}:{Port} ({Bytes} bytes)", folioDisplay, ip, port, rawBytes.Length);
         return (false, $"{ip}:{port}", null);
     }
+
+    public async Task<(bool Simulated, string Target, string? SavedFile)> SendRawAsync(
+        byte[] rawBytes,
+        string? printerIp,
+        int? printerPort,
+        string label,
+        CancellationToken ct)
+    {
+        IConfigurationSection section = _configuration.GetSection("Printer");
+        bool dryRun = section.GetValue("DryRun", true);
+        string ip = string.IsNullOrWhiteSpace(printerIp) ? (section["IpAddress"] ?? "192.168.100.200") : printerIp.Trim();
+        int port = printerPort is > 0 and <= 65535 ? printerPort.Value : section.GetValue("Port", 9100);
+
+        if (dryRun)
+        {
+            string dir = section["DryRunLogDirectory"] ?? "tickets";
+            Directory.CreateDirectory(dir);
+            string safe = label.Replace("#", "").Replace("/", "_");
+            string filePath = Path.Combine(dir, $"raw_{safe}_{DateTime.Now:yyyyMMdd_HHmmss}.bin");
+            await File.WriteAllBytesAsync(filePath, rawBytes, ct);
+            return (true, $"DryRun:{ip}:{port}", filePath);
+        }
+
+        using var client = new TcpClient();
+        await client.ConnectAsync(ip, port, ct);
+        await using NetworkStream stream = client.GetStream();
+        await stream.WriteAsync(rawBytes, ct);
+        await stream.FlushAsync(ct);
+        return (false, $"{ip}:{port}", null);
+    }
 }

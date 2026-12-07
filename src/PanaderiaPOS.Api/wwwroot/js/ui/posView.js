@@ -1,17 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=47';
-import { createCliente } from '../api/clientesApi.js?v=47';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=47';
-import { printFolioTicket } from '../api/printApi.js?v=47';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=47';
-import { sqliteClient } from '../offline/sqliteClient.js?v=47';
-import { syncQueue } from '../offline/syncQueue.js?v=47';
-import { CartManager } from './cartManager.js?v=47';
-import { mountPosCortesPanel } from './cortesView.js?v=47';
-import { createOpenPriceNumpadController } from './numpadController.js?v=47';
-import { mountSoporteView } from './soporteView.js?v=47';
-import { showToast } from './toast.js?v=47';
-import { uiModal } from './uiModal.js?v=47';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=47';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=48';
+import { createCliente } from '../api/clientesApi.js?v=48';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=48';
+import { loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=48';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=48';
+import { sqliteClient } from '../offline/sqliteClient.js?v=48';
+import { syncQueue } from '../offline/syncQueue.js?v=48';
+import { CartManager } from './cartManager.js?v=48';
+import { mountPosCortesPanel } from './cortesView.js?v=48';
+import { createOpenPriceNumpadController } from './numpadController.js?v=48';
+import { mountSoporteView } from './soporteView.js?v=48';
+import { showToast } from './toast.js?v=48';
+import { uiModal } from './uiModal.js?v=48';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=48';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +21,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=47';
+} from '../utils/ticketPreview.js?v=48';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -1043,11 +1043,11 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     try {
-      await printFolioTicket(folioForPrint, session.nombre);
+      await printFolioByConfig(folioForPrint, session.nombre);
       clearPendingPrint(folioForPrint);
     } catch {
       markPendingPrint(folioForPrint);
-      showToast('Folio guardado. PrintAgent no respondió; quedó en Tickets para reimprimir.', 'error');
+      showToast('Folio guardado. Impresora no respondió; quedó en Tickets para reimprimir.', 'error');
     }
 
     lastConfirmedFolio = normalizeFolioForTicket({
@@ -1136,7 +1136,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!lastConfirmedFolio) return;
     saleReprintBtn.disabled = true;
     try {
-      await printFolioTicket(lastConfirmedFolio, lastConfirmedFolio.cajera || session.nombre);
+      await printFolioByConfig(lastConfirmedFolio, lastConfirmedFolio.cajera || session.nombre, {
+        onBrowserOnly: () => openTicketPreviewModal(lastConfirmedFolio)
+      });
       clearPendingPrint(lastConfirmedFolio);
       refreshRecentTicketsBadge();
       showToast('Ticket reimpreso correctamente.', 'success');
@@ -1737,7 +1739,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       reprintBtn.addEventListener('click', async () => {
         reprintBtn.disabled = true;
         try {
-          await printFolioTicket(ticket, ticket.cajera || session.nombre);
+          await printFolioByConfig(ticket, ticket.cajera || session.nombre, {
+            onBrowserOnly: () => openTicketPreviewModal(ticket)
+          });
           clearPendingPrint(ticket);
           refreshRecentTicketsBadge();
           renderRecentTicketsList();
@@ -1833,6 +1837,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   refreshRecentTicketsBadge();
+  await loadPrinterConfig();
   await loadBancosCatalog();
   renderPosBankChips();
   await refreshStatusPill();

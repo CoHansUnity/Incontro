@@ -133,6 +133,27 @@ public sealed class SchemaMigrationService
 
             IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Folios_ClientRequestId' AND object_id = OBJECT_ID(N'[pos].[Folios]'))
                 EXEC(N'CREATE UNIQUE NONCLUSTERED INDEX [IX_Folios_ClientRequestId] ON [pos].[Folios] ([ClientRequestId]) WHERE [ClientRequestId] IS NOT NULL;');
+
+            IF OBJECT_ID(N'[pos].[ImpresoraConfig]', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [pos].[ImpresoraConfig] (
+                    [Id] INT NOT NULL PRIMARY KEY CONSTRAINT [DF_ImpresoraConfig_Id] DEFAULT (1),
+                    [ModoImpresion] NVARCHAR(32) NOT NULL CONSTRAINT [DF_ImpresoraConfig_Modo] DEFAULT (N'local-bridge'),
+                    [IpImpresora] NVARCHAR(64) NOT NULL CONSTRAINT [DF_ImpresoraConfig_Ip] DEFAULT (N'192.168.1.200'),
+                    [Puerto] INT NOT NULL CONSTRAINT [DF_ImpresoraConfig_Puerto] DEFAULT (9100),
+                    [AnchoPapelMm] INT NOT NULL CONSTRAINT [DF_ImpresoraConfig_Ancho] DEFAULT (80),
+                    [CorteParcial] BIT NOT NULL CONSTRAINT [DF_ImpresoraConfig_Corte] DEFAULT (1),
+                    [ImprimirComandas] BIT NOT NULL CONSTRAINT [DF_ImpresoraConfig_Comandas] DEFAULT (1),
+                    [RemoteAgentUrl] NVARCHAR(200) NULL,
+                    [FechaActualizacion] DATETIME2 NOT NULL CONSTRAINT [DF_ImpresoraConfig_Fecha] DEFAULT (GETUTCDATE())
+                );
+            END
+
+            IF NOT EXISTS (SELECT 1 FROM [pos].[ImpresoraConfig] WHERE [Id] = 1)
+            BEGIN
+                INSERT INTO [pos].[ImpresoraConfig] ([Id], [ModoImpresion], [IpImpresora], [Puerto], [AnchoPapelMm], [CorteParcial], [ImprimirComandas], [RemoteAgentUrl])
+                VALUES (1, N'local-bridge', N'192.168.1.200', 9100, 80, 1, 1, N'http://localhost:5155');
+            END
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

@@ -5,11 +5,11 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=47';
-import { verificarTransferencia } from '../api/folioApi.js?v=47';
-import { printCorteTicket } from '../api/printApi.js?v=47';
-import { showToast } from './toast.js?v=47';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=47';
+} from '../api/corteApi.js?v=48';
+import { verificarTransferencia } from '../api/folioApi.js?v=48';
+import { printCorteByConfig } from '../services/printClient.js?v=48';
+import { showToast } from './toast.js?v=48';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=48';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -467,9 +467,9 @@ export async function mountPosCortesPanel(container) {
         showToast(`Corte ${tipo} #${res.corte.id} guardado`, 'success');
       }
       try {
-        await printCorteTicket(res.corte);
+        await printCorteByConfig(res.corte);
       } catch {
-        showToast('Corte guardado, pero PrintAgent no respondió en puerto 5155.', 'error');
+        showToast('Corte guardado, pero la impresora térmica no respondió.', 'error');
       }
       notesInput.value = '';
       await Promise.allSettled([auditoria.reload(), transferencias.reload()]);

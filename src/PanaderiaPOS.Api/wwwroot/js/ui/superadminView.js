@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=47';
-import { checkServerHealth } from '../api/syncApi.js?v=47';
+import { logoutSession } from '../api/authApi.js?v=48';
+import { checkServerHealth } from '../api/syncApi.js?v=48';
 import {
   changeUsuarioEstado,
   changeUsuarioPin,
@@ -7,11 +7,12 @@ import {
   deleteUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=47';
-import { syncQueue } from '../offline/syncQueue.js?v=47';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=47';
-import { showToast } from './toast.js?v=47';
-import { uiModal } from './uiModal.js?v=47';
+} from '../api/usuariosApi.js?v=48';
+import { syncQueue } from '../offline/syncQueue.js?v=48';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=48';
+import { mountImpresorasSection } from './impresorasSection.js?v=48';
+import { showToast } from './toast.js?v=48';
+import { uiModal } from './uiModal.js?v=48';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -68,6 +69,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
 
   const tabUsersBtn = document.getElementById('tab-sa-usuarios');
   const tabTerminalsBtn = document.getElementById('tab-sa-terminales');
+  const tabImpresorasBtn = document.getElementById('tab-sa-impresoras');
   const tabHaBtn = document.getElementById('tab-sa-ha');
   const tabUsersCount = document.getElementById('sa-tab-users-count');
   const tabTerminalsCount = document.getElementById('sa-tab-terminals-count');
@@ -79,6 +81,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
 
   const panelUsuarios = document.getElementById('sa-panel-usuarios');
   const panelTerminales = document.getElementById('sa-panel-terminales');
+  const panelImpresoras = document.getElementById('sa-panel-impresoras');
   const panelHa = document.getElementById('sa-panel-ha');
 
   let cachedUsers = [];
@@ -86,16 +89,19 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   const sectionTitles = {
     usuarios: 'Usuarios y Roles',
     terminales: 'Dispositivos Autorizados',
+    impresoras: 'Impresoras Térmicas',
     ha: 'Estado HA y Nodos'
   };
 
   function showSaTab(tab) {
     panelUsuarios?.classList.toggle('hidden', tab !== 'usuarios');
     panelTerminales?.classList.toggle('hidden', tab !== 'terminales');
+    panelImpresoras?.classList.toggle('hidden', tab !== 'impresoras');
     panelHa?.classList.toggle('hidden', tab !== 'ha');
 
     tabUsersBtn?.classList.toggle('active', tab === 'usuarios');
     tabTerminalsBtn?.classList.toggle('active', tab === 'terminales');
+    tabImpresorasBtn?.classList.toggle('active', tab === 'impresoras');
     tabHaBtn?.classList.toggle('active', tab === 'ha');
 
     if (dynamicTitle && sectionTitles[tab]) {
@@ -172,6 +178,10 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   tabTerminalsBtn?.addEventListener('click', async () => {
     showSaTab('terminales');
     await terminalesCtrl.reload();
+  });
+  tabImpresorasBtn?.addEventListener('click', async () => {
+    showSaTab('impresoras');
+    await mountImpresorasSection(panelImpresoras);
   });
   tabHaBtn?.addEventListener('click', async () => {
     showSaTab('ha');

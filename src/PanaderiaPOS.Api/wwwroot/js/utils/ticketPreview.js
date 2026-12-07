@@ -1,5 +1,5 @@
-import { printCorteTicket, printFolioTicket } from '../api/printApi.js?v=47';
-import { showToast } from '../ui/toast.js?v=47';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=48';
+import { showToast } from '../ui/toast.js?v=48';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -534,7 +534,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
   reprintBtn.addEventListener('click', async () => {
     reprintBtn.disabled = true;
     try {
-      await printFolioTicket(folio, folio.cajera);
+      await printFolioByConfig(folio, folio.cajera);
       clearPendingPrint(folio);
       showToast(`Ticket ${folioLabel} enviado a impresora térmica.`, 'success');
       if (typeof options.onPrinted === 'function') {
@@ -706,7 +706,7 @@ export function openCortePreviewModal(corteData) {
   printThermalBtn.addEventListener('click', async () => {
     printThermalBtn.disabled = true;
     try {
-      await printCorteTicket(corte);
+      await printCorteByConfig(corte);
       showToast(`Corte ${tipo} enviado a impresora térmica.`, 'success');
     } catch {
       showToast('PrintAgent no respondió en puerto 5155.', 'error');

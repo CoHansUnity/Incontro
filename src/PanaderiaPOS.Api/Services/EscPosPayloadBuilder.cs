@@ -1,0 +1,503 @@
+using System.Globalization;
+using System.Text;
+using PanaderiaPOS.Api.Models;
+
+namespace PanaderiaPOS.Api.Services;
+
+/// <summary>
+/// Centralized ESC/POS binary generator for 80mm Incontro customer receipts, GS V 1 partial cuts, station comandas, Corte X/Z, and test payloads.
+/// </summary>
+public static class EscPosPayloadBuilder
+{
+    private const int LineWidth = 42;
+
+    private static readonly byte[] EscInit = [0x1B, 0x40];
+    private static readonly byte[] AlignCenter = [0x1B, 0x61, 0x01];
+    private static readonly byte[] AlignLeft = [0x1B, 0x61, 0x00];
+    private static readonly byte[] DoubleWidthOn = [0x1D, 0x21, 0x10];
+    private static readonly byte[] DoubleSizeOn = [0x1D, 0x21, 0x11];
+    private static readonly byte[] DoubleHeightOn = [0x1D, 0x21, 0x01];
+    private static readonly byte[] NormalSize = [0x1D, 0x21, 0x00];
+    private static readonly byte[] BoldOn = [0x1B, 0x45, 0x01];
+    private static readonly byte[] BoldOff = [0x1B, 0x45, 0x00];
+    private static readonly byte[] PartialCut = [0x1D, 0x56, 0x01];
+    private static readonly byte[] CutPaper = [0x1D, 0x56, 0x42, 0x00];
+
+    private static readonly byte[] IncontroLogoRaster = BuildIncontroLogoRaster();
+
+    public static byte[] BuildFolioTicketBytes(
+        FolioDto folio,
+        string? cajeraNombre,
+        bool corteParcial = true,
+        bool imprimirComandas = true)
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        Encoding cp850 = Encoding.GetEncoding(850);
+        using var ms = new MemoryStream();
+
+        void WriteBytes(byte[] bytes) => ms.Write(bytes, 0, bytes.Length);
+        void WriteLine(string text = "")
+        {
+            byte[] encoded = cp850.GetBytes(text + "\n");
+            ms.Write(encoded, 0, encoded.Length);
+        }
+
+        bool isParaLlevar = IsTakeoutChannel(folio.TipoCanal);
+        string folioNorm = $"#{folio.NumeroFolioConsecutivo:D4}";
+        string fechaStr = folio.FechaCreacion.ToString("dd/MM/yyyy hh:mm:ss tt", CultureInfo.InvariantCulture);
+        string cajero = string.IsNullOrWhiteSpace(cajeraNombre) ? "Cajera" : cajeraNombre.Trim();
+
+        WriteBytes(EscInit);
+        WriteBytes(AlignCenter);
+        WriteBytes(IncontroLogoRaster);
+        WriteLine();
+
+        WriteBytes(BoldOn);
+        WriteBytes(DoubleWidthOn);
+        WriteLine("INCONTRO");
+        WriteBytes(NormalSize);
+        WriteBytes(BoldOff);
+
+        WriteLine("RFC: IMA9612046S8");
+        WriteLine("FRAY ANDRES DE URDANETA NO. 1970-B");
+        WriteLine("COL. JARDINES DE LA CRUZ 2DA. SECCION");
+        WriteLine("GUADALAJARA, JALISCO, MEXICO CP 44950");
+        WriteBytes(AlignLeft);
+        WriteLine(new string('-', LineWidth));
+
+        WriteLine($"FOLIO: {folioNorm}");
+        WriteLine($"FECHA: {fechaStr}");
+        WriteLine($"CAJERO: {cajero}");
+
+        if (isParaLlevar)
+        {
+            WriteBytes(AlignCenter);
+            WriteBytes(BoldOn);
+            WriteLine("*** PARA LLEVAR ***");
+            WriteBytes(BoldOff);
+            WriteBytes(AlignLeft);
+            if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
+                WriteLine($"CLIENTE: {folio.ClienteNombre}");
+            if (!string.IsNullOrWhiteSpace(folio.ClienteTelefono))
+                WriteLine($"TEL: {folio.ClienteTelefono}");
+        }
+        else
+        {
+            WriteLine("CANAL: MOSTRADOR");
+        }
+
+        WriteLine(new string('-', LineWidth));
+        WriteBytes(BoldOn);
+        WriteLine("CANT  DESCRIPCION                 IMPORTE");
+        WriteBytes(BoldOff);
+        WriteLine(new string('-', LineWidth));
+
+        foreach (FolioDetalleDto item in folio.Detalles)
+        {
+            string qty = item.Cantidad % 1m == 0m
+                ? ((int)item.Cantidad).ToString(CultureInfo.InvariantCulture)
+                : item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture);
+            string qtyCol = qty.PadRight(5);
+            string priceCol = $"${item.Importe:0.00}";
+            int descWidth = LineWidth - 6 - priceCol.Length;
+            string name = (item.DescripcionLibre ?? item.ProductoNombre ?? "Articulo").Trim();
+
+            if (name.Length <= descWidth)
+            {
+                WriteLine($"{qtyCol} {name.PadRight(descWidth)} {priceCol}");
+            }
+            else
+            {
+                WriteLine($"{qtyCol} {name[..descWidth]} {priceCol}");
+                string rest = name[descWidth..].TrimStart();
+                while (rest.Length > 0)
+                {
+                    int take = Math.Min(descWidth, rest.Length);
+                    WriteLine($"      {rest[..take]}");
+                    rest = rest[take..].TrimStart();
+                }
+            }
+        }
+
+        WriteLine(new string('-', LineWidth));
+        WriteBytes(BoldOn);
+        WriteLine(FormatTotal("TOTAL:", $"${folio.Subtotal:0.00}"));
+        WriteBytes(BoldOff);
+
+        foreach (string line in WrapText($"SON: {ConvertAmountToSpanishWords(folio.Subtotal)}", LineWidth))
+            WriteLine(line);
+
+        WriteLine(new string('-', LineWidth));
+        string metodo = string.IsNullOrWhiteSpace(folio.MetodoPago) ? "Efectivo" : folio.MetodoPago.Trim();
+        WriteLine($"FORMA DE PAGO: {metodo.ToUpperInvariant()}");
+
+        if (string.Equals(metodo, "Transferencia", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!string.IsNullOrWhiteSpace(folio.BancoTransferencia))
+                WriteLine($"BANCO: {folio.BancoTransferencia}");
+            if (!string.IsNullOrWhiteSpace(folio.ReferenciaTransferencia))
+                WriteLine($"REF./RASTREO: {folio.ReferenciaTransferencia}");
+            if (!folio.TransferenciaVerificada)
+                WriteLine("*** PENDIENTE DE VALIDAR ***");
+        }
+
+        if (folio.EfectivoRecibido.HasValue)
+            WriteLine(FormatTotal("EFECTIVO RECIBIDO:", $"${folio.EfectivoRecibido.Value:0.00}"));
+        if (folio.Cambio.HasValue)
+            WriteLine(FormatTotal("CAMBIO:", $"${folio.Cambio.Value:0.00}"));
+
+        if (folio.Anticipo > 0 && folio.SaldoPendiente > 0)
+        {
+            WriteLine(FormatTotal("ANTICIPO:", $"${folio.Anticipo:0.00}"));
+            WriteBytes(BoldOn);
+            WriteLine(FormatTotal("SALDO PENDIENTE:", $"${folio.SaldoPendiente:0.00}"));
+            WriteBytes(BoldOff);
+        }
+        else if (folio.SaldoPendiente > 0)
+        {
+            WriteBytes(BoldOn);
+            WriteLine(FormatTotal("POR COBRAR:", $"${folio.SaldoPendiente:0.00}"));
+            WriteBytes(BoldOff);
+        }
+
+        WriteLine();
+        WriteBytes(AlignCenter);
+        WriteLine("ESTE NO ES UN COMPROBANTE FISCAL");
+        WriteLine("GRACIAS POR SU PREFERENCIA");
+        WriteLine();
+        WriteLine();
+
+        if (!imprimirComandas || folio.Detalles.Count == 0)
+        {
+            WriteBytes(corteParcial ? PartialCut : CutPaper);
+            return ms.ToArray();
+        }
+
+        var stationGroups = new List<(string Station, List<FolioDetalleDto> Items)>();
+        var barraItems = folio.Detalles
+            .Where(i => string.Equals(i.DestinoImpresion, "Barra", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var cocinaItems = folio.Detalles
+            .Where(i => !string.Equals(i.DestinoImpresion, "Barra", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (barraItems.Count > 0) stationGroups.Add(("BARRA", barraItems));
+        if (cocinaItems.Count > 0) stationGroups.Add(("COCINA", cocinaItems));
+
+        foreach ((string station, List<FolioDetalleDto> items) in stationGroups)
+        {
+            WriteBytes(corteParcial ? PartialCut : CutPaper);
+
+            WriteBytes(EscInit);
+            WriteBytes(AlignCenter);
+            WriteBytes(BoldOn);
+            if (isParaLlevar)
+            {
+                WriteBytes(DoubleSizeOn);
+                WriteLine("*** PARA LLEVAR ***");
+                WriteBytes(NormalSize);
+            }
+            else
+            {
+                WriteLine("== MOSTRADOR ==");
+            }
+            WriteBytes(BoldOff);
+
+            WriteBytes(AlignLeft);
+            WriteLine($"ESTACION: {station}   FOLIO: {folioNorm}");
+            WriteLine($"FECHA: {fechaStr}");
+            WriteLine($"CAJERO: {cajero}");
+            if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
+                WriteLine($"CLIENTE: {folio.ClienteNombre}");
+            WriteLine(new string('=', LineWidth));
+
+            foreach (FolioDetalleDto item in items)
+            {
+                string qty = item.Cantidad % 1m == 0m
+                    ? ((int)item.Cantidad).ToString(CultureInfo.InvariantCulture)
+                    : item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture);
+                string name = (item.DescripcionLibre ?? item.ProductoNombre ?? "Articulo").Trim();
+
+                WriteBytes(BoldOn);
+                WriteBytes(DoubleHeightOn);
+                WriteLine($"{qty} {name}");
+                WriteBytes(NormalSize);
+                WriteBytes(BoldOff);
+            }
+
+            WriteLine(new string('=', LineWidth));
+            WriteLine();
+            WriteLine();
+        }
+
+        WriteBytes(CutPaper);
+        return ms.ToArray();
+    }
+
+    public static byte[] BuildCorteBytes(CorteResumenDto corte)
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        Encoding cp850 = Encoding.GetEncoding(850);
+        using var ms = new MemoryStream();
+
+        void WriteBytes(byte[] bytes) => ms.Write(bytes, 0, bytes.Length);
+        void WriteLine(string text = "")
+        {
+            byte[] encoded = cp850.GetBytes(text + "\n");
+            ms.Write(encoded, 0, encoded.Length);
+        }
+
+        string tipo = string.Equals(corte.TipoCorte, "Z", StringComparison.OrdinalIgnoreCase) ? "Z" : "X";
+        DateTime fechaIni = corte.FechaCorte.Date;
+        DateTime fechaFin = corte.FechaCorte;
+
+        decimal otros = Math.Max(0m, corte.TotalPrecioAbierto);
+        decimal saldoFinalCaja = corte.TotalEfectivo + corte.TotalTarjeta + corte.TotalTransferencia + otros;
+        decimal efectivoFinal = corte.TotalEfectivo;
+        decimal totalFormasPago = corte.TotalEfectivo + corte.TotalTarjeta + corte.TotalTransferencia;
+
+        WriteBytes(EscInit);
+        WriteBytes(AlignCenter);
+        WriteBytes(BoldOn);
+        WriteBytes(DoubleWidthOn);
+        WriteLine("INCONTRO");
+        WriteBytes(NormalSize);
+        WriteBytes(BoldOff);
+        WriteLine("RFC: IMA9612046S8");
+        WriteLine("FRAY ANDRES DE URDANETA NO. 1970-B");
+        WriteLine("COL. JARDINES DE LA CRUZ 2DA. SECCION");
+        WriteLine("GUADALAJARA, JALISCO, MEXICO CP 44950");
+        WriteLine();
+
+        WriteBytes(BoldOn);
+        WriteLine($"CORTE DE CAJA {tipo}");
+        WriteBytes(BoldOff);
+        WriteBytes(AlignLeft);
+        WriteLine(new string('-', LineWidth));
+        WriteLine($"DEL: {fechaIni:dd/MM/yyyy HH:mm}");
+        WriteLine($"AL : {fechaFin:dd/MM/yyyy HH:mm}");
+        WriteLine($"TURNO / CAJERA: {corte.Usuario}");
+        WriteLine("CAJA - ESTACION: CAJA 01");
+        WriteLine(new string('-', LineWidth));
+
+        WriteBytes(BoldOn);
+        WriteLine("CAJA");
+        WriteBytes(BoldOff);
+        WriteLine(FormatTotal("+EFECTIVO:", $"${corte.TotalEfectivo:0.00}"));
+        WriteLine(FormatTotal("+TARJETA:", $"${corte.TotalTarjeta:0.00}"));
+        WriteLine(FormatTotal("+TRANSFER:", $"${corte.TotalTransferencia:0.00}"));
+        WriteLine(FormatTotal("+OTROS:", $"${otros:0.00}"));
+        WriteLine(FormatTotal("+DEPOSITOS EFECTIVO:", "$0.00"));
+        WriteLine(FormatTotal("-RETIROS EFECTIVO:", "$0.00"));
+        WriteLine(FormatTotal("-PROPINAS PAGADAS:", "$0.00"));
+        WriteBytes(BoldOn);
+        WriteLine(FormatTotal("=SALDO FINAL:", $"${saldoFinalCaja:0.00}"));
+        WriteLine(FormatTotal("EFECTIVO FINAL:", $"${efectivoFinal:0.00}"));
+        WriteBytes(BoldOff);
+        WriteLine(new string('-', LineWidth));
+
+        WriteBytes(BoldOn);
+        WriteLine("FORMA DE PAGO VENTAS");
+        WriteBytes(BoldOff);
+        WriteLine(FormatTotal("EFECTIVO:", $"${corte.TotalEfectivo:0.00}"));
+        WriteLine(FormatTotal("TARJETA DEBITO/CREDITO:", $"${corte.TotalTarjeta:0.00}"));
+        WriteLine(FormatTotal("TRANSFERENCIA:", $"${corte.TotalTransferencia:0.00}"));
+        WriteBytes(BoldOn);
+        WriteLine(FormatTotal("TOTAL FORMAS DE PAGO:", $"${totalFormasPago:0.00}"));
+        WriteBytes(BoldOff);
+        WriteLine(new string('-', LineWidth));
+
+        WriteBytes(BoldOn);
+        WriteLine("FORMA DE PAGO PROPINA");
+        WriteBytes(BoldOff);
+        WriteLine(FormatTotal("TARJETA DEBITO/CREDITO:", "$0.00"));
+        WriteBytes(BoldOn);
+        WriteLine(FormatTotal("TOTAL FORMAS PAGO PROPINA:", "$0.00"));
+        WriteBytes(BoldOff);
+        WriteLine(new string('-', LineWidth));
+
+        WriteLine(FormatTotal("FOLIO INICIAL:", $"#{corte.FolioInicial}"));
+        WriteLine(FormatTotal("FOLIO FINAL:", $"#{corte.FolioFinal}"));
+        WriteLine(new string('-', LineWidth));
+
+        WriteBytes(BoldOn);
+        WriteLine("DECLARACION DE CAJERO");
+        WriteBytes(BoldOff);
+        WriteLine(FormatTotal("EFECTIVO:", $"${efectivoFinal:0.00}"));
+        WriteLine(FormatTotal("TARJETA:", $"${corte.TotalTarjeta:0.00}"));
+        WriteLine(FormatTotal("TRANSFER:", $"${corte.TotalTransferencia:0.00}"));
+        WriteLine(FormatTotal("OTROS:", "$0.00"));
+        WriteBytes(BoldOn);
+        WriteLine(FormatTotal("TOTAL:", $"${totalFormasPago:0.00}"));
+        WriteLine(FormatTotal("SOBRANTE(+) O FALTANTE(-):", "+$0.00"));
+        WriteBytes(BoldOff);
+
+        WriteLine();
+        WriteLine();
+        WriteBytes(CutPaper);
+        return ms.ToArray();
+    }
+
+    public static byte[] BuildTestPayloadBytes(ImpresoraConfigDto cfg)
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        Encoding cp850 = Encoding.GetEncoding(850);
+        using var ms = new MemoryStream();
+
+        void WriteBytes(byte[] bytes) => ms.Write(bytes, 0, bytes.Length);
+        void WriteLine(string text = "")
+        {
+            byte[] encoded = cp850.GetBytes(text + "\n");
+            ms.Write(encoded, 0, encoded.Length);
+        }
+
+        WriteBytes(EscInit);
+        WriteBytes(AlignCenter);
+        WriteBytes(IncontroLogoRaster);
+        WriteLine();
+        WriteBytes(BoldOn);
+        WriteBytes(DoubleWidthOn);
+        WriteLine("INCONTRO");
+        WriteBytes(NormalSize);
+        WriteLine("PRUEBA DE IMPRESION 80MM");
+        WriteBytes(BoldOff);
+        WriteBytes(AlignLeft);
+        WriteLine(new string('-', LineWidth));
+        WriteLine($"MODO: {cfg.ModoImpresion}");
+        WriteLine($"DESTINO: {cfg.IpImpresora}:{cfg.Puerto}");
+        WriteLine($"FECHA: {DateTime.Now:dd/MM/yyyy hh:mm:ss tt}");
+        WriteLine($"CORTE PARCIAL: {(cfg.CorteParcial ? "SI (GS V 1)" : "NO")}");
+        WriteLine($"COMANDAS: {(cfg.ImprimirComandas ? "BARRA / COCINA" : "DESACTIVADAS")}");
+        WriteLine(new string('-', LineWidth));
+        WriteBytes(AlignCenter);
+        WriteLine("CONEXION VERIFICADA CON EXITO");
+        WriteLine();
+        WriteLine();
+        WriteBytes(cfg.CorteParcial ? PartialCut : CutPaper);
+        return ms.ToArray();
+    }
+
+    private static bool IsTakeoutChannel(string? canal) =>
+        string.Equals(canal, "Para Llevar", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(canal, "Domicilio", StringComparison.OrdinalIgnoreCase);
+
+    private static string FormatTotal(string label, string amount)
+    {
+        int pad = Math.Max(1, LineWidth - label.Length - amount.Length);
+        return label + new string(' ', pad) + amount;
+    }
+
+    private static IEnumerable<string> WrapText(string text, int maxWidth)
+    {
+        string remaining = text.Trim();
+        while (remaining.Length > maxWidth)
+        {
+            int split = remaining.LastIndexOf(' ', maxWidth);
+            if (split <= 0) split = maxWidth;
+            yield return remaining[..split].TrimEnd();
+            remaining = remaining[split..].TrimStart();
+        }
+        if (remaining.Length > 0)
+            yield return remaining;
+    }
+
+    private static byte[] BuildIncontroLogoRaster()
+    {
+        const int widthPx = 240;
+        const int heightPx = 64;
+        const int bytesPerRow = widthPx / 8;
+        int cx = widthPx / 2;
+        int cy = heightPx / 2;
+
+        byte[] raster = new byte[8 + (bytesPerRow * heightPx)];
+        raster[0] = 0x1D;
+        raster[1] = 0x76;
+        raster[2] = 0x30;
+        raster[3] = 0x00;
+        raster[4] = (byte)(bytesPerRow & 0xFF);
+        raster[5] = (byte)((bytesPerRow >> 8) & 0xFF);
+        raster[6] = (byte)(heightPx & 0xFF);
+        raster[7] = (byte)((heightPx >> 8) & 0xFF);
+
+        for (int y = 0; y < heightPx; y++)
+        {
+            for (int x = 0; x < widthPx; x++)
+            {
+                int dx = x - cx;
+                int dy = y - cy;
+                double dist = Math.Sqrt(dx * dx + dy * dy);
+
+                bool outerRing = dist >= 27.0 && dist <= 30.0;
+                bool innerRing = dist >= 23.0 && dist <= 24.5;
+                bool serifTop = Math.Abs(dy + 11) <= 2 && Math.Abs(dx) <= 9;
+                bool serifBottom = Math.Abs(dy - 11) <= 2 && Math.Abs(dx) <= 9;
+                bool stem = Math.Abs(dx) <= 3 && Math.Abs(dy) <= 12;
+
+                if (outerRing || innerRing || serifTop || serifBottom || stem)
+                {
+                    int idx = 8 + (y * bytesPerRow) + (x / 8);
+                    raster[idx] |= (byte)(0x80 >> (x % 8));
+                }
+            }
+        }
+
+        return raster;
+    }
+
+    private static string ConvertAmountToSpanishWords(decimal amount)
+    {
+        long entero = (long)Math.Floor(Math.Max(0m, amount));
+        int centavos = (int)Math.Round((Math.Max(0m, amount) - entero) * 100m, MidpointRounding.AwayFromZero);
+        if (centavos == 100)
+        {
+            entero += 1;
+            centavos = 0;
+        }
+        return $"{NumberToSpanishWords(entero)} PESOS {centavos:00}/100 M.N.";
+    }
+
+    private static string NumberToSpanishWords(long n)
+    {
+        if (n == 0) return "CERO";
+        if (n == 1) return "UN";
+        if (n < 1000) return ConvertHundreds(n);
+        if (n < 1_000_000)
+        {
+            long miles = n / 1000;
+            long resto = n % 1000;
+            string milesTxt = miles == 1 ? "MIL" : $"{ConvertHundreds(miles)} MIL";
+            return resto == 0 ? milesTxt : $"{milesTxt} {ConvertHundreds(resto)}";
+        }
+        long millones = n / 1_000_000;
+        long rest = n % 1_000_000;
+        string millTxt = millones == 1 ? "UN MILLON" : $"{ConvertHundreds(millones)} MILLONES";
+        return rest == 0 ? millTxt : $"{millTxt} {NumberToSpanishWords(rest)}";
+    }
+
+    private static string ConvertHundreds(long n)
+    {
+        string[] unidades = ["", "UN", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE"];
+        string[] especiales = ["DIEZ", "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISEIS", "DIECISIETE", "DIECIOCHO", "DIECINUEVE"];
+        string[] decenas = ["", "", "VEINTE", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];
+        string[] centenas = ["", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS", "SEISCIENTOS", "SETECIENTOS", "OCHOCIENTOS", "NOVECIENTOS"];
+
+        if (n == 100) return "CIEN";
+        var parts = new List<string>();
+        long c = n / 100;
+        long r = n % 100;
+        if (c > 0) parts.Add(centenas[c]);
+        if (r > 0)
+        {
+            if (r < 10) parts.Add(unidades[r]);
+            else if (r < 20) parts.Add(especiales[r - 10]);
+            else if (r < 30) parts.Add(r == 20 ? "VEINTE" : $"VEINTI{unidades[r - 20]}");
+            else
+            {
+                long d = r / 10;
+                long u = r % 10;
+                parts.Add(u == 0 ? decenas[d] : $"{decenas[d]} Y {unidades[u]}");
+            }
+        }
+        return string.Join(' ', parts);
+    }
+}

@@ -33,6 +33,16 @@
               <span id="sa-tab-terminals-count" class="admin-nav-badge">0</span>
             </button>
 
+            <button id="tab-sa-impresoras" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" />
+                </svg>
+                <span>Impresoras Térmicas</span>
+              </span>
+            </button>
+
             <button id="tab-sa-ha" type="button" class="admin-nav-btn">
               <span class="admin-nav-btn-left">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -186,6 +196,9 @@
     <!-- Sección 2: Dispositivos Autorizados y Wizard -->
     <article id="sa-panel-terminales" class="sa-section-card hidden"></article>
 
+    <!-- Sección Impresoras Térmicas -->
+    <article id="sa-panel-impresoras" class="sa-section-card hidden"></article>
+
     <!-- Sección 3: Estado HA y Nodos -->
     <article id="sa-panel-ha" class="sa-section-card hidden">
       <div class="sa-section-header">
@@ -243,7 +256,7 @@
           </div>
           <div class="sa-ha-row">
             <span>Versión App Shell</span>
-            <strong id="ha-sw-version">v47</strong>
+            <strong id="ha-sw-version">v48</strong>
           </div>
         </div>
 

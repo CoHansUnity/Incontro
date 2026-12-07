@@ -19,6 +19,8 @@ builder.Services.AddScoped<ClienteExcelService>();
 builder.Services.AddScoped<FolioService>();
 builder.Services.AddScoped<CorteService>();
 builder.Services.AddScoped<TerminalService>();
+builder.Services.AddScoped<ImpresoraService>();
+builder.Services.AddHttpClient();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -107,8 +109,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseDefaultFiles();
+var contentTypeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+contentTypeProvider.Mappings[".apk"] = "application/vnd.android.package-archive";
+contentTypeProvider.Mappings[".zip"] = "application/zip";
+
 StaticFileOptions staticFileOptions = new()
 {
+    ContentTypeProvider = contentTypeProvider,
     OnPrepareResponse = ctx =>
     {
         string fileName = ctx.File.Name;
@@ -160,6 +167,7 @@ app.MapFolioEndpoints();
 app.MapCorteEndpoints();
 app.MapSoporteEndpoints();
 app.MapUsuariosEndpoints();
+app.MapImpresoraEndpoints();
 app.MapGet("/favicon.ico", () => Results.Redirect("/favicon.svg", permanent: false)).AllowAnonymous();
 app.MapFallbackToFile("index.html", staticFileOptions);
 

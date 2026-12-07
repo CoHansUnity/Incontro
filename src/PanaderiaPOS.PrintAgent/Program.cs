@@ -67,9 +67,33 @@ async Task<IResult> HandlePrintCorte(
     });
 }
 
+async Task<IResult> HandlePrintRaw(
+    PrintRawRequest req,
+    TcpPrinterSender sender,
+    CancellationToken ct)
+{
+    if (string.IsNullOrWhiteSpace(req.Base64))
+        return Results.BadRequest(new { message = "Base64 requerido." });
+
+    byte[] rawBytes = Convert.FromBase64String(req.Base64);
+    (bool simulated, string target, string? savedFile) = await sender.SendRawAsync(
+        rawBytes, req.PrinterIp, req.PrinterPort, "RAW", ct);
+
+    return Results.Ok(new
+    {
+        printed = true,
+        simulated,
+        target,
+        savedFile,
+        bytes = rawBytes.Length
+    });
+}
+
 app.MapPost("/print/ticket", HandlePrintTicket);
 app.MapPost("/api/print/ticket", HandlePrintTicket);
 app.MapPost("/print/corte", HandlePrintCorte);
 app.MapPost("/api/print/corte", HandlePrintCorte);
+app.MapPost("/print/raw", HandlePrintRaw);
+app.MapPost("/api/print/raw", HandlePrintRaw);
 
 app.Run();

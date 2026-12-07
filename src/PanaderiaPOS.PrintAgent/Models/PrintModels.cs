@@ -8,6 +8,11 @@ public sealed record PrintTicketItem(
     string DestinoImpresion,
     string? Notas = null);
 
+public sealed record PrintRawRequest(
+    string Base64,
+    string? PrinterIp = null,
+    int? PrinterPort = null);
+
 public sealed record PrintTicketRequest(
     string FolioDisplay,
     string TipoCanal,

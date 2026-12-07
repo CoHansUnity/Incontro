@@ -4,8 +4,8 @@ import {
   fetchClientes,
   importClientesExcel,
   updateCliente
-} from '../api/clientesApi.js?v=47';
-import { showToast } from './toast.js?v=47';
+} from '../api/clientesApi.js?v=48';
+import { showToast } from './toast.js?v=48';
 
 export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   if (!containerEl) {

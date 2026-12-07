@@ -1,20 +1,21 @@
-import { logoutSession } from '../api/authApi.js?v=47';
+import { logoutSession } from '../api/authApi.js?v=48';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile
-} from '../api/catalogoApi.js?v=47';
-import { apiRequest } from '../api/httpClient.js?v=47';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=47';
-import { mountAdminClientesPanel } from './clientesView.js?v=47';
-import { mountAdminCortesPanel } from './cortesView.js?v=47';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=47';
-import { mountMovimientosView } from './movimientosView.js?v=47';
-import { mountSoporteView } from './soporteView.js?v=47';
-import { mountTerminalesSection } from './terminalesSection.js?v=47';
-import { showToast } from './toast.js?v=47';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=47';
+} from '../api/catalogoApi.js?v=48';
+import { apiRequest } from '../api/httpClient.js?v=48';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=48';
+import { mountAdminClientesPanel } from './clientesView.js?v=48';
+import { mountAdminCortesPanel } from './cortesView.js?v=48';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=48';
+import { mountMovimientosView } from './movimientosView.js?v=48';
+import { mountSoporteView } from './soporteView.js?v=48';
+import { mountTerminalesSection } from './terminalesSection.js?v=48';
+import { mountImpresorasSection } from './impresorasSection.js?v=48';
+import { showToast } from './toast.js?v=48';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=48';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -438,6 +439,7 @@ export async function renderAdminView(container, session, onLogout) {
   const panelMovimientos = document.getElementById('admin-panel-movimientos');
   const panelSoporte = document.getElementById('admin-panel-soporte');
   const panelTerminales = document.getElementById('admin-panel-terminales');
+  const panelImpresoras = document.getElementById('admin-panel-impresoras');
   const clientesBadge = document.getElementById('admin-nav-clients-badge');
   const terminalsBadge = document.getElementById('admin-nav-terminals-badge');
 
@@ -448,7 +450,8 @@ export async function renderAdminView(container, session, onLogout) {
     cortes: panelCortes,
     movimientos: panelMovimientos,
     soporte: panelSoporte,
-    terminales: panelTerminales
+    terminales: panelTerminales,
+    impresoras: panelImpresoras
   };
 
   const tabMap = {
@@ -458,7 +461,8 @@ export async function renderAdminView(container, session, onLogout) {
     cortes: document.getElementById('tab-admin-cortes'),
     movimientos: document.getElementById('tab-admin-movimientos'),
     soporte: document.getElementById('tab-admin-soporte'),
-    terminales: document.getElementById('tab-admin-terminales')
+    terminales: document.getElementById('tab-admin-terminales'),
+    impresoras: document.getElementById('tab-admin-impresoras')
   };
 
   function showAdminSection(target) {
@@ -519,6 +523,10 @@ export async function renderAdminView(container, session, onLogout) {
   tabMap.terminales?.addEventListener('click', async () => {
     showAdminSection('terminales');
     await terminalesCtrl.reload();
+  });
+  tabMap.impresoras?.addEventListener('click', async () => {
+    showAdminSection('impresoras');
+    await mountImpresorasSection(panelImpresoras);
   });
 
   showAdminSection('dashboard');

@@ -972,3 +972,108 @@ dialog.pending-balances-modal {
   font-size: 1.35rem;
   font-weight: 800;
 }
+
+/* Tickets Recientes y Reimpresión */
+.btn-recent-tickets {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  color: var(--text-main, #2c1e16);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-recent-tickets:hover {
+  border-color: #b45309;
+  background-color: #fff8f0;
+}
+
+.btn-recent-tickets.has-pending {
+  background-color: #fff3e0;
+  border-color: #f59e0b;
+  color: #b45309;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.16);
+}
+
+dialog.recent-tickets-modal {
+  width: min(640px, calc(100vw - 1.5rem));
+}
+
+.recent-tickets-search-wrap {
+  margin: 0.65rem 0;
+}
+
+.recent-tickets-search {
+  width: 100%;
+}
+
+.recent-tickets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 62dvh;
+  overflow-y: auto;
+}
+
+.recent-ticket-card {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.recent-ticket-card.is-pending-print {
+  border-color: #f59e0b;
+  background-color: #fffdf7;
+}
+
+.recent-ticket-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.recent-ticket-folio {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #2c1e16;
+}
+
+.recent-ticket-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: #e9f5ec;
+  color: #1b5e20;
+}
+
+.recent-ticket-badge.is-pending {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.recent-ticket-summary {
+  font-size: 0.84rem;
+  color: #3d2c20;
+}
+
+.recent-ticket-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.recent-ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+}

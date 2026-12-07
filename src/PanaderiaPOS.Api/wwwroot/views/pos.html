@@ -72,6 +72,7 @@
           <button id="btn-switch-cashier" type="button" class="btn-switch-cashier" title="Cambiar cajera sin perder la comanda">Cambiar PIN</button>
         </div>
         <div class="pos-status-group">
+          <button id="btn-recent-tickets" type="button" class="btn-recent-tickets" title="Ver tickets recientes y reimprimir">Tickets</button>
           <button id="btn-pending-balances" type="button" class="btn-pending-balances">Por Cobrar: 0 · $0.00</button>
           <span id="pos-net-pill">En línea · Cola: 0</span>
           <button id="btn-logout-pos-mobile" type="button" class="btn-mobile-logout">Salir</button>
@@ -224,6 +225,7 @@
       </div>
 
       <button id="btn-confirm-folio" type="button" class="btn-confirm-pos">Confirmar e Imprimir</button>
+      <button id="btn-last-sale-receipt" type="button" class="btn btn-secondary btn-sm hidden">Ver / Reimprimir Recibo</button>
     </div>
   </aside>
 
@@ -332,4 +334,24 @@
     <button id="btn-close-pending-balances" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
   </div>
   <div id="pending-balances-list" class="pending-balances-list"></div>
+</dialog>
+
+<dialog id="recent-tickets-modal" class="pos-modal recent-tickets-modal" aria-labelledby="recent-tickets-title">
+  <div class="pos-modal-header">
+    <div>
+      <h3 id="recent-tickets-title" class="pos-modal-title">Tickets Recientes</h3>
+      <p id="recent-tickets-subtitle" class="pos-modal-subtitle">Tu comanda activa en caja se conserva intacta</p>
+    </div>
+    <button id="btn-close-recent-tickets" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+  </div>
+  <div class="recent-tickets-search-wrap">
+    <input
+      id="recent-tickets-search"
+      type="search"
+      autocomplete="off"
+      class="input-compact recent-tickets-search"
+      placeholder="Buscar por #folio, producto (ej. concha), cliente o monto..."
+    />
+  </div>
+  <div id="recent-tickets-list" class="recent-tickets-list"></div>
 </dialog>

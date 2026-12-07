@@ -97,3 +97,29 @@ public sealed record AuditoriaFolioDto(
     string? Motivo,
     string Usuario,
     DateTime FechaHora);
+
+public sealed record FolioRecienteDetalleDto(
+    decimal Cantidad,
+    string ProductoNombre,
+    decimal PrecioUnitario,
+    decimal Subtotal);
+
+public sealed record FolioRecienteDto(
+    int Id,
+    int NumeroFolioConsecutivo,
+    DateTime FechaCreacion,
+    string Cajera,
+    string? ClienteNombre,
+    string? ClienteTelefono,
+    string? ClienteDireccion,
+    string Canal,
+    string? MetodoPago,
+    string EstadoPago,
+    string Estado,
+    decimal Subtotal,
+    decimal Total,
+    decimal Anticipo,
+    decimal SaldoPendiente,
+    decimal? EfectivoRecibido,
+    decimal? Cambio,
+    IReadOnlyList<FolioRecienteDetalleDto> Detalles);

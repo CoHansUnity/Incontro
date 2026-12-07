@@ -122,6 +122,13 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/recientes", async (int? limit, FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<FolioRecienteDto> recientes = await folioService.GetFoliosRecientesAsync(limit ?? 25, ct);
+            return Results.Ok(recientes);
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapGet("/{id:int}/auditoria", async (int id, FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<AuditoriaFolioDto> audit = await folioService.GetAuditoriaByFolioIdAsync(id, ct);

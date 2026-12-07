@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=42';
+import { apiRequest } from './httpClient.js?v=43';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -9,6 +9,10 @@ export async function createFolio(payload) {
 
 export async function fetchFoliosActivos() {
   return apiRequest('/api/folios/activos', { method: 'GET' });
+}
+
+export async function fetchFoliosRecientes(limit = 25) {
+  return apiRequest(`/api/folios/recientes?limit=${encodeURIComponent(limit)}`, { method: 'GET' });
 }
 
 export async function fetchPendientesCobro() {

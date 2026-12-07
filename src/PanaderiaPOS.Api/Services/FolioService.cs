@@ -437,6 +437,117 @@ public sealed class FolioService
         return result;
     }
 
+    public async Task<IReadOnlyList<FolioRecienteDto>> GetFoliosRecientesAsync(int limit = 25, CancellationToken ct = default)
+    {
+        int safeLimit = Math.Clamp(limit, 1, 100);
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT TOP (@Limit)
+                   f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion],
+                   ISNULL(u.[Nombre], N'Cajera') AS Cajera,
+                   f.[ClienteNombre], f.[ClienteTelefono], f.[ClienteDireccion],
+                   f.[TipoCanal], f.[MetodoPago], f.[EstadoPago], f.[Estado],
+                   f.[Subtotal], f.[Anticipo], f.[SaldoPendiente]
+            FROM [pos].[Folios] f
+            LEFT JOIN [pos].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            WHERE CAST(f.[FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
+            ORDER BY f.[FechaCreacion] DESC, f.[Id] DESC;
+            """;
+
+        var heads = new List<(
+            int Id, int Consecutivo, DateTime FechaCreacion, string Cajera,
+            string? ClienteNombre, string? ClienteTelefono, string? ClienteDireccion,
+            string Canal, string? MetodoPago, string EstadoPago, string Estado,
+            decimal Subtotal, decimal Anticipo, decimal SaldoPendiente)>();
+
+        await using (var cmd = new SqlCommand(sql, conn))
+        {
+            cmd.Parameters.AddWithValue("@Limit", safeLimit);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                heads.Add((
+                    r.GetInt32(0),
+                    r.GetInt32(1),
+                    r.GetDateTime(2),
+                    r.GetString(3),
+                    r.IsDBNull(4) ? null : r.GetString(4),
+                    r.IsDBNull(5) ? null : r.GetString(5),
+                    r.IsDBNull(6) ? null : r.GetString(6),
+                    r.GetString(7),
+                    r.IsDBNull(8) ? null : r.GetString(8),
+                    r.GetString(9),
+                    r.GetString(10),
+                    r.GetDecimal(11),
+                    r.GetDecimal(12),
+                    r.GetDecimal(13)));
+            }
+        }
+
+        if (heads.Count == 0)
+            return Array.Empty<FolioRecienteDto>();
+
+        var detailsByFolio = new Dictionary<int, List<FolioRecienteDetalleDto>>();
+        string idList = string.Join(",", heads.Select(h => h.Id));
+        string detSql = $"""
+            SELECT d.[FolioId], d.[Cantidad],
+                   COALESCE(NULLIF(LTRIM(RTRIM(d.[DescripcionLibre])), N''), p.[Nombre], N'Artículo') AS ProductoNombre,
+                   d.[PrecioUnitario], d.[Importe]
+            FROM [pos].[FolioDetalles] d
+            LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
+            WHERE d.[FolioId] IN ({idList})
+            ORDER BY d.[Id] ASC;
+            """;
+
+        await using (var detCmd = new SqlCommand(detSql, conn))
+        await using (SqlDataReader r = await detCmd.ExecuteReaderAsync(ct))
+        {
+            while (await r.ReadAsync(ct))
+            {
+                int folioId = r.GetInt32(0);
+                if (!detailsByFolio.TryGetValue(folioId, out List<FolioRecienteDetalleDto>? list))
+                {
+                    list = [];
+                    detailsByFolio[folioId] = list;
+                }
+                list.Add(new FolioRecienteDetalleDto(
+                    r.GetDecimal(1),
+                    r.GetString(2),
+                    r.GetDecimal(3),
+                    r.GetDecimal(4)));
+            }
+        }
+
+        var result = new List<FolioRecienteDto>(heads.Count);
+        foreach (var h in heads)
+        {
+            detailsByFolio.TryGetValue(h.Id, out List<FolioRecienteDetalleDto>? dets);
+            result.Add(new FolioRecienteDto(
+                h.Id,
+                h.Consecutivo,
+                h.FechaCreacion,
+                h.Cajera,
+                h.ClienteNombre,
+                h.ClienteTelefono,
+                h.ClienteDireccion,
+                h.Canal,
+                h.MetodoPago,
+                h.EstadoPago,
+                h.Estado,
+                h.Subtotal,
+                h.Subtotal,
+                h.Anticipo,
+                h.SaldoPendiente,
+                null,
+                null,
+                (IReadOnlyList<FolioRecienteDetalleDto>?)dets ?? Array.Empty<FolioRecienteDetalleDto>()));
+        }
+
+        return result;
+    }
+
     public async Task<PendientesCobroResponse> GetPendientesCobroAsync(CancellationToken ct = default)
     {
         await using SqlConnection conn = _connectionFactory.CreateConnection();

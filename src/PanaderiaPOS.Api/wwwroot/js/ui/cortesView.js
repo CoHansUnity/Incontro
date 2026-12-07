@@ -5,10 +5,11 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=42';
-import { verificarTransferencia } from '../api/folioApi.js?v=42';
-import { printCorteTicket } from '../api/printApi.js?v=42';
-import { showToast } from './toast.js?v=42';
+} from '../api/corteApi.js?v=43';
+import { verificarTransferencia } from '../api/folioApi.js?v=43';
+import { printCorteTicket } from '../api/printApi.js?v=43';
+import { showToast } from './toast.js?v=43';
+import { openTicketPreviewModal } from '../utils/ticketPreview.js?v=43';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -296,6 +297,16 @@ function createAuditoriaFoliosSection(getRange) {
       cancelBox.textContent = `Cancelado — Motivo: ${f.motivoCancelacion || 'Sin motivo registrado'} · Autorizó: ${f.autorizadoPor || 'N/D'}`;
       detailContent.appendChild(cancelBox);
     }
+
+    const receiptBtn = document.createElement('button');
+    receiptBtn.type = 'button';
+    receiptBtn.className = 'btn btn-primary btn-sm btn-auto';
+    receiptBtn.textContent = 'Ver / Reimprimir Recibo';
+    receiptBtn.addEventListener('click', () => {
+      detailDialog.close?.();
+      openTicketPreviewModal(f);
+    });
+    detailContent.appendChild(receiptBtn);
 
     if (typeof detailDialog.showModal === 'function') {
       detailDialog.showModal();

@@ -1,17 +1,27 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=42';
-import { createCliente } from '../api/clientesApi.js?v=42';
-import { cancelarFolio, createFolio, fetchFoliosActivos, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=42';
-import { printFolioTicket } from '../api/printApi.js?v=42';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=42';
-import { sqliteClient } from '../offline/sqliteClient.js?v=42';
-import { syncQueue } from '../offline/syncQueue.js?v=42';
-import { CartManager } from './cartManager.js?v=42';
-import { mountPosCortesPanel } from './cortesView.js?v=42';
-import { createOpenPriceNumpadController } from './numpadController.js?v=42';
-import { mountSoporteView } from './soporteView.js?v=42';
-import { showToast } from './toast.js?v=42';
-import { uiModal } from './uiModal.js?v=42';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=42';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=43';
+import { createCliente } from '../api/clientesApi.js?v=43';
+import { cancelarFolio, createFolio, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio } from '../api/folioApi.js?v=43';
+import { printFolioTicket } from '../api/printApi.js?v=43';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=43';
+import { sqliteClient } from '../offline/sqliteClient.js?v=43';
+import { syncQueue } from '../offline/syncQueue.js?v=43';
+import { CartManager } from './cartManager.js?v=43';
+import { mountPosCortesPanel } from './cortesView.js?v=43';
+import { createOpenPriceNumpadController } from './numpadController.js?v=43';
+import { mountSoporteView } from './soporteView.js?v=43';
+import { showToast } from './toast.js?v=43';
+import { uiModal } from './uiModal.js?v=43';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=43';
+import {
+  clearPendingPrint,
+  getFolioPrintKey,
+  getPendingPrints,
+  getPendingPrintsCount,
+  isFolioPendingPrint,
+  markPendingPrint,
+  normalizeFolioForTicket,
+  openTicketPreviewModal
+} from '../utils/ticketPreview.js?v=43';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -68,11 +78,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   let paymentMode = 'contado';
   let selectedClienteId = null;
   let pendingCancelFolioId = null;
+  let lastConfirmedFolio = null;
 
   const operatorNameEl = document.getElementById('pos-operator-name');
   const netPillEl = document.getElementById('pos-net-pill');
   const netDotEl = document.getElementById('pos-net-dot');
   const enRutaBadgeEl = document.getElementById('badge-en-ruta');
+  const lastSaleReceiptBtn = document.getElementById('btn-last-sale-receipt');
+  const recentTicketsBtn = document.getElementById('btn-recent-tickets');
+  const recentTicketsModal = document.getElementById('recent-tickets-modal');
+  const recentTicketsCloseBtn = document.getElementById('btn-close-recent-tickets');
+  const recentTicketsSearchInput = document.getElementById('recent-tickets-search');
+  const recentTicketsList = document.getElementById('recent-tickets-list');
 
   let activeNodeName = '';
 
@@ -751,8 +768,22 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     try {
       await printFolioTicket(folioForPrint, session.nombre);
+      clearPendingPrint(folioForPrint);
     } catch {
-      showToast('Folio guardado, pero PrintAgent no respondió en puerto 5155.', 'error');
+      markPendingPrint(folioForPrint);
+      showToast('Folio guardado. PrintAgent no respondió; quedó en Tickets para reimprimir.', 'error');
+    }
+
+    lastConfirmedFolio = normalizeFolioForTicket({
+      ...folioForPrint,
+      cajera: session.nombre
+    });
+    if (lastSaleReceiptBtn) {
+      const fLabel = lastConfirmedFolio.numeroFolioConsecutivo
+        ? `#${String(lastConfirmedFolio.numeroFolioConsecutivo).padStart(4, '0')}`
+        : (lastConfirmedFolio.localId || 'Recibo');
+      lastSaleReceiptBtn.textContent = `Ver / Reimprimir Recibo (${fLabel})`;
+      lastSaleReceiptBtn.classList.remove('hidden');
     }
 
     cart.clear();
@@ -764,6 +795,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     setPaymentMode('contado');
     cartSheet?.classList.remove('sheet-open');
     renderCart();
+    refreshRecentTicketsBadge();
     await refreshEnRutaBadge();
     await refreshPendingBalances();
   });
@@ -844,6 +876,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         });
         actionsTd.appendChild(cancelBtn);
       }
+
+      const receiptBtn = document.createElement('button');
+      receiptBtn.type = 'button';
+      receiptBtn.className = 'btn btn-secondary btn-sm';
+      receiptBtn.textContent = 'Ver / Reimprimir Recibo';
+      receiptBtn.addEventListener('click', () => {
+        openTicketPreviewModal({ ...f, cajera: session.nombre }, {
+          onPrinted: () => refreshRecentTicketsBadge()
+        });
+      });
+      actionsTd.appendChild(receiptBtn);
 
       tr.appendChild(actionsTd);
       foliosBody.appendChild(tr);
@@ -1234,6 +1277,192 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   document.getElementById('btn-refresh-folios')?.addEventListener('click', loadPendingFolios);
 
+  let recentTicketsCache = [];
+
+  function refreshRecentTicketsBadge() {
+    if (!recentTicketsBtn) return;
+    const pendingCount = getPendingPrintsCount();
+    if (pendingCount > 0) {
+      recentTicketsBtn.textContent = `Tickets · ${pendingCount} sin imprimir`;
+      recentTicketsBtn.classList.add('has-pending');
+    } else {
+      recentTicketsBtn.textContent = 'Tickets';
+      recentTicketsBtn.classList.remove('has-pending');
+    }
+  }
+
+  function renderRecentTicketsList() {
+    if (!recentTicketsList) return;
+    recentTicketsList.innerHTML = '';
+
+    const q = normalizeSearchText(recentTicketsSearchInput?.value || '');
+    const filtered = !q
+      ? recentTicketsCache
+      : recentTicketsCache.filter((t) => {
+          const folioNum = t.numeroFolioConsecutivo
+            ? `${t.numeroFolioConsecutivo} #${String(t.numeroFolioConsecutivo).padStart(4, '0')}`
+            : (t.localId || '');
+          const productsText = (t.detalles || []).map((d) => d.productoNombre).join(' ');
+          const haystack = normalizeSearchText(
+            `${folioNum} ${t.clienteNombre || ''} ${productsText} ${Number(t.total || 0).toFixed(2)} ${Number(t.total || 0)}`
+          );
+          return haystack.includes(q);
+        });
+
+    if (!filtered.length) {
+      const empty = document.createElement('p');
+      empty.className = 'card-subtitle';
+      empty.textContent = q
+        ? 'No hay tickets que coincidan con tu búsqueda.'
+        : 'Aún no hay tickets registrados en este turno.';
+      recentTicketsList.appendChild(empty);
+      return;
+    }
+
+    for (const ticket of filtered) {
+      const pending = isFolioPendingPrint(ticket);
+      const card = document.createElement('div');
+      card.className = `recent-ticket-card ${pending ? 'is-pending-print' : ''}`;
+
+      const top = document.createElement('div');
+      top.className = 'recent-ticket-top';
+
+      const folioLabel = ticket.numeroFolioConsecutivo
+        ? `#${String(ticket.numeroFolioConsecutivo).padStart(4, '0')}`
+        : (ticket.localId || 'OFFLINE');
+      const timeLabel = new Date(ticket.fechaCreacion).toLocaleTimeString('es-MX', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const title = document.createElement('span');
+      title.className = 'recent-ticket-folio';
+      title.textContent = `Folio ${folioLabel} · ${timeLabel}`;
+
+      const badge = document.createElement('span');
+      badge.className = `recent-ticket-badge ${pending ? 'is-pending' : ''}`;
+      badge.textContent = pending ? 'Sin imprimir ⚠' : 'Impreso';
+
+      top.append(title, badge);
+
+      const summary = document.createElement('div');
+      summary.className = 'recent-ticket-summary';
+      const itemsText = (ticket.detalles || [])
+        .map((d) => `${Number(d.cantidad)}x ${d.productoNombre}`)
+        .join(', ');
+      summary.textContent = itemsText || 'Sin partidas';
+
+      const meta = document.createElement('div');
+      meta.className = 'recent-ticket-meta';
+      const clientText = ticket.clienteNombre ? `${ticket.clienteNombre} · ` : '';
+      meta.textContent = `${clientText}${ticket.canal} · Total: ${formatMxn(ticket.total)} (${ticket.metodoPago || 'Efectivo'})`;
+
+      const actions = document.createElement('div');
+      actions.className = 'recent-ticket-actions';
+
+      const reprintBtn = document.createElement('button');
+      reprintBtn.type = 'button';
+      reprintBtn.className = 'btn btn-primary btn-sm btn-auto';
+      reprintBtn.textContent = 'Reimprimir';
+      reprintBtn.addEventListener('click', async () => {
+        reprintBtn.disabled = true;
+        try {
+          await printFolioTicket(ticket, ticket.cajera || session.nombre);
+          clearPendingPrint(ticket);
+          refreshRecentTicketsBadge();
+          renderRecentTicketsList();
+          showToast(`Ticket ${folioLabel} reimpreso correctamente.`, 'success');
+        } catch {
+          markPendingPrint(ticket);
+          refreshRecentTicketsBadge();
+          renderRecentTicketsList();
+          showToast('PrintAgent no respondió en puerto 5155.', 'error');
+        } finally {
+          reprintBtn.disabled = false;
+        }
+      });
+
+      const previewBtn = document.createElement('button');
+      previewBtn.type = 'button';
+      previewBtn.className = 'btn btn-secondary btn-sm';
+      previewBtn.textContent = 'Ver Recibo';
+      previewBtn.addEventListener('click', () => {
+        openTicketPreviewModal(ticket, {
+          onPrinted: () => {
+            refreshRecentTicketsBadge();
+            renderRecentTicketsList();
+          }
+        });
+      });
+
+      actions.append(reprintBtn, previewBtn);
+      card.append(top, summary, meta, actions);
+      recentTicketsList.appendChild(card);
+    }
+  }
+
+  async function openRecentTicketsModal() {
+    if (!recentTicketsModal) return;
+    if (recentTicketsSearchInput) recentTicketsSearchInput.value = '';
+    if (recentTicketsList) {
+      recentTicketsList.innerHTML = '<p class="card-subtitle">Cargando tickets recientes...</p>';
+    }
+    if (typeof recentTicketsModal.showModal === 'function') {
+      if (!recentTicketsModal.open) recentTicketsModal.showModal();
+    } else {
+      recentTicketsModal.setAttribute('open', '');
+    }
+
+    const byKey = new Map();
+    const addNormalized = (raw) => {
+      const norm = normalizeFolioForTicket(raw);
+      const key = getFolioPrintKey(norm) || `${norm.fechaCreacion}-${norm.total}`;
+      if (!byKey.has(key)) {
+        byKey.set(key, norm);
+      }
+    };
+
+    try {
+      if (navigator.onLine) {
+        const remote = await fetchFoliosRecientes(25);
+        for (const r of remote || []) addNormalized(r);
+      }
+    } catch {
+      // Fallback to offline cache
+    }
+
+    try {
+      const offline = await sqliteClient.getOfflineFolios();
+      for (const o of offline || []) addNormalized(o);
+    } catch {
+      // Ignore IDB errors
+    }
+
+    for (const p of getPendingPrints()) {
+      addNormalized(p);
+    }
+
+    recentTicketsCache = Array.from(byKey.values()).sort((a, b) => {
+      const ta = new Date(a.fechaCreacion || 0).getTime();
+      const tb = new Date(b.fechaCreacion || 0).getTime();
+      return tb - ta;
+    });
+
+    renderRecentTicketsList();
+  }
+
+  recentTicketsBtn?.addEventListener('click', openRecentTicketsModal);
+  recentTicketsCloseBtn?.addEventListener('click', () => recentTicketsModal?.close?.());
+  recentTicketsSearchInput?.addEventListener('input', renderRecentTicketsList);
+
+  lastSaleReceiptBtn?.addEventListener('click', () => {
+    if (!lastConfirmedFolio) return;
+    openTicketPreviewModal(lastConfirmedFolio, {
+      onPrinted: () => refreshRecentTicketsBadge()
+    });
+  });
+
+  refreshRecentTicketsBadge();
   await refreshStatusPill();
   await refreshEnRutaBadge();
   await refreshPendingBalances();

@@ -407,4 +407,132 @@
     border-color: #cccccc !important;
     box-shadow: none !important;
   }
+
+  body.printing-thermal-ticket > *:not(#ticket-preview-modal) {
+    display: none !important;
+  }
+
+  body.printing-thermal-ticket #ticket-preview-modal {
+    display: block !important;
+    position: static !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  body.printing-thermal-ticket .ticket-preview-no-print {
+    display: none !important;
+  }
+
+  body.printing-thermal-ticket .ticket-80mm-paper {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 2mm !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.ticket-preview-dialog {
+  width: min(94vw, 390px);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.ticket-80mm-paper {
+  width: 100%;
+  max-width: 320px;
+  margin: 0.75rem auto;
+  padding: 0.9rem 0.85rem;
+  background: #fffefb;
+  color: #181410;
+  border: 1px dashed #c8bfb5;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.ticket-80mm-center {
+  text-align: center;
+}
+
+.ticket-80mm-brand {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.ticket-80mm-sub {
+  font-size: 0.76rem;
+  margin-bottom: 0.45rem;
+}
+
+.ticket-80mm-meta {
+  font-size: 0.74rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.ticket-80mm-sep {
+  border-top: 1px dashed #6b6157;
+  margin: 0.5rem 0;
+}
+
+.ticket-80mm-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.ticket-80mm-item-row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 0.35rem;
+  align-items: start;
+}
+
+.ticket-80mm-item-head {
+  font-weight: 700;
+  border-bottom: 1px solid #d7cfc6;
+  padding-bottom: 0.2rem;
+  margin-bottom: 0.1rem;
+}
+
+.ticket-80mm-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.ticket-80mm-total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ticket-80mm-total-row.is-bold {
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.ticket-80mm-footer {
+  margin-top: 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.ticket-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 0.75rem;
 }

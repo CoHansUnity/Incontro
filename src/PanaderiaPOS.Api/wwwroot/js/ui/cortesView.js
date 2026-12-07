@@ -5,17 +5,23 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=51';
-import { verificarTransferencia } from '../api/folioApi.js?v=51';
-import { printCorteByConfig } from '../services/printClient.js?v=51';
-import { showToast } from './toast.js?v=51';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=51';
+} from '../api/corteApi.js?v=52';
+import { verificarTransferencia } from '../api/folioApi.js?v=52';
+import { printCorteByConfig } from '../services/printClient.js?v=52';
+import { showToast } from './toast.js?v=52';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=52';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=52';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
+  const fi = Number(corte.fondoInicial || 0);
+  const ent = Number(corte.entradasEfectivo || 0);
+  const sal = Number(corte.salidasEfectivo || 0);
+  const esp = Number(corte.efectivoEsperado ?? (fi + Number(corte.totalEfectivo || 0) + ent - sal));
   const lines = [
     `Rango Folios: #${corte.folioInicial} a #${corte.folioFinal}`,
-    `Mostrador: $${Number(corte.totalMostrador).toFixed(2)} | Domicilio: $${Number(corte.totalDomicilio).toFixed(2)}`,
+    `Fondo Inicial: $${fi.toFixed(2)} | +Entradas: $${ent.toFixed(2)} | -Salidas: $${sal.toFixed(2)} | Efectivo Esperado: $${esp.toFixed(2)}`,
+    `Mostrador: $${Number(corte.totalMostrador).toFixed(2)} | Para Llevar: $${Number(corte.totalDomicilio).toFixed(2)}`,
     `Efectivo: $${Number(corte.totalEfectivo).toFixed(2)} | Transferencia: $${Number(corte.totalTransferencia).toFixed(2)} | Tarjeta: $${Number(corte.totalTarjeta).toFixed(2)}`,
     `Total Precio Abierto: $${Number(corte.totalPrecioAbierto).toFixed(2)}`,
     `Ventas liquidadas 100% hoy: $${Number(corte.ventasLiquidadasHoy ?? 0).toFixed(2)} | Anticipos hoy: $${Number(corte.anticiposRecibidosHoy ?? 0).toFixed(2)} | Liquidaciones cobradas hoy: $${Number(corte.liquidacionesCobradasHoy ?? 0).toFixed(2)}`,
@@ -438,18 +444,60 @@ export async function mountPosCortesPanel(container) {
     openCortePreviewModal(currentPreview);
   });
 
+  const arqueoCard = document.createElement('section');
+  arqueoCard.className = 'cortes-arqueo-card stack-sm';
+  const arqueoTitle = document.createElement('h4');
+  arqueoTitle.className = 'card-title';
+  arqueoTitle.textContent = 'Arqueo de Fondo de Salida (Efectivo Físico)';
+  const arqueoDenomWrap = document.createElement('div');
+  const arqueoDiffBadge = document.createElement('span');
+  arqueoDiffBadge.className = 'arqueo-diff-badge is-exact';
+  arqueoDiffBadge.textContent = 'Cuadre Exacto ($0.00)';
+
+  const rolloverLabel = document.createElement('label');
+  rolloverLabel.className = 'checkbox-inline';
+  const rolloverCheck = document.createElement('input');
+  rolloverCheck.type = 'checkbox';
+  rolloverCheck.checked = true;
+  rolloverLabel.append(rolloverCheck, document.createTextNode(' Dejar este fondo contado como apertura del siguiente turno (al ejecutar Corte Z)'));
+
+  arqueoCard.append(arqueoTitle, arqueoDenomWrap, arqueoDiffBadge, rolloverLabel);
+
   actions.append(notesInput, btnX, btnZ, btnPreviewCorte);
   const today = new Date().toISOString().slice(0, 10);
   const transferencias = createTransferenciasSection(() => ({ desde: today, hasta: today }));
   const auditoria = createAuditoriaFoliosSection(() => ({ desde: today, hasta: today }));
-  container.append(header, summaryBox, actions, auditoria.section, transferencias.section);
+  container.append(header, summaryBox, arqueoCard, actions, auditoria.section, transferencias.section);
 
   let currentPreview = null;
+
+  function updateArqueoDiff(contado) {
+    const esperado = Number(currentPreview?.efectivoEsperado ?? 0);
+    const diff = Math.round((Number(contado || 0) - esperado) * 100) / 100;
+    if (Math.abs(diff) < 0.005) {
+      arqueoDiffBadge.className = 'arqueo-diff-badge is-exact';
+      arqueoDiffBadge.textContent = `Cuadre Exacto (Esperado: $${esperado.toFixed(2)})`;
+    } else if (diff > 0) {
+      arqueoDiffBadge.className = 'arqueo-diff-badge is-surplus';
+      arqueoDiffBadge.textContent = `Sobrante: +$${diff.toFixed(2)} (Esperado: $${esperado.toFixed(2)})`;
+    } else {
+      arqueoDiffBadge.className = 'arqueo-diff-badge is-shortage';
+      arqueoDiffBadge.textContent = `Faltante: -$${Math.abs(diff).toFixed(2)} (Esperado: $${esperado.toFixed(2)})`;
+    }
+  }
+
+  const arqueoCounter = createDenominacionesCounter(arqueoDenomWrap, {
+    label: 'Fondo de Salida Contado ($)',
+    initialTotal: 0,
+    onChange: (val) => updateArqueoDiff(val)
+  });
 
   async function loadPreview() {
     try {
       currentPreview = await fetchCortePreviewX();
       renderCorteSummaryBox(summaryBox, currentPreview);
+      arqueoCounter.setTotal(Number(currentPreview?.efectivoEsperado ?? 0));
+      updateArqueoDiff(arqueoCounter.getTotal());
     } catch (err) {
       summaryBox.textContent = err.message || 'No se pudo calcular el corte.';
     }
@@ -458,7 +506,14 @@ export async function mountPosCortesPanel(container) {
 
   async function runCut(tipo) {
     try {
-      const res = await ejecutarCorte(tipo, notesInput.value.trim());
+      const fondoSalidaContado = arqueoCounter.getTotal();
+      const desgloseCierreJson = arqueoCounter.getBreakdownJson();
+      const mantenerFondoSiguienteTurno = tipo === 'Z' && rolloverCheck.checked;
+      const res = await ejecutarCorte(tipo, notesInput.value.trim(), {
+        fondoSalidaContado,
+        desgloseCierreJson,
+        mantenerFondoSiguienteTurno
+      });
       currentPreview = res.corte;
       renderCorteSummaryBox(summaryBox, res.corte);
       if (res.advertenciaPendientes) {

@@ -735,3 +735,127 @@
   line-height: 1.45;
 }
 
+/* Contador de Denominaciones y Control de Caja */
+.caja-modal {
+  width: min(640px, 95vw);
+}
+
+.denom-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.5rem;
+}
+
+.denom-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--brand-cream-card);
+  border: 1px solid var(--border-color);
+}
+
+.denom-badge {
+  min-width: 48px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--brand-olive-dark);
+}
+
+.denom-step-btn {
+  padding: 0.25rem 0.55rem;
+  min-width: 30px;
+  font-weight: 800;
+}
+
+.denom-qty-input {
+  width: 52px;
+  text-align: center;
+  padding: 0.28rem 0.2rem;
+}
+
+.denom-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-cream);
+  border: 1.5px solid var(--brand-olive-dark);
+}
+
+.denom-total-row label {
+  font-weight: 800;
+  color: var(--brand-olive-dark);
+}
+
+.denom-total-input {
+  width: 140px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: right;
+}
+
+.caja-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.caja-tab {
+  border: 1px solid var(--border-color);
+  background: var(--brand-cream);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.caja-tab.active {
+  background: var(--brand-olive-dark);
+  color: var(--brand-cream);
+  border-color: var(--brand-olive-dark);
+}
+
+.caja-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cortes-arqueo-card {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-cream-card);
+  border: 1px solid var(--border-color);
+}
+
+.arqueo-diff-badge {
+  display: inline-block;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.arqueo-diff-badge.is-exact {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.arqueo-diff-badge.is-surplus {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.arqueo-diff-badge.is-shortage {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+

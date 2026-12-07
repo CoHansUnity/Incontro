@@ -154,6 +154,59 @@ public sealed class SchemaMigrationService
                 INSERT INTO [pos].[ImpresoraConfig] ([Id], [ModoImpresion], [IpImpresora], [Puerto], [AnchoPapelMm], [CorteParcial], [ImprimirComandas], [RemoteAgentUrl])
                 VALUES (1, N'local-bridge', N'192.168.1.200', 9100, 80, 1, 1, N'http://localhost:5155');
             END
+
+            IF OBJECT_ID(N'[pos].[TurnosCaja]', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [pos].[TurnosCaja] (
+                    [Id] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    [CajeroId] INT NOT NULL,
+                    [CajeroNombre] NVARCHAR(120) NOT NULL,
+                    [TerminalNombre] NVARCHAR(120) NULL,
+                    [FechaApertura] DATETIME2 NOT NULL CONSTRAINT [DF_TurnosCaja_FechaApertura] DEFAULT (GETUTCDATE()),
+                    [FondoInicial] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_TurnosCaja_FondoInicial] DEFAULT (0),
+                    [DesgloseAperturaJson] NVARCHAR(MAX) NULL,
+                    [NotaApertura] NVARCHAR(300) NULL,
+                    [FechaCierre] DATETIME2 NULL,
+                    [FondoSalidaContado] DECIMAL(18,2) NULL,
+                    [DesgloseCierreJson] NVARCHAR(MAX) NULL,
+                    [EfectivoEsperado] DECIMAL(18,2) NULL,
+                    [Diferencia] DECIMAL(18,2) NULL,
+                    [Estado] NVARCHAR(20) NOT NULL CONSTRAINT [DF_TurnosCaja_Estado] DEFAULT (N'Abierto'),
+                    [CorteZId] INT NULL,
+                    [ClientRequestId] NVARCHAR(64) NULL
+                );
+            END
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_TurnosCaja_ClientRequestId' AND object_id = OBJECT_ID(N'[pos].[TurnosCaja]'))
+                EXEC(N'CREATE UNIQUE NONCLUSTERED INDEX [IX_TurnosCaja_ClientRequestId] ON [pos].[TurnosCaja] ([ClientRequestId]) WHERE [ClientRequestId] IS NOT NULL;');
+
+            IF OBJECT_ID(N'[pos].[MovimientosCaja]', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [pos].[MovimientosCaja] (
+                    [Id] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    [TurnoId] INT NULL,
+                    [Tipo] NVARCHAR(20) NOT NULL,
+                    [Monto] DECIMAL(18,2) NOT NULL,
+                    [Motivo] NVARCHAR(300) NOT NULL,
+                    [CajeroId] INT NOT NULL,
+                    [CajeroNombre] NVARCHAR(120) NOT NULL,
+                    [FechaCreacion] DATETIME2 NOT NULL CONSTRAINT [DF_MovimientosCaja_FechaCreacion] DEFAULT (GETUTCDATE()),
+                    [ClientRequestId] NVARCHAR(64) NULL
+                );
+            END
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_MovimientosCaja_ClientRequestId' AND object_id = OBJECT_ID(N'[pos].[MovimientosCaja]'))
+                EXEC(N'CREATE UNIQUE NONCLUSTERED INDEX [IX_MovimientosCaja_ClientRequestId] ON [pos].[MovimientosCaja] ([ClientRequestId]) WHERE [ClientRequestId] IS NOT NULL;');
+
+            IF OBJECT_ID(N'[pos].[CortesCaja]', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('pos.CortesCaja', 'TurnoId') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[CortesCaja] ADD [TurnoId] INT NULL;');
+                IF COL_LENGTH('pos.CortesCaja', 'FondoInicial') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[CortesCaja] ADD [FondoInicial] DECIMAL(18,2) NOT NULL CONSTRAINT [DF_CortesCaja_FondoInicial] DEFAULT (0);');
+                IF COL_LENGTH('pos.CortesCaja', 'FondoSalidaContado') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[CortesCaja] ADD [FondoSalidaContado] DECIMAL(18,2) NULL;');
+            END
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

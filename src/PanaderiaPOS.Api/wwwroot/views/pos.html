@@ -72,6 +72,7 @@
           <button id="btn-switch-cashier" type="button" class="btn-switch-cashier" title="Cambiar cajera sin perder la comanda">Cambiar PIN</button>
         </div>
         <div class="pos-status-group">
+          <button id="btn-caja-movimientos" type="button" class="btn-recent-tickets" title="Entradas y salidas de efectivo en caja">Movimientos Caja</button>
           <button id="btn-recent-tickets" type="button" class="btn-recent-tickets" title="Ver tickets recientes y reimprimir">Tickets</button>
           <button id="btn-pending-balances" type="button" class="btn-pending-balances">Por Cobrar: 0 · $0.00</button>
           <span id="pos-net-pill">En línea · Cola: 0</span>
@@ -388,3 +389,73 @@
     <button id="btn-sale-done" type="button" class="btn btn-primary btn-auto">Listo / Nueva Venta</button>
   </div>
 </dialog>
+
+<dialog id="caja-apertura-modal" class="pos-modal caja-modal" aria-labelledby="caja-apertura-title">
+  <div class="pos-modal-header">
+    <div>
+      <h3 id="caja-apertura-title" class="pos-modal-title">Apertura de Caja — Fondo Inicial</h3>
+      <p class="pos-modal-subtitle">Cuenta el efectivo inicial en gaveta antes de iniciar cobros del turno.</p>
+    </div>
+    <button id="btn-close-caja-apertura" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+  </div>
+  <form id="caja-apertura-form" class="stack-md">
+    <div id="caja-apertura-denom-wrap"></div>
+    <div class="form-group">
+      <label for="caja-apertura-nota">Nota de apertura (opcional)</label>
+      <input id="caja-apertura-nota" type="text" maxlength="250" class="input-compact" placeholder="Ej. Fondo matutino entregado por gerencia" />
+    </div>
+    <div class="form-inline">
+      <button id="btn-caja-apertura-submit" type="submit" class="btn btn-primary btn-auto">Abrir Turno de Caja</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="caja-movimientos-modal" class="pos-modal caja-modal" aria-labelledby="caja-mov-title">
+  <div class="pos-modal-header">
+    <div>
+      <h3 id="caja-mov-title" class="pos-modal-title">Movimientos de Efectivo en Caja</h3>
+      <p id="caja-mov-subtitle" class="pos-modal-subtitle">Registra entradas o salidas de gaveta con nota obligatoria.</p>
+    </div>
+    <button id="btn-close-caja-mov" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+  </div>
+  <div class="caja-tabs" role="tablist">
+    <button id="tab-caja-entrada" type="button" class="caja-tab active" data-tipo="Entrada">+ Entrada de Dinero</button>
+    <button id="tab-caja-salida" type="button" class="caja-tab" data-tipo="Salida">- Salida de Dinero</button>
+  </div>
+  <form id="caja-mov-form" class="stack-sm">
+    <div class="form-inline form-grid-compact">
+      <div class="form-group">
+        <label for="caja-mov-monto">Monto ($)</label>
+        <input id="caja-mov-monto" type="number" step="0.01" min="0.50" inputmode="decimal" class="input-compact" placeholder="0.00" required />
+      </div>
+      <div class="form-group">
+        <label for="caja-mov-motivo">Motivo / Nota (obligatorio, mín. 5 caracteres)</label>
+        <input id="caja-mov-motivo" type="text" minlength="5" maxlength="300" class="input-compact" placeholder="Ej. Compra de insumos o cambio/morralla" required />
+      </div>
+    </div>
+    <div class="caja-chip-row" aria-label="Sugerencias rápidas de motivo">
+      <button type="button" class="btn btn-secondary btn-sm caja-motivo-chip" data-motivo="Compra de insumos">Compra de insumos</button>
+      <button type="button" class="btn btn-secondary btn-sm caja-motivo-chip" data-motivo="Cambio / Morralla">Cambio / Morralla</button>
+      <button type="button" class="btn btn-secondary btn-sm caja-motivo-chip" data-motivo="Retiro parcial de seguridad">Retiro parcial de seguridad</button>
+    </div>
+    <div class="form-inline">
+      <button id="btn-caja-mov-submit" type="submit" class="btn btn-primary btn-auto">Guardar e Imprimir Vale 80mm</button>
+      <button id="btn-caja-mov-print-last" type="button" class="btn btn-secondary hidden">Reimprimir Último Vale</button>
+    </div>
+  </form>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Hora</th>
+          <th>Tipo</th>
+          <th>Monto</th>
+          <th>Motivo</th>
+          <th>Cajera</th>
+        </tr>
+      </thead>
+      <tbody id="caja-mov-tbody"></tbody>
+    </table>
+  </div>
+</dialog>
+

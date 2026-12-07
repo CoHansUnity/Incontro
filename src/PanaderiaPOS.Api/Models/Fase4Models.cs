@@ -56,9 +56,22 @@ public sealed record CorteResumenDto(
     decimal LiquidacionesCobradasHoy = 0m,
     decimal SaldosPendientesPorCobrar = 0m,
     int FoliosConSaldoPendienteCount = 0,
-    AuditoriaFoliosRangoDto? AuditoriaFolios = null);
+    AuditoriaFoliosRangoDto? AuditoriaFolios = null,
+    int? TurnoId = null,
+    decimal FondoInicial = 0m,
+    decimal EntradasEfectivo = 0m,
+    decimal SalidasEfectivo = 0m,
+    decimal EfectivoEsperado = 0m,
+    decimal? FondoSalidaContado = null,
+    decimal Diferencia = 0m,
+    IReadOnlyList<MovimientoCajaDto>? MovimientosCaja = null);
 
-public sealed record EjecutarCorteRequest(string TipoCorte, string? Notas);
+public sealed record EjecutarCorteRequest(
+    string TipoCorte,
+    string? Notas,
+    decimal? FondoSalidaContado = null,
+    string? DesgloseCierreJson = null,
+    bool MantenerFondoSiguienteTurno = false);
 
 public sealed record EjecutarCorteResponse(
     CorteResumenDto Corte,

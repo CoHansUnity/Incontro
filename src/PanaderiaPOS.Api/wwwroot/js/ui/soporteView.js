@@ -2,9 +2,9 @@ import {
   createTicketSoporte,
   fetchTicketsSoporte,
   responderTicketSoporte
-} from '../api/soporteApi.js?v=51';
-import { showToast } from './toast.js?v=51';
-import { uiModal } from './uiModal.js?v=51';
+} from '../api/soporteApi.js?v=52';
+import { showToast } from './toast.js?v=52';
+import { uiModal } from './uiModal.js?v=52';
 
 export async function mountSoporteView(container, isMaestro = false) {
   container.innerHTML = '';

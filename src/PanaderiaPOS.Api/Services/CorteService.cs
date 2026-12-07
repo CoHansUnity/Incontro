@@ -40,6 +40,10 @@ public sealed class CorteService
         await conn.OpenAsync(ct);
 
         CorteResumenDto summary = await ComputeCutSummaryAsync(conn, tipo, usuario, req.Notas, ct);
+        decimal? fondoContado = req.FondoSalidaContado;
+        decimal diferencia = fondoContado.HasValue
+            ? (fondoContado.Value - summary.EfectivoEsperado)
+            : 0m;
 
         const string insertSql = """
             INSERT INTO [pos].[CortesCaja] (
@@ -47,7 +51,7 @@ public sealed class CorteService
                 [TotalMostrador], [TotalDomicilio],
                 [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
                 [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
-                [Usuario], [Notas]
+                [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado]
             )
             OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
             VALUES (
@@ -55,7 +59,7 @@ public sealed class CorteService
                 @TotalMostrador, @TotalDomicilio,
                 @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
                 @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
-                @Usuario, @Notas
+                @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado
             );
             """;
 
@@ -74,13 +78,63 @@ public sealed class CorteService
         cmd.Parameters.AddWithValue("@FoliosCanceladosCount", summary.FoliosCanceladosCount);
         cmd.Parameters.AddWithValue("@Usuario", usuario);
         cmd.Parameters.AddWithValue("@Notas", (object?)req.Notas?.Trim() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@TurnoId", (object?)summary.TurnoId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@FondoInicial", summary.FondoInicial);
+        cmd.Parameters.AddWithValue("@FondoSalidaContado", (object?)fondoContado ?? DBNull.Value);
 
         await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
         await r.ReadAsync(ct);
         int id = r.GetInt32(0);
         DateTime fecha = r.GetDateTime(1);
+        await r.CloseAsync();
 
-        CorteResumenDto saved = summary with { Id = id, FechaCorte = fecha };
+        if (tipo == "Z" && summary.TurnoId.HasValue)
+        {
+            const string closeShiftSql = """
+                UPDATE [pos].[TurnosCaja]
+                SET [Estado] = N'Cerrado',
+                    [FechaCierre] = GETUTCDATE(),
+                    [FondoSalidaContado] = @FondoContado,
+                    [DesgloseCierreJson] = @DesgloseCierre,
+                    [EfectivoEsperado] = @EfectivoEsperado,
+                    [Diferencia] = @Diferencia,
+                    [CorteZId] = @CorteZId
+                WHERE [Id] = @TurnoId;
+                """;
+            await using var closeCmd = new SqlCommand(closeShiftSql, conn);
+            closeCmd.Parameters.AddWithValue("@FondoContado", (object?)fondoContado ?? DBNull.Value);
+            closeCmd.Parameters.AddWithValue("@DesgloseCierre", (object?)req.DesgloseCierreJson ?? DBNull.Value);
+            closeCmd.Parameters.AddWithValue("@EfectivoEsperado", summary.EfectivoEsperado);
+            closeCmd.Parameters.AddWithValue("@Diferencia", diferencia);
+            closeCmd.Parameters.AddWithValue("@CorteZId", id);
+            closeCmd.Parameters.AddWithValue("@TurnoId", summary.TurnoId.Value);
+            await closeCmd.ExecuteNonQueryAsync(ct);
+
+            if (req.MantenerFondoSiguienteTurno && (fondoContado ?? 0m) >= 0m)
+            {
+                const string nextShiftSql = """
+                    INSERT INTO [pos].[TurnosCaja] (
+                        [CajeroId], [CajeroNombre], [FondoInicial], [NotaApertura], [Estado]
+                    )
+                    VALUES (
+                        1, @CajeroNombre, @FondoInicial, @NotaApertura, N'Abierto'
+                    );
+                    """;
+                await using var nextCmd = new SqlCommand(nextShiftSql, conn);
+                nextCmd.Parameters.AddWithValue("@CajeroNombre", usuario);
+                nextCmd.Parameters.AddWithValue("@FondoInicial", fondoContado ?? 0m);
+                nextCmd.Parameters.AddWithValue("@NotaApertura", $"Fondo heredado del Corte Z #{id}");
+                await nextCmd.ExecuteNonQueryAsync(ct);
+            }
+        }
+
+        CorteResumenDto saved = summary with
+        {
+            Id = id,
+            FechaCorte = fecha,
+            FondoSalidaContado = fondoContado,
+            Diferencia = diferencia
+        };
         string? warning = tipo == "Z" && saved.FoliosPendientesCount > 0
             ? $"Atención: quedaron {saved.FoliosPendientesCount} folio(s) pendientes (EnRuta/Abierta) sin liquidar."
             : null;
@@ -349,6 +403,17 @@ public sealed class CorteService
             DateOnly.FromDateTime(DateTime.Today),
             ct);
 
+        TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, ct);
+        IReadOnlyList<MovimientoCajaDto> movsCaja = await CajaService.GetMovimientosForShiftAsync(
+            conn,
+            openTurno?.Id,
+            sinceUtcOrLocal,
+            ct);
+        decimal fondoInicial = openTurno?.FondoInicial ?? 0m;
+        decimal entradasEfectivo = movsCaja.Where(m => m.Tipo == "Entrada").Sum(m => m.Monto);
+        decimal salidasEfectivo = movsCaja.Where(m => m.Tipo == "Salida").Sum(m => m.Monto);
+        decimal efectivoEsperado = fondoInicial + totalEfectivo + entradasEfectivo - salidasEfectivo;
+
         return new CorteResumenDto(
             0,
             tipoCorte,
@@ -371,7 +436,15 @@ public sealed class CorteService
             liquidacionesCobradasHoy,
             saldosPendientesPorCobrar,
             foliosConSaldoPendienteCount,
-            auditoriaHoy);
+            auditoriaHoy,
+            openTurno?.Id,
+            fondoInicial,
+            entradasEfectivo,
+            salidasEfectivo,
+            efectivoEsperado,
+            null,
+            0m,
+            movsCaja);
     }
 
     public async Task<AuditoriaFoliosRangoDto> GetAuditoriaFoliosRangoAsync(

@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=51';
-import { showToast } from '../ui/toast.js?v=51';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=52';
+import { showToast } from '../ui/toast.js?v=52';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -584,21 +584,18 @@ export function openCortePreviewModal(corteData) {
   const totalTarjeta = Number(corte.totalTarjeta || 0);
   const totalTransfer = Number(corte.totalTransferencia || 0);
   const otros = Math.max(0, Number(corte.totalPrecioAbierto || 0));
-  const depositos = Number(corte.depositosEfectivo || 0);
-  const retiros = Number(corte.retirosEfectivo || 0);
+  const fondoInicial = Number(corte.fondoInicial || 0);
+  const entradas = Number(corte.entradasEfectivo ?? corte.depositosEfectivo ?? 0);
+  const salidas = Number(corte.salidasEfectivo ?? corte.retirosEfectivo ?? 0);
   const propinasPagadas = Number(corte.propinasPagadas || 0);
-  const propinasTarjeta = Number(corte.propinasTarjeta || 0);
+  const efectivoEsperado = Number(corte.efectivoEsperado ?? (fondoInicial + totalEfectivo + entradas - salidas - propinasPagadas));
+  const fondoContado = Number(corte.fondoSalidaContado ?? efectivoEsperado);
+  const diff = corte.fondoSalidaContado != null
+    ? (fondoContado - efectivoEsperado)
+    : Number(corte.diferencia || 0);
 
-  const saldoFinal = totalEfectivo + totalTarjeta + totalTransfer + otros + depositos - retiros - propinasPagadas;
-  const efectivoFinal = totalEfectivo + depositos - retiros - propinasPagadas;
+  const saldoFinal = totalEfectivo + totalTarjeta + totalTransfer + otros + entradas - salidas - propinasPagadas;
   const totalFormasPago = totalEfectivo + totalTarjeta + totalTransfer;
-
-  const declEfectivo = corte.declaradoEfectivo ?? efectivoFinal;
-  const declTarjeta = corte.declaradoTarjeta ?? totalTarjeta;
-  const declTransfer = corte.declaradoTransferencia ?? totalTransfer;
-  const declOtros = corte.declaradoOtros ?? 0;
-  const declTotal = declEfectivo + declTarjeta + declTransfer + declOtros;
-  const diff = declTotal - (efectivoFinal + totalTarjeta + totalTransfer);
 
   const header = document.createElement('div');
   header.className = 'pos-modal-header ticket-preview-no-print';
@@ -663,16 +660,30 @@ export function openCortePreviewModal(corteData) {
   ]);
 
   addSection('CAJA', [
-    ['+EFECTIVO:', formatMxn(totalEfectivo)],
+    ['FONDO INICIAL:', formatMxn(fondoInicial)],
+    ['+VENTAS EFECTIVO:', formatMxn(totalEfectivo)],
     ['+TARJETA:', formatMxn(totalTarjeta)],
     ['+TRANSFER:', formatMxn(totalTransfer)],
     ['+OTROS:', formatMxn(otros)],
-    ['+DEPOSITOS EFECTIVO:', formatMxn(depositos)],
-    ['-RETIROS EFECTIVO:', formatMxn(retiros)],
+    ['+ENTRADAS EFECTIVO:', formatMxn(entradas)],
+    ['-SALIDAS EFECTIVO:', formatMxn(salidas)],
     ['-PROPINAS PAGADAS:', formatMxn(propinasPagadas)],
-    ['=SALDO FINAL:', formatMxn(saldoFinal), true],
-    ['EFECTIVO FINAL:', formatMxn(efectivoFinal), true]
+    ['=EFECTIVO ESPERADO:', formatMxn(efectivoEsperado), true],
+    ['FONDO DE SALIDA CONTADO:', formatMxn(fondoContado), true],
+    ['=SALDO FINAL:', formatMxn(saldoFinal), true]
   ]);
+
+  const movsCaja = Array.isArray(corte.movimientosCaja) ? corte.movimientosCaja : [];
+  if (movsCaja.length > 0) {
+    const movRows = movsCaja.map((m) => {
+      const hm = m.fechaCreacion
+        ? new Date(m.fechaCreacion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+        : '';
+      const sign = m.tipo === 'Entrada' ? '+$' : '-$';
+      return [`${hm} ${m.motivo || ''}`, `${sign}${Number(m.monto || 0).toFixed(2)}`];
+    });
+    addSection('DETALLE ENTRADAS / SALIDAS', movRows);
+  }
 
   addSection('FORMA DE PAGO VENTAS', [
     ['EFECTIVO:', formatMxn(totalEfectivo)],
@@ -681,23 +692,15 @@ export function openCortePreviewModal(corteData) {
     ['TOTAL FORMAS DE PAGO:', formatMxn(totalFormasPago), true]
   ]);
 
-  addSection('FORMA DE PAGO PROPINA', [
-    ['TARJETA DEBITO/CREDITO:', formatMxn(propinasTarjeta)],
-    ['TOTAL FORMAS PAGO PROPINA:', formatMxn(propinasTarjeta), true]
-  ]);
-
   addSection(null, [
     ['FOLIO INICIAL:', `#${corte.folioInicial ?? 0}`],
     ['FOLIO FINAL:', `#${corte.folioFinal ?? 0}`]
   ]);
 
   const diffSign = diff >= 0 ? '+' : '-';
-  addSection('DECLARACION DE CAJERO', [
-    ['EFECTIVO:', formatMxn(declEfectivo)],
-    ['TARJETA:', formatMxn(declTarjeta)],
-    ['TRANSFER:', formatMxn(declTransfer)],
-    ['OTROS:', formatMxn(declOtros)],
-    ['TOTAL:', formatMxn(declTotal), true],
+  addSection('ARQUEO DE CAJA', [
+    ['EFECTIVO ESPERADO:', formatMxn(efectivoEsperado)],
+    ['FONDO SALIDA CONTADO:', formatMxn(fondoContado)],
     ['SOBRANTE(+) O FALTANTE(-):', `${diffSign}${formatMxn(Math.abs(diff))}`, true]
   ]);
 

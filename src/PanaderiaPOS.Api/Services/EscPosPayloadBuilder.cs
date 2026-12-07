@@ -252,8 +252,17 @@ public static class EscPosPayloadBuilder
         DateTime fechaFin = corte.FechaCorte;
 
         decimal otros = Math.Max(0m, corte.TotalPrecioAbierto);
-        decimal saldoFinalCaja = corte.TotalEfectivo + corte.TotalTarjeta + corte.TotalTransferencia + otros;
-        decimal efectivoFinal = corte.TotalEfectivo;
+        decimal fondoInicial = corte.FondoInicial;
+        decimal entradas = corte.EntradasEfectivo;
+        decimal salidas = corte.SalidasEfectivo;
+        decimal efectivoEsperado = corte.EfectivoEsperado > 0m || fondoInicial > 0m || entradas > 0m || salidas > 0m
+            ? corte.EfectivoEsperado
+            : (fondoInicial + corte.TotalEfectivo + entradas - salidas);
+        decimal fondoContado = corte.FondoSalidaContado ?? efectivoEsperado;
+        decimal diferencia = corte.FondoSalidaContado.HasValue
+            ? (fondoContado - efectivoEsperado)
+            : corte.Diferencia;
+        decimal saldoFinalCaja = corte.TotalEfectivo + corte.TotalTarjeta + corte.TotalTransferencia + otros + entradas - salidas;
         decimal totalFormasPago = corte.TotalEfectivo + corte.TotalTarjeta + corte.TotalTransferencia;
 
         WriteBytes(EscInit);
@@ -283,18 +292,38 @@ public static class EscPosPayloadBuilder
         WriteBytes(BoldOn);
         WriteLine("CAJA");
         WriteBytes(BoldOff);
-        WriteLine(FormatTotal("+EFECTIVO:", $"${corte.TotalEfectivo:0.00}"));
+        WriteLine(FormatTotal("FONDO INICIAL:", $"${fondoInicial:0.00}"));
+        WriteLine(FormatTotal("+VENTAS EFECTIVO:", $"${corte.TotalEfectivo:0.00}"));
         WriteLine(FormatTotal("+TARJETA:", $"${corte.TotalTarjeta:0.00}"));
         WriteLine(FormatTotal("+TRANSFER:", $"${corte.TotalTransferencia:0.00}"));
         WriteLine(FormatTotal("+OTROS:", $"${otros:0.00}"));
-        WriteLine(FormatTotal("+DEPOSITOS EFECTIVO:", "$0.00"));
-        WriteLine(FormatTotal("-RETIROS EFECTIVO:", "$0.00"));
+        WriteLine(FormatTotal("+ENTRADAS EFECTIVO:", $"${entradas:0.00}"));
+        WriteLine(FormatTotal("-SALIDAS EFECTIVO:", $"${salidas:0.00}"));
         WriteLine(FormatTotal("-PROPINAS PAGADAS:", "$0.00"));
         WriteBytes(BoldOn);
+        WriteLine(FormatTotal("=EFECTIVO ESPERADO:", $"${efectivoEsperado:0.00}"));
+        WriteLine(FormatTotal("FONDO SALIDA CONTADO:", $"${fondoContado:0.00}"));
         WriteLine(FormatTotal("=SALDO FINAL:", $"${saldoFinalCaja:0.00}"));
-        WriteLine(FormatTotal("EFECTIVO FINAL:", $"${efectivoFinal:0.00}"));
         WriteBytes(BoldOff);
         WriteLine(new string('-', LineWidth));
+
+        if (corte.MovimientosCaja is { Count: > 0 })
+        {
+            WriteBytes(BoldOn);
+            WriteLine("DETALLE ENTRADAS / SALIDAS");
+            WriteBytes(BoldOff);
+            foreach (MovimientoCajaDto m in corte.MovimientosCaja)
+            {
+                DateTime mLocal = m.FechaCreacion.Kind == DateTimeKind.Utc
+                    ? m.FechaCreacion.AddHours(-6)
+                    : m.FechaCreacion;
+                string sign = m.Tipo == "Entrada" ? "+$" : "-$";
+                string left = $"{mLocal:HH:mm} {m.Motivo}";
+                if (left.Length > 34) left = left[..34];
+                WriteLine(FormatTotal(left, $"{sign}{m.Monto:0.00}"));
+            }
+            WriteLine(new string('-', LineWidth));
+        }
 
         WriteBytes(BoldOn);
         WriteLine("FORMA DE PAGO VENTAS");
@@ -307,31 +336,77 @@ public static class EscPosPayloadBuilder
         WriteBytes(BoldOff);
         WriteLine(new string('-', LineWidth));
 
-        WriteBytes(BoldOn);
-        WriteLine("FORMA DE PAGO PROPINA");
-        WriteBytes(BoldOff);
-        WriteLine(FormatTotal("TARJETA DEBITO/CREDITO:", "$0.00"));
-        WriteBytes(BoldOn);
-        WriteLine(FormatTotal("TOTAL FORMAS PAGO PROPINA:", "$0.00"));
-        WriteBytes(BoldOff);
-        WriteLine(new string('-', LineWidth));
-
         WriteLine(FormatTotal("FOLIO INICIAL:", $"#{corte.FolioInicial}"));
         WriteLine(FormatTotal("FOLIO FINAL:", $"#{corte.FolioFinal}"));
         WriteLine(new string('-', LineWidth));
 
+        string diffSign = diferencia >= 0 ? "+" : "-";
         WriteBytes(BoldOn);
-        WriteLine("DECLARACION DE CAJERO");
+        WriteLine("ARQUEO DE CAJA");
         WriteBytes(BoldOff);
-        WriteLine(FormatTotal("EFECTIVO:", $"${efectivoFinal:0.00}"));
-        WriteLine(FormatTotal("TARJETA:", $"${corte.TotalTarjeta:0.00}"));
-        WriteLine(FormatTotal("TRANSFER:", $"${corte.TotalTransferencia:0.00}"));
-        WriteLine(FormatTotal("OTROS:", "$0.00"));
+        WriteLine(FormatTotal("EFECTIVO ESPERADO:", $"${efectivoEsperado:0.00}"));
+        WriteLine(FormatTotal("FONDO SALIDA CONTADO:", $"${fondoContado:0.00}"));
         WriteBytes(BoldOn);
-        WriteLine(FormatTotal("TOTAL:", $"${totalFormasPago:0.00}"));
-        WriteLine(FormatTotal("SOBRANTE(+) O FALTANTE(-):", "+$0.00"));
+        WriteLine(FormatTotal("SOBRANTE(+) O FALTANTE(-):", $"{diffSign}${Math.Abs(diferencia):0.00}"));
         WriteBytes(BoldOff);
 
+        WriteLine();
+        WriteLine();
+        WriteBytes(CutPaper);
+        return ms.ToArray();
+    }
+
+    public static byte[] BuildMovimientoCajaBytes(MovimientoCajaDto mov)
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        Encoding cp850 = Encoding.GetEncoding(850);
+        using var ms = new MemoryStream();
+
+        void WriteBytes(byte[] bytes) => ms.Write(bytes, 0, bytes.Length);
+        void WriteLine(string text = "")
+        {
+            byte[] encoded = cp850.GetBytes(text + "\n");
+            ms.Write(encoded, 0, encoded.Length);
+        }
+
+        DateTime localDt = mov.FechaCreacion.Kind == DateTimeKind.Utc
+            ? mov.FechaCreacion.AddHours(-6)
+            : mov.FechaCreacion;
+        bool isEntrada = string.Equals(mov.Tipo, "Entrada", StringComparison.OrdinalIgnoreCase);
+
+        WriteBytes(EscInit);
+        WriteBytes(AlignCenter);
+        WriteBytes(BoldOn);
+        WriteBytes(DoubleWidthOn);
+        WriteLine("INCONTRO");
+        WriteBytes(NormalSize);
+        WriteLine("VALE DE MOVIMIENTO DE CAJA");
+        WriteLine(isEntrada ? "*** ENTRADA DE EFECTIVO ***" : "*** SALIDA DE EFECTIVO ***");
+        WriteBytes(BoldOff);
+        WriteBytes(AlignLeft);
+        WriteLine(new string('-', LineWidth));
+        WriteLine($"FOLIO VALE : #{mov.Id}");
+        WriteLine($"FECHA/HORA : {localDt:dd/MM/yyyy HH:mm}");
+        WriteLine($"CAJERA     : {mov.CajeroNombre}");
+        WriteLine(new string('-', LineWidth));
+        WriteBytes(BoldOn);
+        WriteBytes(DoubleWidthOn);
+        WriteLine(FormatTotal("MONTO:", $"${mov.Monto:0.00}"));
+        WriteBytes(NormalSize);
+        WriteBytes(BoldOff);
+        WriteLine(new string('-', LineWidth));
+        WriteBytes(BoldOn);
+        WriteLine("MOTIVO / NOTA:");
+        WriteBytes(BoldOff);
+        foreach (string line in WrapText(mov.Motivo, LineWidth))
+        {
+            WriteLine(line);
+        }
+        WriteLine();
+        WriteLine();
+        WriteBytes(AlignCenter);
+        WriteLine("_______________________________");
+        WriteLine("FIRMA DE CONFORMIDAD");
         WriteLine();
         WriteLine();
         WriteBytes(CutPaper);

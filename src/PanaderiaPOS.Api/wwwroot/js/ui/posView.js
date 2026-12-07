@@ -1,17 +1,19 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=51';
-import { createCliente } from '../api/clientesApi.js?v=51';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=51';
-import { loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=51';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=51';
-import { sqliteClient } from '../offline/sqliteClient.js?v=51';
-import { syncQueue } from '../offline/syncQueue.js?v=51';
-import { CartManager } from './cartManager.js?v=51';
-import { mountPosCortesPanel } from './cortesView.js?v=51';
-import { createOpenPriceNumpadController } from './numpadController.js?v=51';
-import { mountSoporteView } from './soporteView.js?v=51';
-import { showToast } from './toast.js?v=51';
-import { uiModal } from './uiModal.js?v=51';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=51';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=52';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=52';
+import { createCliente } from '../api/clientesApi.js?v=52';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=52';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=52';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=52';
+import { sqliteClient } from '../offline/sqliteClient.js?v=52';
+import { syncQueue } from '../offline/syncQueue.js?v=52';
+import { CartManager } from './cartManager.js?v=52';
+import { mountPosCortesPanel } from './cortesView.js?v=52';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=52';
+import { createOpenPriceNumpadController } from './numpadController.js?v=52';
+import { mountSoporteView } from './soporteView.js?v=52';
+import { showToast } from './toast.js?v=52';
+import { uiModal } from './uiModal.js?v=52';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=52';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +23,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=51';
+} from '../utils/ticketPreview.js?v=52';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -1876,6 +1878,222 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     });
   });
 
+  // --- Apertura de Caja (Fondo Inicial) y Movimientos de Efectivo ---
+  const btnCajaMovs = document.getElementById('btn-caja-movimientos');
+  const aperturaModal = document.getElementById('caja-apertura-modal');
+  const btnCloseApertura = document.getElementById('btn-close-caja-apertura');
+  const aperturaForm = document.getElementById('caja-apertura-form');
+  const aperturaDenomWrap = document.getElementById('caja-apertura-denom-wrap');
+  const aperturaNotaInput = document.getElementById('caja-apertura-nota');
+
+  const movModal = document.getElementById('caja-movimientos-modal');
+  const btnCloseMov = document.getElementById('btn-close-caja-mov');
+  const movSubtitle = document.getElementById('caja-mov-subtitle');
+  const tabEntrada = document.getElementById('tab-caja-entrada');
+  const tabSalida = document.getElementById('tab-caja-salida');
+  const movForm = document.getElementById('caja-mov-form');
+  const movMontoInput = document.getElementById('caja-mov-monto');
+  const movMotivoInput = document.getElementById('caja-mov-motivo');
+  const movPrintLastBtn = document.getElementById('btn-caja-mov-print-last');
+  const movTbody = document.getElementById('caja-mov-tbody');
+
+  let aperturaCounter = null;
+  if (aperturaDenomWrap) {
+    aperturaCounter = createDenominacionesCounter(aperturaDenomWrap, {
+      label: 'Fondo Inicial Total ($)',
+      initialTotal: 0
+    });
+  }
+
+  let activeMovTipo = 'Entrada';
+  let lastMovEscPosBase64 = '';
+  let turnoActualCache = null;
+
+  function renderMovimientosRows(movs = []) {
+    if (!movTbody) return;
+    movTbody.innerHTML = '';
+    if (!movs.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 5;
+      td.textContent = 'Sin entradas o salidas registradas en este turno.';
+      tr.appendChild(td);
+      movTbody.appendChild(tr);
+      return;
+    }
+    for (const m of movs) {
+      const tr = document.createElement('tr');
+      const hora = m.fechaCreacion
+        ? new Date(m.fechaCreacion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+        : '—';
+      const tipoLabel = m.tipo === 'Entrada' ? '+ Entrada' : '- Salida';
+      const cells = [hora, tipoLabel, formatMxn(m.monto), m.motivo || '', m.cajeroNombre || 'Cajera'];
+      for (const text of cells) {
+        const td = document.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
+      }
+      movTbody.appendChild(tr);
+    }
+  }
+
+  async function refreshTurnoActualState(promptIfClosed = false) {
+    try {
+      const data = await fetchTurnoActual();
+      turnoActualCache = data;
+      if (data?.tieneTurnoAbierto && data.turno) {
+        localStorage.setItem('incontro_turno_local', JSON.stringify({
+          turno: data.turno,
+          fecha: new Date().toISOString().slice(0, 10)
+        }));
+      }
+      if (movSubtitle && data) {
+        const fi = formatMxn(data.turno?.fondoInicial ?? 0);
+        const esp = formatMxn(data.efectivoEsperado ?? 0);
+        movSubtitle.textContent = data.tieneTurnoAbierto
+          ? `Fondo inicial: ${fi} · Efectivo esperado en gaveta: ${esp}`
+          : 'Sin turno abierto en servidor (puedes abrir turno o registrar movimiento).';
+      }
+      renderMovimientosRows(data?.movimientos || []);
+      if (promptIfClosed && !data?.tieneTurnoAbierto) {
+        aperturaCounter?.reset(0);
+        aperturaModal?.showModal?.();
+      }
+    } catch {
+      const savedLocal = localStorage.getItem('incontro_turno_local');
+      if (promptIfClosed && !savedLocal) {
+        aperturaCounter?.reset(0);
+        aperturaModal?.showModal?.();
+      }
+    }
+  }
+
+  btnCloseApertura?.addEventListener('click', () => aperturaModal?.close?.());
+
+  aperturaForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const fondoInicial = aperturaCounter ? aperturaCounter.getTotal() : 0;
+    const desgloseAperturaJson = aperturaCounter ? aperturaCounter.getBreakdownJson() : null;
+    const notaApertura = (aperturaNotaInput?.value || '').trim() || null;
+    const clientRequestId = createLocalUuid();
+    const payload = {
+      fondoInicial,
+      desgloseAperturaJson,
+      notaApertura,
+      terminalNombre: localStorage.getItem('incontro_terminal_name') || null,
+      clientRequestId
+    };
+
+    try {
+      if (navigator.onLine) {
+        const res = await abrirTurnoCaja(payload);
+        turnoActualCache = res;
+        localStorage.setItem('incontro_turno_local', JSON.stringify({
+          turno: res.turno || payload,
+          fecha: new Date().toISOString().slice(0, 10)
+        }));
+        showToast(`Turno abierto con fondo inicial de ${formatMxn(fondoInicial)}.`, 'success');
+      } else {
+        localStorage.setItem('incontro_turno_local', JSON.stringify({
+          turno: { ...payload, fondoInicial, offline: true },
+          fecha: new Date().toISOString().slice(0, 10)
+        }));
+        await syncQueue.enqueue('/api/caja/abrir', 'POST', payload);
+        showToast(`Turno guardado localmente (${formatMxn(fondoInicial)}) — se subirá al volver la conexión.`, 'info');
+      }
+      aperturaModal?.close?.();
+    } catch (err) {
+      if (err?.status === 409) {
+        showToast('Ya existe un turno abierto en caja.', 'info');
+        aperturaModal?.close?.();
+      } else {
+        showToast(err.message || 'No se pudo abrir el turno.', 'error');
+      }
+    }
+  });
+
+  function setMovTab(tipo) {
+    activeMovTipo = tipo === 'Salida' ? 'Salida' : 'Entrada';
+    tabEntrada?.classList.toggle('active', activeMovTipo === 'Entrada');
+    tabSalida?.classList.toggle('active', activeMovTipo === 'Salida');
+  }
+
+  tabEntrada?.addEventListener('click', () => setMovTab('Entrada'));
+  tabSalida?.addEventListener('click', () => setMovTab('Salida'));
+
+  document.querySelectorAll('.caja-motivo-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (!movMotivoInput) return;
+      const text = chip.dataset.motivo || '';
+      const current = movMotivoInput.value.trim();
+      movMotivoInput.value = current ? `${current} - ${text}` : text;
+      movMotivoInput.focus();
+    });
+  });
+
+  btnCajaMovs?.addEventListener('click', async () => {
+    setMovTab('Entrada');
+    if (movMontoInput) movMontoInput.value = '';
+    if (movMotivoInput) movMotivoInput.value = '';
+    movModal?.showModal?.();
+    await refreshTurnoActualState(false);
+  });
+
+  btnCloseMov?.addEventListener('click', () => movModal?.close?.());
+
+  movPrintLastBtn?.addEventListener('click', async () => {
+    if (!lastMovEscPosBase64) return;
+    try {
+      const cfg = getCachedPrinterConfig();
+      await dispatchEscPosBase64({ base64: lastMovEscPosBase64, cfg });
+      showToast('Vale reenviado a impresora térmica.', 'success');
+    } catch {
+      showToast('No se pudo imprimir el vale en este momento.', 'error');
+    }
+  });
+
+  movForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const monto = Number(movMontoInput?.value || 0);
+    const motivo = (movMotivoInput?.value || '').trim();
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresa un monto mayor a $0.00.', 'error');
+      return;
+    }
+    if (motivo.length < 5) {
+      showToast('El motivo/nota es obligatorio (mínimo 5 caracteres).', 'error');
+      movMotivoInput?.focus();
+      return;
+    }
+
+    const payload = {
+      tipo: activeMovTipo,
+      monto,
+      motivo,
+      clientRequestId: createLocalUuid()
+    };
+
+    try {
+      const res = await registrarMovimientoCaja(payload);
+      lastMovEscPosBase64 = res?.escposBase64 || '';
+      movPrintLastBtn?.classList.toggle('hidden', !lastMovEscPosBase64);
+      if (movMontoInput) movMontoInput.value = '';
+      if (movMotivoInput) movMotivoInput.value = '';
+      showToast(`${activeMovTipo} de ${formatMxn(monto)} registrada.`, 'success');
+      if (lastMovEscPosBase64) {
+        try {
+          const cfg = getCachedPrinterConfig();
+          await dispatchEscPosBase64({ base64: lastMovEscPosBase64, cfg });
+        } catch {
+          // Non-blocking print warning
+        }
+      }
+      await refreshTurnoActualState(false);
+    } catch (err) {
+      showToast(err.message || 'No se pudo registrar el movimiento.', 'error');
+    }
+  });
+
   refreshRecentTicketsBadge();
   await loadPrinterConfig();
   await loadBancosCatalog();
@@ -1886,4 +2104,5 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   renderCategoryPills();
   renderProductGrid();
   renderCart();
+  await refreshTurnoActualState(true);
 }

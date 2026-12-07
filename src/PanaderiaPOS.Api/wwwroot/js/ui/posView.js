@@ -1,19 +1,19 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=52';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=52';
-import { createCliente } from '../api/clientesApi.js?v=52';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=52';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=52';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=52';
-import { sqliteClient } from '../offline/sqliteClient.js?v=52';
-import { syncQueue } from '../offline/syncQueue.js?v=52';
-import { CartManager } from './cartManager.js?v=52';
-import { mountPosCortesPanel } from './cortesView.js?v=52';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=52';
-import { createOpenPriceNumpadController } from './numpadController.js?v=52';
-import { mountSoporteView } from './soporteView.js?v=52';
-import { showToast } from './toast.js?v=52';
-import { uiModal } from './uiModal.js?v=52';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=52';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=53';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=53';
+import { createCliente } from '../api/clientesApi.js?v=53';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=53';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=53';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=53';
+import { sqliteClient } from '../offline/sqliteClient.js?v=53';
+import { syncQueue } from '../offline/syncQueue.js?v=53';
+import { CartManager } from './cartManager.js?v=53';
+import { mountPosCortesPanel } from './cortesView.js?v=53';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=53';
+import { createOpenPriceNumpadController } from './numpadController.js?v=53';
+import { mountSoporteView } from './soporteView.js?v=53';
+import { showToast } from './toast.js?v=53';
+import { uiModal } from './uiModal.js?v=53';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=53';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -23,7 +23,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=52';
+} from '../utils/ticketPreview.js?v=53';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

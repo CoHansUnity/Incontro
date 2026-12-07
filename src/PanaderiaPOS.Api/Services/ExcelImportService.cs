@@ -55,7 +55,7 @@ public sealed class ExcelImportService
 
         try
         {
-            if (TryGetWorksheet(workbook, "Productos", out IXLWorksheet? prodSheet) && prodSheet is not null)
+            if (TryGetProductosWorksheet(workbook, out IXLWorksheet? prodSheet) && prodSheet is not null)
             {
                 (int created, int updated, int priceChanges) = await ProcessProductosSheetAsync(
                     prodSheet, conn, tx, usuario, errors, cancellationToken);
@@ -65,7 +65,7 @@ public sealed class ExcelImportService
             }
             else
             {
-                errors.Add("No se encontró la hoja 'Productos' en el archivo.");
+                errors.Add("No se encontró la hoja 'Productos' ni el formato de 'PRODUCTOS.xlsx' en el archivo.");
             }
 
             if (TryGetWorksheet(workbook, "Clientes", out IXLWorksheet? cliSheet) && cliSheet is not null)
@@ -98,25 +98,27 @@ public sealed class ExcelImportService
         List<string> errors,
         CancellationToken ct)
     {
-        Dictionary<string, int> cols = MapHeaders(sheet);
-        if (!cols.TryGetValue("nombre", out int colNombre) ||
-            !cols.TryGetValue("precio", out int colPrecio) ||
-            !cols.TryGetValue("categoria", out int colCategoria))
+        (int headerRowNum, Dictionary<string, int> cols, bool isNativePosFormat) = DetectProductosHeaderRow(sheet);
+        if (headerRowNum <= 0)
         {
-            errors.Add("Hoja 'Productos': faltan columnas obligatorias (Nombre, Precio, Categoria).");
+            errors.Add("Hoja 'Productos': faltan columnas obligatorias (Nombre/DESCRIPCION, Precio/PRECIO, Categoria/GRUPODEPRODUCTOS).");
             return (0, 0, 0);
         }
 
-        cols.TryGetValue("codigo", out int colCodigo);
-        cols.TryGetValue("destinoimpresion", out int colDestino);
-        cols.TryGetValue("esprecioabierto", out int colAbierto);
+        int colNombre = isNativePosFormat ? cols["descripcion"] : cols["nombre"];
+        int colPrecio = cols["precio"];
+        int colCategoria = isNativePosFormat ? cols["grupodeproductos"] : cols["categoria"];
+        int colCodigo = isNativePosFormat ? cols.GetValueOrDefault("clave") : cols.GetValueOrDefault("codigo");
+        int colDestino = isNativePosFormat ? cols.GetValueOrDefault("zona") : cols.GetValueOrDefault("destinoimpresion");
+        int colAbierto = cols.GetValueOrDefault("esprecioabierto");
+        int colModificador = cols.GetValueOrDefault("modificador");
 
         int created = 0;
         int updated = 0;
         int priceChanges = 0;
 
-        int lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
-        for (int row = 2; row <= lastRow; row++)
+        int lastRow = sheet.LastRowUsed()?.RowNumber() ?? headerRowNum;
+        for (int row = headerRowNum + 1; row <= lastRow; row++)
         {
             IXLRow xlRow = sheet.Row(row);
             if (xlRow.IsEmpty()) continue;
@@ -124,13 +126,22 @@ public sealed class ExcelImportService
             string nombre = xlRow.Cell(colNombre).GetString().Trim();
             string rawPrecio = xlRow.Cell(colPrecio).GetString().Trim();
             string categoria = xlRow.Cell(colCategoria).GetString().Trim();
-            string codigo = colCodigo > 0 ? xlRow.Cell(colCodigo).GetString().Trim() : string.Empty;
-            string destino = colDestino > 0 ? xlRow.Cell(colDestino).GetString().Trim() : "Cocina";
+            string codigo = colCodigo > 0 ? CleanLeadingApostrophe(xlRow.Cell(colCodigo).GetString()) : string.Empty;
+            string destino = colDestino > 0 ? xlRow.Cell(colDestino).GetString().Trim() : string.Empty;
             string rawAbierto = colAbierto > 0 ? xlRow.Cell(colAbierto).GetString().Trim() : "NO";
+            string modificador = colModificador > 0 ? xlRow.Cell(colModificador).GetString().Trim().ToLowerInvariant() : string.Empty;
+
+            if (isNativePosFormat && string.Equals(categoria, "INVALIDO", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
             if (string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(categoria))
             {
-                errors.Add($"Productos fila {row}: Nombre y Categoria son obligatorios.");
+                if (!isNativePosFormat)
+                {
+                    errors.Add($"Productos fila {row}: Nombre y Categoria son obligatorios.");
+                }
                 continue;
             }
 
@@ -140,14 +151,32 @@ public sealed class ExcelImportService
                 continue;
             }
 
-            string? normalizedDestino = NormalizeDestino(destino);
+            bool isRosca = nombre.Contains("ROSCA REYES", StringComparison.OrdinalIgnoreCase);
+            bool isPrecioAbiertoRow = nombre.Contains("PRECIO ABIERTO", StringComparison.OrdinalIgnoreCase);
+
+            if (isNativePosFormat)
+            {
+                // Skip $0 modifiers; keep priced extras (7 items) and sellable items
+                if (modificador == "si" && precio <= 0m)
+                {
+                    continue;
+                }
+                // Skip $0 non-sellable rows except ROSCA REYES and PRECIO ABIERTO
+                if (precio <= 0m && !isRosca && !isPrecioAbiertoRow)
+                {
+                    continue;
+                }
+            }
+
+            string? normalizedDestino = NormalizeDestino(destino, categoria);
             if (normalizedDestino is null)
             {
                 errors.Add($"Productos fila {row}: DestinoImpresion debe ser 'Cocina' o 'Barra' (recibido '{destino}').");
                 continue;
             }
 
-            bool esPrecioAbierto = IsTruthy(rawAbierto);
+            bool esPrecioAbierto = isPrecioAbiertoRow || IsTruthy(rawAbierto);
+            string? icono = ResolveFoodIcon(categoria, nombre);
             int categoriaId = await EnsureCategoriaAsync(conn, tx, categoria, normalizedDestino, ct);
 
             (int? existingId, decimal existingPrecio) = await FindExistingProductoAsync(conn, tx, codigo, nombre, ct);
@@ -159,6 +188,7 @@ public sealed class ExcelImportService
                         [Precio] = @Precio,
                         [CategoriaId] = @CategoriaId,
                         [EsPrecioAbierto] = @EsPrecioAbierto,
+                        [Icono] = COALESCE(@Icono, [Icono]),
                         [Activo] = 1
                     WHERE [Id] = @Id;
                     """;
@@ -170,6 +200,7 @@ public sealed class ExcelImportService
                     cmd.Parameters.AddWithValue("@Precio", precio);
                     cmd.Parameters.AddWithValue("@CategoriaId", categoriaId);
                     cmd.Parameters.AddWithValue("@EsPrecioAbierto", esPrecioAbierto);
+                    cmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
                     await cmd.ExecuteNonQueryAsync(ct);
                 }
 
@@ -188,8 +219,8 @@ public sealed class ExcelImportService
                     : codigo;
 
                 const string insertSql = """
-                    INSERT INTO [pos].[Productos] ([Codigo], [Nombre], [Precio], [CategoriaId], [EsPrecioAbierto], [Activo])
-                    VALUES (@Codigo, @Nombre, @Precio, @CategoriaId, @EsPrecioAbierto, 1);
+                    INSERT INTO [pos].[Productos] ([Codigo], [Nombre], [Precio], [CategoriaId], [EsPrecioAbierto], [Activo], [Icono])
+                    VALUES (@Codigo, @Nombre, @Precio, @CategoriaId, @EsPrecioAbierto, 1, @Icono);
                     """;
 
                 await using var cmd = new SqlCommand(insertSql, conn, tx);
@@ -198,6 +229,7 @@ public sealed class ExcelImportService
                 cmd.Parameters.AddWithValue("@Precio", precio);
                 cmd.Parameters.AddWithValue("@CategoriaId", categoriaId);
                 cmd.Parameters.AddWithValue("@EsPrecioAbierto", esPrecioAbierto);
+                cmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
                 await cmd.ExecuteNonQueryAsync(ct);
                 created++;
             }
@@ -392,10 +424,38 @@ public sealed class ExcelImportService
         return sheet is not null;
     }
 
-    private static Dictionary<string, int> MapHeaders(IXLWorksheet sheet)
+    private static bool TryGetProductosWorksheet(XLWorkbook wb, out IXLWorksheet? sheet)
+    {
+        if (TryGetWorksheet(wb, "Productos", out sheet) || TryGetWorksheet(wb, "curtoexcel_1", out sheet))
+        {
+            return true;
+        }
+        sheet = wb.Worksheets.FirstOrDefault();
+        return sheet is not null;
+    }
+
+    private static (int HeaderRow, Dictionary<string, int> Cols, bool IsNativePosFormat) DetectProductosHeaderRow(IXLWorksheet sheet)
+    {
+        int maxScan = Math.Min(10, sheet.LastRowUsed()?.RowNumber() ?? 1);
+        for (int r = 1; r <= maxScan; r++)
+        {
+            Dictionary<string, int> map = MapHeaders(sheet, r);
+            if (map.ContainsKey("descripcion") && map.ContainsKey("grupodeproductos") && map.ContainsKey("precio"))
+            {
+                return (r, map, true);
+            }
+            if (map.ContainsKey("nombre") && map.ContainsKey("precio") && map.ContainsKey("categoria"))
+            {
+                return (r, map, false);
+            }
+        }
+        return (0, new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase), false);
+    }
+
+    private static Dictionary<string, int> MapHeaders(IXLWorksheet sheet, int headerRowNum = 1)
     {
         var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        IXLRow? headerRow = sheet.Row(1);
+        IXLRow? headerRow = sheet.Row(headerRowNum);
         int lastCol = sheet.LastColumnUsed()?.ColumnNumber() ?? 0;
 
         for (int col = 1; col <= lastCol; col++)
@@ -410,6 +470,26 @@ public sealed class ExcelImportService
         return map;
     }
 
+    private static string CleanLeadingApostrophe(string? raw)
+    {
+        string trimmed = raw?.Trim() ?? string.Empty;
+        return trimmed.StartsWith('\'') ? trimmed[1..].Trim() : trimmed;
+    }
+
+    private static string? ResolveFoodIcon(string categoria, string nombre)
+    {
+        string combined = $"{categoria} {nombre}".ToLowerInvariant();
+        if (combined.Contains("pizza") || combined.Contains("calzone")) return "pizza";
+        if (combined.Contains("cafe") || combined.Contains("café") || combined.Contains("espresso") || combined.Contains("capuccino") || combined.Contains("cappuccino") || combined.Contains("latte") || combined.Contains("americano")) return "cafe";
+        if (combined.Contains("te ") || combined.Contains("té ") || combined.Contains("tisana") || combined.Contains("matcha") || combined.Contains("chai")) return "te";
+        if (combined.Contains("limonada") || combined.Contains("naranjada") || combined.Contains("agua")) return "limonada";
+        if (combined.Contains("refresco") || combined.Contains("bebida") || combined.Contains("soda") || combined.Contains("jugo") || combined.Contains("malteada") || combined.Contains("frappe") || combined.Contains("lacteo")) return "refresco";
+        if (combined.Contains("baguette") || combined.Contains("ciabatta") || combined.Contains("focaccia") || combined.Contains("sandwich") || combined.Contains("panini")) return "baguette";
+        if (combined.Contains("pastel") || combined.Contains("reposteria") || combined.Contains("postre") || combined.Contains("rol") || combined.Contains("tarta") || combined.Contains("pay")) return "pastel";
+        if (combined.Contains("pan") || combined.Contains("bolillo") || combined.Contains("concha") || combined.Contains("rosca") || combined.Contains("croissant")) return "pan";
+        return null;
+    }
+
     private static bool TryParseDecimal(IXLCell cell, string raw, out decimal value)
     {
         if (cell.DataType == XLDataType.Number && cell.TryGetValue(out double numeric))
@@ -422,11 +502,24 @@ public sealed class ExcelImportService
             || decimal.TryParse(raw, NumberStyles.Number, CultureInfo.CurrentCulture, out value);
     }
 
-    private static string? NormalizeDestino(string raw)
+    private static string? NormalizeDestino(string raw, string categoria = "")
     {
-        if (string.IsNullOrWhiteSpace(raw)) return "Cocina";
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            if (categoria.Contains("LACTEO", StringComparison.OrdinalIgnoreCase) ||
+                categoria.Contains("BEBIDA", StringComparison.OrdinalIgnoreCase) ||
+                categoria.Contains("CAFE", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Barra";
+            }
+            return "Cocina";
+        }
         if (string.Equals(raw, "Cocina", StringComparison.OrdinalIgnoreCase)) return "Cocina";
-        if (string.Equals(raw, "Barra", StringComparison.OrdinalIgnoreCase)) return "Barra";
+        if (string.Equals(raw, "Barra", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(raw, "Bebidas", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Barra";
+        }
         return null;
     }
 

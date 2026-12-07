@@ -369,16 +369,17 @@ public sealed class CorteService
                 ISNULL(SUM(CASE WHEN [FechaCreacion] >= @Since AND [Estado] <> N'Cancelada' AND [EstadoPago] = N'Pagado' AND [FechaLiquidacion] IS NULL THEN [Subtotal] ELSE 0 END), 0) AS VentasLiquidadasHoy,
                 ISNULL(SUM(CASE WHEN [FechaCreacion] >= @Since AND [Estado] <> N'Cancelada' AND [EstadoPago] = N'Anticipo' THEN [Anticipo] ELSE 0 END), 0) AS AnticiposRecibidosHoy,
                 ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0) AS LiquidacionesCobradasHoy,
-                ISNULL(SUM(CASE WHEN [EstadoPago] = N'Anticipo' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' THEN [SaldoPendiente] ELSE 0 END), 0) AS SaldosPendientesPorCobrar,
-                ISNULL(SUM(CASE WHEN [EstadoPago] = N'Anticipo' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' THEN 1 ELSE 0 END), 0) AS FoliosConSaldoPendienteCount,
+                ISNULL(SUM(CASE WHEN [EstadoPago] <> N'AbiertaMesa' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' THEN [SaldoPendiente] ELSE 0 END), 0) AS SaldosPendientesPorCobrar,
+                ISNULL(SUM(CASE WHEN [EstadoPago] <> N'AbiertaMesa' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' THEN 1 ELSE 0 END), 0) AS FoliosConSaldoPendienteCount,
                 ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Efectivo' THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0) AS LiqEfectivo,
                 ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Transferencia' THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0) AS LiqTransferencia,
-                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Tarjeta' THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0) AS LiqTarjeta
+                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Tarjeta' THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0) AS LiqTarjeta,
+                ISNULL(SUM(CASE WHEN [EstadoPago] <> N'AbiertaMesa' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' AND [CasoOperativo] = N'Domicilio' THEN 1 ELSE 0 END), 0) AS PendientesDomicilioCount
             FROM [pos].[Folios];
             """;
 
         decimal ventasLiquidadasHoy = 0, anticiposRecibidosHoy = 0, liquidacionesCobradasHoy = 0, saldosPendientesPorCobrar = 0;
-        int foliosConSaldoPendienteCount = 0;
+        int foliosConSaldoPendienteCount = 0, pendientesDomicilioCount = 0;
 
         await using (var exCmd = new SqlCommand(extraSql, conn))
         {
@@ -394,6 +395,7 @@ public sealed class CorteService
                 totalEfectivo += er.GetDecimal(5);
                 totalTransferencia += er.GetDecimal(6);
                 totalTarjeta += er.GetDecimal(7);
+                pendientesDomicilioCount = er.GetInt32(8);
             }
         }
 
@@ -444,7 +446,8 @@ public sealed class CorteService
             efectivoEsperado,
             null,
             0m,
-            movsCaja);
+            movsCaja,
+            pendientesDomicilioCount);
     }
 
     public async Task<AuditoriaFoliosRangoDto> GetAuditoriaFoliosRangoAsync(

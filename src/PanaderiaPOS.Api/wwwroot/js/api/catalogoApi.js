@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=56';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=57';
 
 export async function downloadExcelTemplate() {
   const blob = await apiDownloadBlob('/api/catalogo/plantilla-excel');

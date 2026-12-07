@@ -5,12 +5,13 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=56';
-import { verificarTransferencia } from '../api/folioApi.js?v=56';
-import { printCorteByConfig } from '../services/printClient.js?v=56';
-import { showToast } from './toast.js?v=56';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=56';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=56';
+} from '../api/corteApi.js?v=57';
+import { verificarTransferencia } from '../api/folioApi.js?v=57';
+import { printCorteByConfig } from '../services/printClient.js?v=57';
+import { showToast } from './toast.js?v=57';
+import { uiModal } from './uiModal.js?v=57';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=57';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=57';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -463,13 +464,45 @@ export async function mountPosCortesPanel(container) {
 
   arqueoCard.append(arqueoTitle, arqueoDenomWrap, arqueoDiffBadge, rolloverLabel);
 
+  const pendingWarnBanner = document.createElement('div');
+  pendingWarnBanner.id = 'cortes-por-cobrar-banner';
+  pendingWarnBanner.className = 'op-panel op-panel-warn hidden';
+  const pendingWarnText = document.createElement('div');
+  pendingWarnText.className = 'op-panel-title';
+  const btnGoPorCobrar = document.createElement('button');
+  btnGoPorCobrar.type = 'button';
+  btnGoPorCobrar.className = 'btn btn-secondary btn-sm';
+  btnGoPorCobrar.textContent = 'Ir a Por Cobrar';
+  btnGoPorCobrar.addEventListener('click', () => {
+    const posBtn = document.getElementById('btn-pending-balances');
+    if (posBtn) {
+      posBtn.click();
+    } else {
+      showToast('Abre Caja POS y presiona "Por Cobrar" para liquidar los folios pendientes.', 'info');
+    }
+  });
+  pendingWarnBanner.append(pendingWarnText, btnGoPorCobrar);
+
   actions.append(notesInput, btnX, btnZ, btnPreviewCorte);
   const today = new Date().toISOString().slice(0, 10);
   const transferencias = createTransferenciasSection(() => ({ desde: today, hasta: today }));
   const auditoria = createAuditoriaFoliosSection(() => ({ desde: today, hasta: today }));
-  container.append(header, summaryBox, arqueoCard, actions, auditoria.section, transferencias.section);
+  container.append(header, summaryBox, arqueoCard, pendingWarnBanner, actions, auditoria.section, transferencias.section);
 
   let currentPreview = null;
+
+  function updatePendingWarnBanner(preview) {
+    const count = Number(preview?.foliosConSaldoPendienteCount ?? 0);
+    const total = Number(preview?.saldosPendientesPorCobrar ?? 0);
+    const domCount = Number(preview?.pendientesDomicilioCount ?? 0);
+    if (count > 0) {
+      const domNote = domCount > 0 ? ` (incluyendo ${domCount} reparto(s) a domicilio)` : '';
+      pendingWarnText.textContent = `⚠ Atención: Hay ${count} pedido(s) Por Cobrar ($${total.toFixed(2)}) sin liquidar en caja${domNote}.`;
+      pendingWarnBanner.classList.remove('hidden');
+    } else {
+      pendingWarnBanner.classList.add('hidden');
+    }
+  }
 
   function updateArqueoDiff(contado) {
     const esperado = Number(currentPreview?.efectivoEsperado ?? 0);
@@ -496,6 +529,7 @@ export async function mountPosCortesPanel(container) {
     try {
       currentPreview = await fetchCortePreviewX();
       renderCorteSummaryBox(summaryBox, currentPreview);
+      updatePendingWarnBanner(currentPreview);
       arqueoCounter.setTotal(Number(currentPreview?.efectivoEsperado ?? 0));
       updateArqueoDiff(arqueoCounter.getTotal());
     } catch (err) {
@@ -505,6 +539,18 @@ export async function mountPosCortesPanel(container) {
   }
 
   async function runCut(tipo) {
+    const pendCount = Number(currentPreview?.foliosConSaldoPendienteCount ?? 0);
+    const pendTotal = Number(currentPreview?.saldosPendientesPorCobrar ?? 0);
+    if (pendCount > 0) {
+      const ok = await uiModal.confirm({
+        title: `Saldos Por Cobrar sin liquidar ($${pendTotal.toFixed(2)})`,
+        message: `Hay ${pendCount} pedido(s) Por Cobrar ($${pendTotal.toFixed(2)}) aún sin liquidar en caja. ¿Deseas generar el Corte ${tipo} de todas formas?`,
+        confirmText: `Sí, generar Corte ${tipo}`,
+        cancelText: 'Volver y liquidar'
+      });
+      if (!ok) return;
+    }
+
     try {
       const fondoSalidaContado = arqueoCounter.getTotal();
       const desgloseCierreJson = arqueoCounter.getBreakdownJson();
@@ -516,6 +562,7 @@ export async function mountPosCortesPanel(container) {
       });
       currentPreview = res.corte;
       renderCorteSummaryBox(summaryBox, res.corte);
+      updatePendingWarnBanner(res.corte);
       if (res.advertenciaPendientes) {
         showToast(res.advertenciaPendientes, 'error');
       } else {

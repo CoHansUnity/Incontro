@@ -64,7 +64,8 @@ public sealed record CorteResumenDto(
     decimal EfectivoEsperado = 0m,
     decimal? FondoSalidaContado = null,
     decimal Diferencia = 0m,
-    IReadOnlyList<MovimientoCajaDto>? MovimientosCaja = null);
+    IReadOnlyList<MovimientoCajaDto>? MovimientosCaja = null,
+    int PendientesDomicilioCount = 0);
 
 public sealed record EjecutarCorteRequest(
     string TipoCorte,

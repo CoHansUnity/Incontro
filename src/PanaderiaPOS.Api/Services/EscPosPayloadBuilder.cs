@@ -69,7 +69,22 @@ public static class EscPosPayloadBuilder
         WriteLine($"FECHA: {fechaStr}");
         WriteLine($"CAJERO: {cajero}");
 
-        if (isParaLlevar)
+        bool isDomicilioPorCobrar = string.Equals(folio.CasoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) && folio.SaldoPendiente > 0m;
+        if (isDomicilioPorCobrar)
+        {
+            WriteBytes(AlignCenter);
+            WriteBytes(BoldOn);
+            WriteLine("*** POR COBRAR AL ENTREGAR ***");
+            WriteBytes(BoldOff);
+            WriteBytes(AlignLeft);
+            if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
+                WriteLine($"CLIENTE: {folio.ClienteNombre}");
+            if (!string.IsNullOrWhiteSpace(folio.ClienteTelefono))
+                WriteLine($"TEL: {folio.ClienteTelefono}");
+            if (!string.IsNullOrWhiteSpace(folio.ClienteDireccion))
+                WriteLine($"DIR: {folio.ClienteDireccion}");
+        }
+        else if (isParaLlevar)
         {
             WriteBytes(AlignCenter);
             WriteBytes(BoldOn);
@@ -200,7 +215,10 @@ public static class EscPosPayloadBuilder
         else if (folio.SaldoPendiente > 0)
         {
             WriteBytes(BoldOn);
-            WriteLine(FormatTotal("POR COBRAR:", $"${folio.SaldoPendiente:0.00}"));
+            string lbl = string.Equals(folio.CasoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase)
+                ? "TOTAL A COBRAR:"
+                : "POR COBRAR:";
+            WriteLine(FormatTotal(lbl, $"${folio.SaldoPendiente:0.00}"));
             WriteBytes(BoldOff);
         }
 
@@ -421,6 +439,14 @@ public static class EscPosPayloadBuilder
         WriteBytes(BoldOn);
         WriteLine(FormatTotal("SOBRANTE(+) O FALTANTE(-):", $"{diffSign}${Math.Abs(diferencia):0.00}"));
         WriteBytes(BoldOff);
+
+        if (corte.FoliosConSaldoPendienteCount > 0)
+        {
+            WriteLine(new string('-', LineWidth));
+            WriteBytes(BoldOn);
+            WriteLine($"POR COBRAR PENDIENTE: {corte.FoliosConSaldoPendienteCount} (${corte.SaldosPendientesPorCobrar:0.00})");
+            WriteBytes(BoldOff);
+        }
 
         WriteLine();
         WriteLine();

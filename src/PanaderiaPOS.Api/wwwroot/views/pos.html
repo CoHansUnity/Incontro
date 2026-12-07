@@ -282,8 +282,12 @@
       </div>
 
       <div id="pos-domicilio-vuelto-box" class="op-panel op-panel-warn hidden" aria-label="Vuelto obligatorio Domicilio">
+        <div id="pos-domicilio-cobro-mode" class="pay-mode-toggle" role="group" aria-label="Modalidad cobro domicilio">
+          <button id="btn-dom-contra-entrega" type="button" class="btn btn-sm btn-primary btn-auto">Pago Contra Entrega (Por Cobrar)</button>
+          <button id="btn-dom-pagado-anticipado" type="button" class="btn btn-sm btn-secondary">Pagado Anticipado</button>
+        </div>
         <div class="pos-cash-input-row">
-          <label for="pos-domicilio-paga-con" class="pos-cash-label">¿Con cuánto paga en efectivo? *</label>
+          <label for="pos-domicilio-paga-con" class="pos-cash-label">¿Con cuánto paga en efectivo? (0 si transf./tarjeta) *</label>
           <input id="pos-domicilio-paga-con" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact pos-cash-input" placeholder="0.00" />
         </div>
         <div id="pos-domicilio-vuelto-val" class="pos-cash-change-box is-short">Vuelto a llevar: $0.00</div>

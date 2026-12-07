@@ -81,29 +81,45 @@ public sealed class FolioService
         bool guardarEnMesa = req.GuardarEnMesa && string.Equals(casoOperativo, "MesaEspecial", StringComparison.OrdinalIgnoreCase);
         bool isCredit = string.Equals(req.MetodoPago, "Crédito", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(req.MetodoPago, "Credito", StringComparison.OrdinalIgnoreCase);
+        bool isNomina = string.Equals(req.MetodoPago, "Cargo a Nómina", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(req.MetodoPago, "Cargo a Nomina", StringComparison.OrdinalIgnoreCase);
+        bool isDomicilio = string.Equals(casoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase);
         bool hasPartialDeposit = !guardarEnMesa && req.Anticipo > 0m && req.Anticipo < subtotal;
-        decimal anticipoFinal = guardarEnMesa ? 0m : (isCredit && req.Anticipo == 0m ? 0m : (hasPartialDeposit ? req.Anticipo : subtotal));
-        decimal saldoPendiente = guardarEnMesa ? subtotal : (isCredit && req.Anticipo == 0m ? subtotal : (hasPartialDeposit ? subtotal - req.Anticipo : 0m));
-        string estadoPago = guardarEnMesa ? "AbiertaMesa" : (saldoPendiente > 0m ? "Anticipo" : "Pagado");
+        bool isContraEntregaPendiente = !guardarEnMesa && req.Anticipo == 0m && (isDomicilio || isCredit || isNomina);
+        decimal anticipoFinal = guardarEnMesa || isContraEntregaPendiente
+            ? 0m
+            : (hasPartialDeposit ? req.Anticipo : subtotal);
+        decimal saldoPendiente = guardarEnMesa || isContraEntregaPendiente
+            ? subtotal
+            : (hasPartialDeposit ? subtotal - req.Anticipo : 0m);
+        string estadoPago = guardarEnMesa
+            ? "AbiertaMesa"
+            : (isContraEntregaPendiente ? "Pendiente" : (saldoPendiente > 0m ? "Anticipo" : "Pagado"));
         string tipoCanal = NormalizeCanal(req.TipoCanal);
         string estado = guardarEnMesa ? "Abierta" : DetermineInitialEstado(tipoCanal, saldoPendiente);
         string? metodoPago = guardarEnMesa
             ? null
-            : (anticipoFinal > 0 || estado == "Pagada" || isCredit
+            : (anticipoFinal > 0 || estado == "Pagada" || isCredit || isNomina || isDomicilio
                 ? NormalizeMetodoPago(req.MetodoPago ?? "Efectivo")
                 : null);
 
         decimal? pagoConEfectivo = req.PagoConEfectivo;
         decimal? vueltoDomicilio = req.VueltoDomicilio;
-        if (string.Equals(casoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(metodoPago ?? "Efectivo", "Efectivo", StringComparison.OrdinalIgnoreCase))
+        if (isDomicilio && string.Equals(metodoPago ?? "Efectivo", "Efectivo", StringComparison.OrdinalIgnoreCase))
         {
             decimal montoCobrar = saldoPendiente > 0m ? saldoPendiente : subtotal;
             if (pagoConEfectivo.HasValue)
             {
-                if (pagoConEfectivo.Value < montoCobrar)
-                    throw new ArgumentException("El monto 'Con cuánto paga' debe ser mayor o igual al total a cobrar en Domicilio.");
-                vueltoDomicilio = Math.Round(pagoConEfectivo.Value - montoCobrar, 2, MidpointRounding.AwayFromZero);
+                if (pagoConEfectivo.Value == 0m)
+                {
+                    vueltoDomicilio = 0m;
+                }
+                else
+                {
+                    if (pagoConEfectivo.Value < montoCobrar)
+                        throw new ArgumentException("El monto 'Con cuánto paga' debe ser mayor o igual al total a cobrar en Domicilio (o 0 si pagará con transferencia/tarjeta al repartidor).");
+                    vueltoDomicilio = Math.Round(pagoConEfectivo.Value - montoCobrar, 2, MidpointRounding.AwayFromZero);
+                }
             }
         }
 
@@ -666,7 +682,7 @@ public sealed class FolioService
         const string sql = """
             SELECT [Id]
             FROM [pos].[Folios]
-            WHERE [EstadoPago] = N'Anticipo'
+            WHERE [EstadoPago] IN (N'Anticipo', N'Pendiente')
               AND [SaldoPendiente] > 0
               AND [Estado] <> N'Cancelada'
             ORDER BY [FechaCreacion] ASC, [Id] ASC;

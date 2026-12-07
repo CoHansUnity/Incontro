@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=56';
-import { showToast } from '../ui/toast.js?v=56';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=57';
+import { showToast } from '../ui/toast.js?v=57';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -352,7 +352,9 @@ export function openTicketPreviewModal(folioData, options = {}) {
     } else if (opCase === 'Consumos') {
       banner.textContent = '*** CONSUMO / NOMINA ***';
     } else if (opCase === 'Domicilio' || folio.canal === 'Domicilio') {
-      banner.textContent = '*** ENVIO A DOMICILIO ***';
+      banner.textContent = folio.saldoPendiente > 0
+        ? '*** POR COBRAR AL ENTREGAR ***'
+        : '*** ENVIO A DOMICILIO ***';
     } else {
       banner.textContent = '*** PARA LLEVAR ***';
     }
@@ -756,11 +758,19 @@ export function openCortePreviewModal(corteData) {
   ]);
 
   const diffSign = diff >= 0 ? '+' : '-';
-  addSection('ARQUEO DE CAJA', [
+  const arqueoRows = [
     ['EFECTIVO ESPERADO:', formatMxn(efectivoEsperado)],
     ['FONDO SALIDA CONTADO:', formatMxn(fondoContado)],
     ['SOBRANTE(+) O FALTANTE(-):', `${diffSign}${formatMxn(Math.abs(diff))}`, true]
-  ]);
+  ];
+  if (Number(corte.foliosConSaldoPendienteCount || 0) > 0) {
+    arqueoRows.push([
+      'POR COBRAR PENDIENTE:',
+      `${corte.foliosConSaldoPendienteCount} (${formatMxn(corte.saldosPendientesPorCobrar)})`,
+      true
+    ]);
+  }
+  addSection('ARQUEO DE CAJA', arqueoRows);
 
   const actions = document.createElement('div');
   actions.className = 'ticket-preview-actions ticket-preview-no-print';

@@ -1,8 +1,8 @@
-import { apiRequest } from '../api/httpClient.js?v=54';
-import { printCorteTicket } from '../api/printApi.js?v=54';
-import { sqliteClient } from '../offline/sqliteClient.js?v=54';
-import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=54';
-import { setLocalPrinterStatus } from './networkBanner.js?v=54';
+import { apiRequest } from '../api/httpClient.js?v=55';
+import { printCorteTicket } from '../api/printApi.js?v=55';
+import { sqliteClient } from '../offline/sqliteClient.js?v=55';
+import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=55';
+import { setLocalPrinterStatus } from './networkBanner.js?v=55';
 
 const PRINTER_CONFIG_KEY = 'incontro_printer_config';
 

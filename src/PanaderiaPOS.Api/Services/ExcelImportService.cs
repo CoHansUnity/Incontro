@@ -245,75 +245,9 @@ public sealed class ExcelImportService
         List<string> errors,
         CancellationToken ct)
     {
-        Dictionary<string, int> cols = MapHeaders(sheet);
-        if (!cols.TryGetValue("nombre", out int colNombre))
-        {
-            errors.Add("Hoja 'Clientes': falta la columna obligatoria 'Nombre'.");
-            return 0;
-        }
-
-        cols.TryGetValue("telefono", out int colTelefono);
-        cols.TryGetValue("direccion", out int colDireccion);
-        cols.TryGetValue("notas", out int colNotas);
-
-        int processed = 0;
-        int lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
-
-        for (int row = 2; row <= lastRow; row++)
-        {
-            IXLRow xlRow = sheet.Row(row);
-            if (xlRow.IsEmpty()) continue;
-
-            string nombre = xlRow.Cell(colNombre).GetString().Trim();
-            if (string.IsNullOrWhiteSpace(nombre))
-            {
-                errors.Add($"Clientes fila {row}: Nombre es obligatorio.");
-                continue;
-            }
-
-            string? telefono = colTelefono > 0 ? NullIfEmpty(xlRow.Cell(colTelefono).GetString()) : null;
-            string? direccion = colDireccion > 0 ? NullIfEmpty(xlRow.Cell(colDireccion).GetString()) : null;
-            string? notas = colNotas > 0 ? NullIfEmpty(xlRow.Cell(colNotas).GetString()) : null;
-
-            int? existingId = await FindExistingClienteAsync(conn, tx, telefono, nombre, ct);
-            if (existingId is int clienteId)
-            {
-                const string updateSql = """
-                    UPDATE [pos].[Clientes]
-                    SET [Nombre] = @Nombre,
-                        [Telefono] = @Telefono,
-                        [Direccion] = @Direccion,
-                        [Notas] = @Notas
-                    WHERE [Id] = @Id;
-                    """;
-
-                await using var cmd = new SqlCommand(updateSql, conn, tx);
-                cmd.Parameters.AddWithValue("@Id", clienteId);
-                cmd.Parameters.AddWithValue("@Nombre", nombre);
-                cmd.Parameters.AddWithValue("@Telefono", (object?)telefono ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Direccion", (object?)direccion ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Notas", (object?)notas ?? DBNull.Value);
-                await cmd.ExecuteNonQueryAsync(ct);
-            }
-            else
-            {
-                const string insertSql = """
-                    INSERT INTO [pos].[Clientes] ([Nombre], [Telefono], [Direccion], [Notas])
-                    VALUES (@Nombre, @Telefono, @Direccion, @Notas);
-                    """;
-
-                await using var cmd = new SqlCommand(insertSql, conn, tx);
-                cmd.Parameters.AddWithValue("@Nombre", nombre);
-                cmd.Parameters.AddWithValue("@Telefono", (object?)telefono ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Direccion", (object?)direccion ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Notas", (object?)notas ?? DBNull.Value);
-                await cmd.ExecuteNonQueryAsync(ct);
-            }
-
-            processed++;
-        }
-
-        return processed;
+        ClienteExcelImportSummary summary = await ClienteExcelService.ImportWorksheetAsync(sheet, conn, tx, ct);
+        errors.AddRange(summary.Advertencias);
+        return summary.Creados + summary.Actualizados;
     }
 
     private static async Task<int> EnsureCategoriaAsync(

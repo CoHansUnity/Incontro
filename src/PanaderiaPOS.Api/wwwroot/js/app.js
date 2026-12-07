@@ -1,15 +1,15 @@
-import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=50';
-import { createFolio } from './api/folioApi.js?v=50';
-import { getAuthToken } from './api/httpClient.js?v=50';
-import { checkServerHealth } from './api/syncApi.js?v=50';
-import { sqliteClient } from './offline/sqliteClient.js?v=50';
-import { syncQueue } from './offline/syncQueue.js?v=50';
-import { renderAuthView } from './ui/authView.js?v=50';
-import { renderPosView } from './ui/posView.js?v=50';
-import { renderAdminView } from './ui/adminView.js?v=50';
-import { renderSuperAdminView } from './ui/superadminView.js?v=50';
-import { initNetworkBanner, setNetworkOnlineStatus } from './services/networkBanner.js?v=50';
-import { showToast } from './ui/toast.js?v=50';
+import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=51';
+import { createFolio } from './api/folioApi.js?v=51';
+import { getAuthToken } from './api/httpClient.js?v=51';
+import { checkServerHealth } from './api/syncApi.js?v=51';
+import { sqliteClient } from './offline/sqliteClient.js?v=51';
+import { syncQueue } from './offline/syncQueue.js?v=51';
+import { renderAuthView } from './ui/authView.js?v=51';
+import { renderPosView } from './ui/posView.js?v=51';
+import { renderAdminView } from './ui/adminView.js?v=51';
+import { renderSuperAdminView } from './ui/superadminView.js?v=51';
+import { initNetworkBanner, setNetworkOnlineStatus } from './services/networkBanner.js?v=51';
+import { showToast } from './ui/toast.js?v=51';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -21,7 +21,7 @@ const globalNodeFooter = document.getElementById('global-node-footer');
 const globalNodeLabel = document.getElementById('global-node-label');
 
 let activeSession = null;
-let cachedNodeName = '';
+let cachedNodeName = localStorage.getItem('incontro_last_node_name') || '';
 
 async function updateNetworkStatus() {
   if (!networkBadge) return;
@@ -29,10 +29,13 @@ async function updateNetworkStatus() {
   networkBadge.textContent = online ? 'En línea' : 'Modo Offline';
   networkBadge.className = `badge ${online ? 'badge-online' : 'badge-offline'}`;
 
-  if (online && !cachedNodeName) {
+  if (online) {
     try {
       const h = await checkServerHealth();
-      cachedNodeName = h.node || '';
+      if (h?.node) {
+        cachedNodeName = h.node;
+        localStorage.setItem('incontro_last_node_name', cachedNodeName);
+      }
     } catch {
       // Ignore transient health errors
     }
@@ -41,7 +44,7 @@ async function updateNetworkStatus() {
   const isBackup = /nodo-b|respaldo/i.test(cachedNodeName);
   if (globalNodeLabel) {
     globalNodeLabel.textContent = online
-      ? `Servidor: ${cachedNodeName || 'NODO-LOCAL'}`
+      ? `Servidor: ${cachedNodeName || 'Conectando con servidor...'}`
       : 'Servidor: Sin conexión';
   }
   globalNodeFooter?.classList.toggle('amber', !online || isBackup);

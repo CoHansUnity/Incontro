@@ -4,9 +4,9 @@ import {
   loginRemoto,
   loginWithPin,
   vincularTerminal
-} from '../api/authApi.js?v=50';
-import { checkServerHealth } from '../api/syncApi.js?v=50';
-import { showToast } from './toast.js?v=50';
+} from '../api/authApi.js?v=51';
+import { checkServerHealth } from '../api/syncApi.js?v=51';
+import { showToast } from './toast.js?v=51';
 
 const MIN_PIN_LENGTH = 6;
 const MAX_PIN_LENGTH = 8;
@@ -55,7 +55,10 @@ export async function renderAuthView(container, onAuthenticated) {
   function updateAuthNetwork() {
     if (!netPill) return;
     const online = navigator.onLine;
-    netPill.textContent = online ? 'En línea' : 'Sin conexión';
+    const lastNode = localStorage.getItem('incontro_last_node_name') || '';
+    netPill.textContent = online
+      ? (lastNode ? `En línea · ${lastNode}` : 'Conectando con servidor...')
+      : 'Sin conexión';
     statusDot?.classList.toggle('amber', !online);
     statusFooter?.classList.toggle('amber', !online);
   }
@@ -64,7 +67,8 @@ export async function renderAuthView(container, onAuthenticated) {
   if (navigator.onLine) {
     checkServerHealth()
       .then((h) => {
-        const nodeName = h.node || 'NODO-LOCAL';
+        const nodeName = h.node || localStorage.getItem('incontro_last_node_name') || 'NODO-A (Principal)';
+        localStorage.setItem('incontro_last_node_name', nodeName);
         const isBackup = /nodo-b|respaldo/i.test(nodeName);
         if (netPill) netPill.textContent = `En línea · ${nodeName}`;
         statusDot?.classList.toggle('amber', isBackup);

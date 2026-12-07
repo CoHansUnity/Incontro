@@ -1,3 +1,5 @@
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using Microsoft.Data.SqlClient;
 using PanaderiaPOS.Api.Data;
 
@@ -5,6 +7,60 @@ namespace PanaderiaPOS.Api.Endpoints;
 
 public static class HealthEndpoints
 {
+    private static string ResolveNodeName(IConfiguration config)
+    {
+        string? envNode = Environment.GetEnvironmentVariable("INCONTRO_NODE_NAME");
+        if (string.IsNullOrWhiteSpace(envNode))
+        {
+            envNode = Environment.GetEnvironmentVariable("POS__NodeName");
+        }
+        if (!string.IsNullOrWhiteSpace(envNode) &&
+            !envNode.Contains("Servidor Local", StringComparison.OrdinalIgnoreCase) &&
+            !envNode.Contains("NODO-LOCAL", StringComparison.OrdinalIgnoreCase))
+        {
+            return envNode.Trim();
+        }
+
+        string? cfgNode = config["NodeName"];
+        if (!string.IsNullOrWhiteSpace(cfgNode) &&
+            !cfgNode.Contains("Servidor Local", StringComparison.OrdinalIgnoreCase) &&
+            !cfgNode.Contains("NODO-LOCAL", StringComparison.OrdinalIgnoreCase))
+        {
+            return cfgNode.Trim();
+        }
+
+        try
+        {
+            var ipv4s = NetworkInterface.GetAllNetworkInterfaces()
+                .SelectMany(ni => ni.GetIPProperties().UnicastAddresses)
+                .Where(ua => ua.Address.AddressFamily == AddressFamily.InterNetwork)
+                .Select(ua => ua.Address.ToString())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            if (ipv4s.Contains("100.127.7.44") ||
+                string.Equals(Environment.MachineName, "WIN-BLRTHT848G5", StringComparison.OrdinalIgnoreCase))
+            {
+                return "NODO-A (Principal)";
+            }
+
+            if (ipv4s.Contains("100.89.70.21"))
+            {
+                return "NODO-B (Respaldo)";
+            }
+        }
+        catch
+        {
+            // Ignore network enumeration error and fall through to machine name / default
+        }
+
+        if (string.Equals(Environment.MachineName, "WIN-BLRTHT848G5", StringComparison.OrdinalIgnoreCase))
+        {
+            return "NODO-A (Principal)";
+        }
+
+        return "NODO-A (Principal)";
+    }
+
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/health", async (
@@ -56,7 +112,7 @@ public static class HealthEndpoints
             return Results.Ok(new
             {
                 status = "ok",
-                node = config["NodeName"] ?? "NODO-LOCAL",
+                node = ResolveNodeName(config),
                 database = dbName,
                 dbSizeMb,
                 dbMaxMb,

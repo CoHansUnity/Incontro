@@ -4,7 +4,8 @@ using PanaderiaPOS.PrintAgent.Services;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 string? listenUrl = builder.Configuration["ListenUrl"];
-if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_PORT")) &&
+if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APP_POOL_ID")) &&
+    string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_PORT")) &&
     string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_APPL_PATH")))
 {
     builder.WebHost.UseUrls(listenUrl ?? "http://0.0.0.0:5155");

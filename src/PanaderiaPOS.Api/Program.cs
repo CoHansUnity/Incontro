@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using PanaderiaPOS.Api.Data;
 using PanaderiaPOS.Api.Endpoints;
@@ -93,13 +94,35 @@ builder.Services.AddRateLimiter(options =>
 
 WebApplication app = builder.Build();
 
-using (IServiceScope scope = app.Services.CreateScope())
+const int maxStartupDbAttempts = 12;
+for (int attempt = 1; attempt <= maxStartupDbAttempts; attempt++)
 {
-    SchemaMigrationService migrator = scope.ServiceProvider.GetRequiredService<SchemaMigrationService>();
-    await migrator.EnsureSchemaUpgradesAsync();
+    try
+    {
+        using IServiceScope scope = app.Services.CreateScope();
+        SchemaMigrationService migrator = scope.ServiceProvider.GetRequiredService<SchemaMigrationService>();
+        await migrator.EnsureSchemaUpgradesAsync();
 
-    UserSeedService seeder = scope.ServiceProvider.GetRequiredService<UserSeedService>();
-    await seeder.EnsureDefaultUsersAsync();
+        UserSeedService seeder = scope.ServiceProvider.GetRequiredService<UserSeedService>();
+        await seeder.EnsureDefaultUsersAsync();
+        break;
+    }
+    catch (SqlException ex) when (attempt < maxStartupDbAttempts)
+    {
+        app.Logger.LogWarning(
+            ex,
+            "SQL Server aún no está listo al iniciar (intento {Attempt}/{MaxAttempts}). Reintentando en 5s...",
+            attempt,
+            maxStartupDbAttempts);
+        await Task.Delay(TimeSpan.FromSeconds(5));
+    }
+    catch (SqlException ex)
+    {
+        app.Logger.LogError(
+            ex,
+            "No se pudo inicializar/migrar la base de datos tras {MaxAttempts} intentos (60s). El host continuará activo sin abortar w3wp.exe.",
+            maxStartupDbAttempts);
+    }
 }
 
 if (app.Environment.IsDevelopment())

@@ -138,47 +138,15 @@
   <!-- Zona 3: Panel Derecho de Comanda -->
   <aside id="pos-cart-sheet" class="pos-cart-panel" aria-label="Comanda actual">
     <div class="comanda-header-fixed">
-      <div class="sheet-handle-row">
-        <div class="comanda-title-row">
-          <h3 class="card-title">Comanda</h3>
-          <div class="channel-segmented channel-segmented-compact" role="group" aria-label="Origen del pedido">
-            <button id="btn-origen-mostrador" type="button" class="channel-btn active-mostrador">Mostrador</button>
-            <button id="btn-origen-telefono" type="button" class="channel-btn">Teléfono</button>
-          </div>
-        </div>
-        <button id="btn-close-cart-sheet" type="button" class="btn btn-secondary btn-sm sheet-close-only">Cerrar</button>
-      </div>
-
-      <div id="pos-caso-selector" class="caso-grid caso-grid-compact" role="group" aria-label="Caso operativo de venta">
-        <button type="button" class="caso-btn active" data-caso="Mostrador">Mostrador</button>
-        <button type="button" class="caso-btn" data-caso="Mayorista">Mayorista</button>
-        <button type="button" class="caso-btn" data-caso="Consumos">Consumos</button>
-        <button type="button" class="caso-btn" data-caso="Domicilio">Domicilio</button>
-        <button type="button" class="caso-btn" data-caso="MesaEspecial">Mesa Esp.</button>
-        <button type="button" class="caso-btn" data-caso="PasteleriaEspecial">Pastelería</button>
-      </div>
-
-      <div id="domicilio-banner" class="domicilio-banner hidden">MOSTRADOR</div>
-
-      <div id="comanda-cliente-pill" class="comanda-cliente-pill">
-        <div class="comanda-cliente-pill-info">
-          <span id="comanda-cliente-summary" class="comanda-cliente-summary">👤 Público General</span>
-          <div id="comanda-cliente-badges" class="comanda-cliente-badges"></div>
-        </div>
+      <div id="comanda-compact-bar" class="comanda-compact-bar">
+        <h3 class="card-title comanda-compact-title">Comanda</h3>
+        <button id="comanda-cliente-pill" type="button" class="comanda-summary-pill" title="Ver o editar condiciones del pedido">Mostrador · Público General</button>
         <div class="comanda-cliente-pill-actions">
+          <button id="btn-open-condiciones-modal" type="button" class="btn btn-secondary btn-xs">Condiciones</button>
           <button id="btn-open-cliente-modal" type="button" class="btn btn-secondary btn-xs">+ Cliente</button>
-          <button id="btn-open-opciones-pedido" type="button" class="btn btn-secondary btn-xs">Opciones</button>
-          <button id="btn-edit-cliente-modal" type="button" class="btn btn-secondary btn-xs hidden">Editar</button>
-          <button id="btn-clear-cliente" type="button" class="btn btn-secondary btn-xs hidden" title="Quitar cliente">✕</button>
+          <button id="btn-clear-cliente" type="button" class="btn btn-secondary btn-xs hidden" title="Volver a Mostrador · Público General">✕</button>
+          <button id="btn-close-cart-sheet" type="button" class="btn btn-secondary btn-xs sheet-close-only">Cerrar</button>
         </div>
-      </div>
-
-      <div id="pos-mesa-box" class="op-panel op-panel-compact hidden" aria-label="Datos de Mesa Especial">
-        <div class="op-panel-row">
-          <input id="pos-numero-mesa" type="text" class="input-compact" placeholder="Mesa # o identificador *" maxlength="30" />
-          <button id="btn-ver-mesas-abiertas" type="button" class="btn btn-secondary btn-sm">Mesas Abiertas</button>
-        </div>
-        <div id="pos-mesa-activa-badge" class="op-badge hidden"></div>
       </div>
 
       <div id="client-debt-alert" class="client-debt-alert hidden" role="status"></div>
@@ -187,17 +155,17 @@
     <div id="pos-cart-items" class="pos-cart-items"></div>
 
     <div class="cart-totals">
-      <div class="total-row">
-        <span>Subtotal</span>
+      <div class="total-row total-row-subtotal">
+        <div class="subtotal-left">
+          <span>Subtotal</span>
+          <button id="btn-auth-descuento" type="button" class="btn btn-secondary btn-xs">Desc. (PIN)</button>
+          <span id="pos-auth-descuento-badge" class="op-auth-badge hidden"></span>
+        </div>
         <strong id="pos-subtotal">$0.00</strong>
       </div>
       <div id="pos-descuento-row" class="total-row total-row-discount hidden">
         <span id="pos-descuento-label">Descuento (0%)</span>
         <strong id="pos-descuento-val">-$0.00</strong>
-      </div>
-      <div class="total-row total-row-auth">
-        <button id="btn-auth-descuento" type="button" class="btn btn-secondary btn-xs">Autorizar Descuento (PIN)</button>
-        <span id="pos-auth-descuento-badge" class="op-auth-badge hidden"></span>
       </div>
       <div class="total-row total-row-big">
         <span>Saldo Pendiente</span>
@@ -214,7 +182,7 @@
         <input id="pos-anticipo" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="0.00" />
       </div>
 
-      <div id="pos-payment-methods" class="payment-methods payment-methods-5" role="group" aria-label="Método de pago">
+      <div id="pos-payment-methods" class="payment-methods payment-methods-4" role="group" aria-label="Método de pago">
         <button type="button" class="pay-method-btn active" data-method="Efectivo">
           <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="6" width="20" height="12" rx="2" />
@@ -235,14 +203,14 @@
           </svg>
           <span>Tarjeta</span>
         </button>
-        <button type="button" class="pay-method-btn" data-method="Cargo a Nómina">
+        <button id="btn-method-nomina" type="button" class="pay-method-btn hidden" data-method="Cargo a Nómina">
           <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
           </svg>
           <span>Nómina</span>
         </button>
-        <button type="button" class="pay-method-btn" data-method="Crédito">
+        <button id="btn-method-credito" type="button" class="pay-method-btn" data-method="Crédito">
           <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
           </svg>
@@ -547,6 +515,30 @@
   </div>
 
   <div class="cliente-pedido-modal-body">
+    <div class="op-panel">
+      <div class="channel-segmented channel-segmented-compact" role="group" aria-label="Origen del pedido">
+        <button id="btn-origen-mostrador" type="button" class="channel-btn active-mostrador">En Mostrador</button>
+        <button id="btn-origen-telefono" type="button" class="channel-btn">Por Teléfono</button>
+      </div>
+      <div id="pos-caso-selector" class="caso-grid caso-grid-compact" role="group" aria-label="Caso operativo de venta">
+        <button type="button" class="caso-btn active" data-caso="Mostrador">Mostrador</button>
+        <button type="button" class="caso-btn" data-caso="Mayorista">Mayorista</button>
+        <button type="button" class="caso-btn" data-caso="Consumos">Consumos</button>
+        <button type="button" class="caso-btn" data-caso="Domicilio">Domicilio</button>
+        <button type="button" class="caso-btn" data-caso="MesaEspecial">Mesa Esp.</button>
+        <button type="button" class="caso-btn" data-caso="PasteleriaEspecial">Pastelería</button>
+      </div>
+      <div id="domicilio-banner" class="domicilio-banner hidden">MOSTRADOR</div>
+    </div>
+
+    <div id="pos-mesa-box" class="op-panel op-panel-compact hidden" aria-label="Datos de Mesa Especial">
+      <div class="op-panel-row">
+        <input id="pos-numero-mesa" type="text" class="input-compact" placeholder="Mesa # o identificador *" maxlength="30" />
+        <button id="btn-ver-mesas-abiertas" type="button" class="btn btn-secondary btn-sm">Mesas Abiertas</button>
+      </div>
+      <div id="pos-mesa-activa-badge" class="op-badge hidden"></div>
+    </div>
+
     <div id="domicilio-client-box" class="domicilio-box">
       <div class="client-search-row">
         <input

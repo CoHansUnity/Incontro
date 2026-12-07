@@ -1,4 +1,4 @@
-import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=59';
+import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=60';
 
 const TOKEN_STORAGE_KEY = 'panaderia_pos_jwt';
 

@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=49';
-import { checkServerHealth } from '../api/syncApi.js?v=49';
+import { logoutSession } from '../api/authApi.js?v=50';
+import { checkServerHealth } from '../api/syncApi.js?v=50';
 import {
   changeUsuarioEstado,
   changeUsuarioPin,
@@ -7,12 +7,12 @@ import {
   deleteUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=49';
-import { syncQueue } from '../offline/syncQueue.js?v=49';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=49';
-import { mountImpresorasSection } from './impresorasSection.js?v=49';
-import { showToast } from './toast.js?v=49';
-import { uiModal } from './uiModal.js?v=49';
+} from '../api/usuariosApi.js?v=50';
+import { syncQueue } from '../offline/syncQueue.js?v=50';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=50';
+import { mountImpresorasSection } from './impresorasSection.js?v=50';
+import { showToast } from './toast.js?v=50';
+import { uiModal } from './uiModal.js?v=50';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',

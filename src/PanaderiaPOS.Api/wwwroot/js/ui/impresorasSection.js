@@ -1,5 +1,5 @@
-import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=49';
-import { showToast } from './toast.js?v=49';
+import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=50';
+import { showToast } from './toast.js?v=50';
 
 export async function mountImpresorasSection(container) {
   if (!container) return;
@@ -149,17 +149,66 @@ export async function mountImpresorasSection(container) {
 
   dlBtns.append(apkLink, winLink);
 
-  const stepsTitle = document.createElement('strong');
-  stepsTitle.textContent = 'Instalación rápida en Tablet Android (3 pasos):';
-  const stepsList = document.createElement('ol');
-  stepsList.className = 'stack-sm';
-  stepsList.innerHTML = `
-    <li>Descarga e instala <strong>IncontroPrintBridge-Android.apk</strong> (RawBT) en la tablet conectada al Wi-Fi del negocio.</li>
-    <li>Abre la app puente, activa el servicio en segundo plano / servidor HTTP local (puerto 40213) y otorga permisos de impresión.</li>
-    <li>Vuelve a esta pantalla y pulsa <strong>Imprimir Ticket de Prueba</strong> para verificar el corte parcial y logo de Incontro.</li>
-  `;
+  const guideWrap = document.createElement('div');
+  guideWrap.className = 'rawbt-guide';
 
-  downloadsCard.append(dlTitle, dlSub, dlBtns, dlStatus, stepsTitle, stepsList);
+  const guideTitle = document.createElement('h5');
+  guideTitle.className = 'rawbt-guide-title';
+  guideTitle.textContent = 'Guía de Configuración en Tablet Android (RawBT) — 4 Pasos';
+
+  const stepsGrid = document.createElement('div');
+  stepsGrid.className = 'rawbt-steps-grid';
+
+  const rawbtSteps = [
+    {
+      num: '1',
+      title: 'Instalar RawBT Print Service',
+      html: 'Abre <strong>Google Play Store</strong> en la tablet Android, busca e instala <strong>RawBT Print Service</strong> (si subiste el instalador al servidor, usa también el botón de descarga directa <code>/downloads/IncontroPrintBridge-Android.apk</code>).'
+    },
+    {
+      num: '2',
+      title: 'Configurar IP y Puerto de la Impresora',
+      html: 'Abre RawBT, entra a <strong>Ajustes (icono de engrane)</strong>, selecciona <strong>Método de conexión: Red (Ethernet / Wi-Fi)</strong>, escribe la misma <strong>IP</strong> y <strong>Puerto (9100)</strong> configurados arriba en esta pantalla y ajusta el ancho de papel a <strong>80 mm (48 caracteres)</strong>.'
+    },
+    {
+      num: '3',
+      title: 'Mantener Activo en Segundo Plano (Turnos de 14 h)',
+      html: 'Activa el interruptor principal de <strong>RawBT</strong> (y <strong>Servidor HTTP local</strong> en puerto <code>40213</code> si está disponible en tu versión), acepta los permisos solicitados y en <strong>Ajustes de Android → Aplicaciones → RawBT → Batería</strong> marca <strong>Sin restricciones</strong> para evitar que Android cierre el servicio de impresión.'
+    },
+    {
+      num: '4',
+      title: 'Probar Impresión desde Incontro',
+      html: 'Pulsa <strong>Guardar Configuración</strong> arriba y después toca <strong>Imprimir Ticket de Prueba</strong>; debe salir un ticket corto con el emblema de <strong>Incontro</strong> y corte parcial automático.'
+    }
+  ];
+
+  rawbtSteps.forEach((step) => {
+    const stepCard = document.createElement('article');
+    stepCard.className = 'rawbt-step-card';
+
+    const numBadge = document.createElement('span');
+    numBadge.className = 'rawbt-step-num';
+    numBadge.textContent = step.num;
+
+    const body = document.createElement('div');
+    body.className = 'rawbt-step-body';
+
+    const stepHeading = document.createElement('h6');
+    stepHeading.className = 'rawbt-step-title';
+    stepHeading.textContent = `Paso ${step.num} — ${step.title}`;
+
+    const stepDesc = document.createElement('p');
+    stepDesc.className = 'rawbt-step-desc';
+    stepDesc.innerHTML = step.html;
+
+    body.append(stepHeading, stepDesc);
+    stepCard.append(numBadge, body);
+    stepsGrid.appendChild(stepCard);
+  });
+
+  guideWrap.append(guideTitle, stepsGrid);
+
+  downloadsCard.append(dlTitle, dlSub, dlBtns, dlStatus, guideWrap);
   card.append(header, form, downloadsCard);
   container.appendChild(card);
 

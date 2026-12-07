@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=49';
+import { apiRequest } from './httpClient.js?v=50';
 
 export async function fetchTicketsSoporte() {
   return apiRequest('/api/soporte/tickets', { method: 'GET' });

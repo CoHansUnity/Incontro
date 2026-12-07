@@ -348,10 +348,16 @@
 .auth-status-footer {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 0.45rem;
   font-size: 0.75rem;
   color: #6B705C;
-  padding-top: 0.25rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background-color: rgba(243, 237, 224, 0.92);
+  border: 1px solid rgba(110, 123, 68, 0.18);
+  position: relative;
+  z-index: 2;
 }
 
 .auth-status-dot {
@@ -377,9 +383,11 @@
     height: 100dvh;
     overflow: hidden;
     background-color: #F3EDE0;
-    background-image: url('/assets/incontro-hero-bg.jpg');
-    background-position: right center;
-    background-size: cover;
+    background-image:
+      linear-gradient(to right, rgba(243, 237, 224, 0.94) 0%, rgba(243, 237, 224, 0.86) 36%, rgba(243, 237, 224, 0.15) 62%, rgba(243, 237, 224, 0) 100%),
+      url('/assets/incontro-hero-bg.jpg');
+    background-position: left top, right center;
+    background-size: cover, cover;
     background-repeat: no-repeat;
     justify-content: center;
   }

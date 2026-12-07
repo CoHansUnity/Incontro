@@ -1,17 +1,17 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=49';
-import { createCliente } from '../api/clientesApi.js?v=49';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=49';
-import { loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=49';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=49';
-import { sqliteClient } from '../offline/sqliteClient.js?v=49';
-import { syncQueue } from '../offline/syncQueue.js?v=49';
-import { CartManager } from './cartManager.js?v=49';
-import { mountPosCortesPanel } from './cortesView.js?v=49';
-import { createOpenPriceNumpadController } from './numpadController.js?v=49';
-import { mountSoporteView } from './soporteView.js?v=49';
-import { showToast } from './toast.js?v=49';
-import { uiModal } from './uiModal.js?v=49';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=49';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=50';
+import { createCliente } from '../api/clientesApi.js?v=50';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=50';
+import { loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=50';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=50';
+import { sqliteClient } from '../offline/sqliteClient.js?v=50';
+import { syncQueue } from '../offline/syncQueue.js?v=50';
+import { CartManager } from './cartManager.js?v=50';
+import { mountPosCortesPanel } from './cortesView.js?v=50';
+import { createOpenPriceNumpadController } from './numpadController.js?v=50';
+import { mountSoporteView } from './soporteView.js?v=50';
+import { showToast } from './toast.js?v=50';
+import { uiModal } from './uiModal.js?v=50';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=50';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -21,7 +21,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=49';
+} from '../utils/ticketPreview.js?v=50';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

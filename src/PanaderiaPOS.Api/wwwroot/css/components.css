@@ -666,3 +666,72 @@
     display: none !important;
   }
 }
+
+/* Guía Visual 4 Pasos RawBT (Tablet Android) */
+.rawbt-guide {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.rawbt-guide-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--brand-olive-dark);
+}
+
+.rawbt-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.rawbt-step-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-cream-card);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 2px 6px rgba(40, 53, 28, 0.05);
+}
+
+.rawbt-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--brand-olive-dark);
+  color: var(--brand-cream);
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rawbt-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.rawbt-step-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--brand-olive-dark);
+  line-height: 1.3;
+}
+
+.rawbt-step-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+

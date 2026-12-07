@@ -1,21 +1,22 @@
-import { logoutSession } from '../api/authApi.js?v=53';
+import { logoutSession } from '../api/authApi.js?v=54';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
-  importExcelFile
-} from '../api/catalogoApi.js?v=53';
-import { apiRequest } from '../api/httpClient.js?v=53';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=53';
-import { mountAdminClientesPanel } from './clientesView.js?v=53';
-import { mountAdminCortesPanel } from './cortesView.js?v=53';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=53';
-import { mountMovimientosView } from './movimientosView.js?v=53';
-import { mountSoporteView } from './soporteView.js?v=53';
-import { mountTerminalesSection } from './terminalesSection.js?v=53';
-import { mountImpresorasSection } from './impresorasSection.js?v=53';
-import { showToast } from './toast.js?v=53';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=53';
+  importExcelFile,
+  updateCategoriaOrden
+} from '../api/catalogoApi.js?v=54';
+import { apiRequest } from '../api/httpClient.js?v=54';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=54';
+import { mountAdminClientesPanel } from './clientesView.js?v=54';
+import { mountAdminCortesPanel } from './cortesView.js?v=54';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=54';
+import { mountMovimientosView } from './movimientosView.js?v=54';
+import { mountSoporteView } from './soporteView.js?v=54';
+import { mountTerminalesSection } from './terminalesSection.js?v=54';
+import { mountImpresorasSection } from './impresorasSection.js?v=54';
+import { showToast } from './toast.js?v=54';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=54';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -331,10 +332,58 @@ export async function renderAdminView(container, session, onLogout) {
     renderCatalogRows(tbody, filtered, openPriceHistory);
   }
 
+  function renderCategoryOrderEditor(categorias = []) {
+    const orderContainer = document.getElementById('admin-categorias-order-list');
+    if (!orderContainer) return;
+    orderContainer.innerHTML = '';
+
+    const sorted = [...categorias].sort((a, b) => {
+      const diff = Number(a.orden ?? 100) - Number(b.orden ?? 100);
+      return diff !== 0 ? diff : String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
+    });
+
+    for (const cat of sorted) {
+      const row = document.createElement('div');
+      row.className = 'form-inline';
+
+      const lbl = document.createElement('span');
+      lbl.textContent = cat.nombre;
+
+      const numInput = document.createElement('input');
+      numInput.type = 'number';
+      numInput.min = '1';
+      numInput.max = '999';
+      numInput.className = 'input-compact denom-qty-input';
+      numInput.value = String(cat.orden ?? 100);
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'btn btn-secondary btn-sm';
+      saveBtn.textContent = 'Guardar';
+      saveBtn.addEventListener('click', async () => {
+        saveBtn.disabled = true;
+        try {
+          await updateCategoriaOrden(cat.id, numInput.value);
+          showToast(`Orden de ${cat.nombre} actualizado.`, 'success');
+          await refreshCatalog();
+        } catch (err) {
+          showToast(err.message || 'No se pudo actualizar el orden.', 'error');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      row.append(numInput, lbl, saveBtn);
+      orderContainer.appendChild(row);
+    }
+  }
+
   async function refreshCatalog() {
     const result = await syncOrLoadLocalCatalog();
     allProductos = result.snapshot.productos || [];
-    populateCategorySelect(categorySelect, result.snapshot.categorias || []);
+    const cats = result.snapshot.categorias || [];
+    populateCategorySelect(categorySelect, cats);
+    renderCategoryOrderEditor(cats);
     if (statsEl) {
       statsEl.textContent = `${allProductos.length} productos | ${result.snapshot.clientes?.length || 0} clientes (${result.fromCache ? 'Caché local' : 'Sincronizado'})`;
     }

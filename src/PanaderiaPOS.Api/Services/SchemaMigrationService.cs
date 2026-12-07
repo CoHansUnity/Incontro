@@ -207,6 +207,9 @@ public sealed class SchemaMigrationService
                 IF COL_LENGTH('pos.CortesCaja', 'FondoSalidaContado') IS NULL
                     EXEC(N'ALTER TABLE [pos].[CortesCaja] ADD [FondoSalidaContado] DECIMAL(18,2) NULL;');
             END
+
+            IF OBJECT_ID(N'[pos].[Categorias]', N'U') IS NOT NULL AND COL_LENGTH('pos.Categorias', 'Orden') IS NULL
+                EXEC(N'ALTER TABLE [pos].[Categorias] ADD [Orden] INT NOT NULL CONSTRAINT [DF_Categorias_Orden] DEFAULT (100);');
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

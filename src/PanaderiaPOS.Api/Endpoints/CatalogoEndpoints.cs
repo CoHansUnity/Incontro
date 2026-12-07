@@ -53,17 +53,17 @@ public static class CatalogoEndpoints
 
             var categorias = new List<CategoriaDto>();
             const string catSql = """
-                SELECT [Id], [Nombre], [DestinoImpresion], [Activo]
+                SELECT [Id], [Nombre], [DestinoImpresion], [Activo], [Orden]
                 FROM [pos].[Categorias]
                 WHERE [Activo] = 1
-                ORDER BY [Nombre];
+                ORDER BY [Orden] ASC, [Nombre] ASC;
                 """;
             await using (var cmd = new SqlCommand(catSql, conn))
             await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
             {
                 while (await r.ReadAsync(ct))
                 {
-                    categorias.Add(new CategoriaDto(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetBoolean(3)));
+                    categorias.Add(new CategoriaDto(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), r.GetInt32(4)));
                 }
             }
 
@@ -74,7 +74,7 @@ public static class CatalogoEndpoints
                 FROM [pos].[Productos] p
                 INNER JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
                 WHERE p.[Activo] = 1
-                ORDER BY c.[Nombre], p.[Nombre];
+                ORDER BY c.[Orden] ASC, c.[Nombre] ASC, p.[Nombre] ASC;
                 """;
             await using (var cmd = new SqlCommand(prodSql, conn))
             await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
@@ -373,6 +373,24 @@ public static class CatalogoEndpoints
 
             int rows = await cmd.ExecuteNonQueryAsync(ct);
             return rows > 0 ? Results.Ok(new { id, updated = true }) : Results.NotFound();
+        })
+        .RequireAuthorization("AdminAccess");
+
+        group.MapPut("/categorias/{id:int}/orden", async (
+            int id,
+            UpdateCategoriaOrdenRequest req,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            const string sql = "UPDATE [pos].[Categorias] SET [Orden] = @Orden WHERE [Id] = @Id;";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@Id", id);
+            cmd.Parameters.AddWithValue("@Orden", req.Orden);
+            int rows = await cmd.ExecuteNonQueryAsync(ct);
+            return rows > 0 ? Results.Ok(new { id, orden = req.Orden }) : Results.NotFound();
         })
         .RequireAuthorization("AdminAccess");
 

@@ -4,7 +4,10 @@ public sealed record CategoriaDto(
     int Id,
     string Nombre,
     string DestinoImpresion,
-    bool Activo);
+    bool Activo,
+    int Orden = 100);
+
+public sealed record UpdateCategoriaOrdenRequest(int Orden);
 
 public sealed record ProductoDto(
     int Id,

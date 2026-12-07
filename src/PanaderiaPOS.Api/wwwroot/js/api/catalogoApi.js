@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=53';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=54';
 
 export async function downloadExcelTemplate() {
   const blob = await apiDownloadBlob('/api/catalogo/plantilla-excel');
@@ -51,5 +51,12 @@ export async function updateCliente(id, payload) {
   return apiRequest(`/api/catalogo/clientes/${id}`, {
     method: 'PUT',
     body: JSON.stringify(payload)
+  });
+}
+
+export async function updateCategoriaOrden(id, orden) {
+  return apiRequest(`/api/catalogo/categorias/${id}/orden`, {
+    method: 'PUT',
+    body: JSON.stringify({ orden: Number(orden) })
   });
 }

@@ -98,7 +98,12 @@
     </header>
 
     <div id="pos-panel-venta">
-      <div id="pos-category-pills" class="pos-category-carousel" role="tablist" aria-label="Categorías"></div>
+      <div class="pos-category-bar">
+        <button id="cat-scroll-left" type="button" class="cat-scroll-btn hidden" aria-label="Desplazar categorías a la izquierda">◀</button>
+        <div id="pos-category-pills" class="pos-category-carousel" role="tablist" aria-label="Categorías"></div>
+        <button id="cat-scroll-right" type="button" class="cat-scroll-btn hidden" aria-label="Desplazar categorías a la derecha">▶</button>
+        <button id="btn-toggle-categorias-grid" type="button" class="btn-cat-grid-toggle" title="Ver todas las categorías en cuadrícula">Ver todas</button>
+      </div>
       <div id="pos-product-grid" class="pos-product-grid"></div>
     </div>
 

@@ -1,19 +1,19 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=53';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=53';
-import { createCliente } from '../api/clientesApi.js?v=53';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=53';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=53';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=53';
-import { sqliteClient } from '../offline/sqliteClient.js?v=53';
-import { syncQueue } from '../offline/syncQueue.js?v=53';
-import { CartManager } from './cartManager.js?v=53';
-import { mountPosCortesPanel } from './cortesView.js?v=53';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=53';
-import { createOpenPriceNumpadController } from './numpadController.js?v=53';
-import { mountSoporteView } from './soporteView.js?v=53';
-import { showToast } from './toast.js?v=53';
-import { uiModal } from './uiModal.js?v=53';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=53';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=54';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=54';
+import { createCliente } from '../api/clientesApi.js?v=54';
+import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=54';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=54';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=54';
+import { sqliteClient } from '../offline/sqliteClient.js?v=54';
+import { syncQueue } from '../offline/syncQueue.js?v=54';
+import { CartManager } from './cartManager.js?v=54';
+import { mountPosCortesPanel } from './cortesView.js?v=54';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=54';
+import { createOpenPriceNumpadController } from './numpadController.js?v=54';
+import { mountSoporteView } from './soporteView.js?v=54';
+import { showToast } from './toast.js?v=54';
+import { uiModal } from './uiModal.js?v=54';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=54';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -23,7 +23,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=53';
+} from '../utils/ticketPreview.js?v=54';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -662,12 +662,127 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     });
   }
 
+  const catScrollLeftBtn = document.getElementById('cat-scroll-left');
+  const catScrollRightBtn = document.getElementById('cat-scroll-right');
+  const catGridToggleBtn = document.getElementById('btn-toggle-categorias-grid');
+  let isCategoriesExpanded = false;
+  let didDragCategories = false;
+
+  const CATEGORY_FALLBACK_ORDER = new Map([
+    ['PAN', 1],
+    ['BEBIDAS', 2],
+    ['PIZZAS', 3],
+    ['DESAYUNOS', 4],
+    ['COMIDA FACIL', 5],
+    ['QUESO/SAND/BAGUETTE/HAMBUR', 6],
+    ['PASTELES', 7],
+    ['REPOSTERIA Y NEVERIA', 8],
+    ['BEBIDAS NATURALES', 9],
+    ['CHOCO/SODA', 10],
+    ['PAN ESPECIALIDADES', 11],
+    ['VACIOS/PAN MINI', 12],
+    ['LACTEOS', 13],
+    ['KG CAFE', 14],
+    ['TISANA KG/BARRA CHOCOLATE', 15],
+    ['EXTRAS/MEDIAS', 16],
+    ['TAMAÑOS', 17],
+    ['INGREDIENTES', 18],
+    ['VELAS', 19],
+    ['CAJAS/DESECHABLES', 20],
+    ['TAZAS/TERMOS/TAZONES', 21]
+  ]);
+
+  function getCategorySortWeight(cat) {
+    if (Number.isFinite(Number(cat?.orden)) && Number(cat.orden) !== 100) {
+      return Number(cat.orden);
+    }
+    const key = String(cat?.nombre || '').trim().toUpperCase();
+    return CATEGORY_FALLBACK_ORDER.get(key) ?? Number(cat?.orden ?? 100);
+  }
+
+  function updateCategoryScrollButtons() {
+    if (!pillsContainer || !catScrollLeftBtn || !catScrollRightBtn) return;
+    if (isCategoriesExpanded) {
+      catScrollLeftBtn.classList.add('hidden');
+      catScrollRightBtn.classList.add('hidden');
+      return;
+    }
+    const hasOverflow = pillsContainer.scrollWidth > pillsContainer.clientWidth + 4;
+    catScrollLeftBtn.classList.toggle('hidden', !hasOverflow || pillsContainer.scrollLeft <= 2);
+    catScrollRightBtn.classList.toggle(
+      'hidden',
+      !hasOverflow || pillsContainer.scrollLeft + pillsContainer.clientWidth >= pillsContainer.scrollWidth - 4
+    );
+  }
+
+  catScrollLeftBtn?.addEventListener('click', () => {
+    pillsContainer?.scrollBy({ left: -260, behavior: 'smooth' });
+  });
+
+  catScrollRightBtn?.addEventListener('click', () => {
+    pillsContainer?.scrollBy({ left: 260, behavior: 'smooth' });
+  });
+
+  pillsContainer?.addEventListener('scroll', updateCategoryScrollButtons, { passive: true });
+  window.addEventListener('resize', updateCategoryScrollButtons, { passive: true });
+
+  pillsContainer?.addEventListener('wheel', (e) => {
+    if (isCategoriesExpanded) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      pillsContainer.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+
+  let dragStartX = 0;
+  let dragStartScrollLeft = 0;
+  let isMouseDownOnCats = false;
+
+  pillsContainer?.addEventListener('mousedown', (e) => {
+    if (isCategoriesExpanded || e.button !== 0) return;
+    isMouseDownOnCats = true;
+    didDragCategories = false;
+    dragStartX = e.pageX;
+    dragStartScrollLeft = pillsContainer.scrollLeft;
+    pillsContainer.classList.add('is-dragging');
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isMouseDownOnCats || !pillsContainer) return;
+    const dx = e.pageX - dragStartX;
+    if (Math.abs(dx) > 6) {
+      didDragCategories = true;
+    }
+    pillsContainer.scrollLeft = dragStartScrollLeft - dx;
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isMouseDownOnCats) return;
+    isMouseDownOnCats = false;
+    pillsContainer?.classList.remove('is-dragging');
+    setTimeout(() => { didDragCategories = false; }, 0);
+  });
+
+  catGridToggleBtn?.addEventListener('click', () => {
+    isCategoriesExpanded = !isCategoriesExpanded;
+    pillsContainer?.classList.toggle('is-expanded', isCategoriesExpanded);
+    catGridToggleBtn.classList.toggle('active', isCategoriesExpanded);
+    catGridToggleBtn.textContent = isCategoriesExpanded ? 'Carrusel' : 'Ver todas';
+    updateCategoryScrollButtons();
+  });
+
   function renderCategoryPills() {
     pillsContainer.innerHTML = '';
 
+    const sortedCategorias = [...categorias].sort((a, b) => {
+      const diff = getCategorySortWeight(a) - getCategorySortWeight(b);
+      if (diff !== 0) return diff;
+      return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
+    });
+
     const entries = [
       { id: null, nombre: 'Todas', count: productos.length, iconSource: 'pan' },
-      ...categorias.map((c) => ({
+      ...sortedCategorias.map((c) => ({
         id: c.id,
         nombre: c.nombre,
         count: productos.filter((p) => p.categoriaId === c.id).length,
@@ -679,6 +794,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `cat-square-card ${selectedCategoriaId === entry.id ? 'active' : ''}`;
+      card.dataset.catId = entry.id === null ? 'all' : String(entry.id);
 
       const icon = createFoodIconSvg(entry.iconSource, 'cat-card-icon');
       const nameEl = document.createElement('span');
@@ -691,12 +807,27 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       card.append(icon, nameEl, countEl);
       card.addEventListener('click', () => {
+        if (didDragCategories) return;
         selectedCategoriaId = entry.id;
+        const wasExpanded = isCategoriesExpanded;
+        if (wasExpanded) {
+          isCategoriesExpanded = false;
+          pillsContainer?.classList.remove('is-expanded');
+          catGridToggleBtn?.classList.remove('active');
+          if (catGridToggleBtn) catGridToggleBtn.textContent = 'Ver todas';
+        }
         renderCategoryPills();
         renderProductGrid();
+        if (wasExpanded) {
+          const targetKey = entry.id === null ? 'all' : String(entry.id);
+          const activeEl = pillsContainer?.querySelector(`[data-cat-id="${targetKey}"]`);
+          activeEl?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+        }
       });
       pillsContainer.appendChild(card);
     }
+
+    requestAnimationFrame(updateCategoryScrollButtons);
   }
 
   function normalizeSearchText(str) {

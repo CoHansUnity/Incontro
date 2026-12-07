@@ -1,20 +1,20 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=58';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=58';
-import { createCliente } from '../api/clientesApi.js?v=58';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=58';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=58';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=58';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=58';
-import { sqliteClient } from '../offline/sqliteClient.js?v=58';
-import { syncQueue } from '../offline/syncQueue.js?v=58';
-import { CartManager } from './cartManager.js?v=58';
-import { mountPosCortesPanel } from './cortesView.js?v=58';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=58';
-import { createOpenPriceNumpadController } from './numpadController.js?v=58';
-import { mountSoporteView } from './soporteView.js?v=58';
-import { showToast } from './toast.js?v=58';
-import { uiModal } from './uiModal.js?v=58';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=58';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=59';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=59';
+import { createCliente } from '../api/clientesApi.js?v=59';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=59';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=59';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=59';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=59';
+import { sqliteClient } from '../offline/sqliteClient.js?v=59';
+import { syncQueue } from '../offline/syncQueue.js?v=59';
+import { CartManager } from './cartManager.js?v=59';
+import { mountPosCortesPanel } from './cortesView.js?v=59';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=59';
+import { createOpenPriceNumpadController } from './numpadController.js?v=59';
+import { mountSoporteView } from './soporteView.js?v=59';
+import { showToast } from './toast.js?v=59';
+import { uiModal } from './uiModal.js?v=59';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=59';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -24,7 +24,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=58';
+} from '../utils/ticketPreview.js?v=59';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -605,6 +605,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   btnOpenOpcionesPedido?.addEventListener('click', () => openClientePedidoModal('search'));
   btnClearCliente?.addEventListener('click', clearSelectedCliente);
   btnCloseClientePedidoModal?.addEventListener('click', () => clientePedidoModal?.close());
+  document.getElementById('btn-cancel-cliente-pedido')?.addEventListener('click', () => clientePedidoModal?.close());
+  clientePedidoModal?.addEventListener('click', (e) => {
+    if (e.target === clientePedidoModal) clientePedidoModal.close();
+  });
   btnAplicarClientePedido?.addEventListener('click', () => {
     renderComandaClientePill();
     syncConfirmButtonLabel();

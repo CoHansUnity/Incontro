@@ -4,9 +4,9 @@ import {
   loginRemoto,
   loginWithPin,
   vincularTerminal
-} from '../api/authApi.js?v=58';
-import { checkServerHealth } from '../api/syncApi.js?v=58';
-import { showToast } from './toast.js?v=58';
+} from '../api/authApi.js?v=59';
+import { checkServerHealth } from '../api/syncApi.js?v=59';
+import { showToast } from './toast.js?v=59';
 
 const MIN_PIN_LENGTH = 6;
 const MAX_PIN_LENGTH = 8;

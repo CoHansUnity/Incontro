@@ -538,12 +538,12 @@
 </dialog>
 
 <dialog id="cliente-pedido-modal" class="pos-dialog modal-wide">
-  <div class="modal-header">
+  <div class="modal-header cliente-pedido-modal-header">
     <div>
       <h3 id="cliente-pedido-modal-title">Cliente y Datos del Pedido</h3>
       <p id="cliente-pedido-modal-subtitle" class="modal-subtitle">Selecciona un cliente o configura opciones de entrega y facturación</p>
     </div>
-    <button id="btn-close-cliente-pedido-modal" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+    <button id="btn-close-cliente-pedido-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕ Cerrar</button>
   </div>
 
   <div class="cliente-pedido-modal-body">
@@ -609,7 +609,8 @@
     </div>
   </div>
 
-  <div class="modal-actions">
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-cancel-cliente-pedido" type="button" class="btn btn-secondary">Cancelar</button>
     <button id="btn-aplicar-cliente-pedido" type="button" class="btn btn-primary btn-auto">Aplicar y Volver a Cobrar</button>
   </div>
 </dialog>

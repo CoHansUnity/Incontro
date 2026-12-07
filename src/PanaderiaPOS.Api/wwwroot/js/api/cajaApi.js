@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=58';
+import { apiRequest } from './httpClient.js?v=59';
 
 export async function fetchTurnoActual() {
   return apiRequest('/api/caja/turno-actual', { method: 'GET' });

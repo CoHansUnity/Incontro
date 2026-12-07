@@ -1558,4 +1558,40 @@ dialog.sale-completed-modal {
   padding: 0.25rem 0;
 }
 
+.cliente-pedido-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.modal-close-x {
+  flex-shrink: 0;
+  width: auto;
+  white-space: nowrap;
+}
+
+.cliente-pedido-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 639px) {
+  .cliente-pedido-modal-actions {
+    width: 100%;
+  }
+
+  .cliente-pedido-modal-actions #btn-cancel-cliente-pedido {
+    flex: 0 0 35%;
+  }
+
+  .cliente-pedido-modal-actions #btn-aplicar-cliente-pedido {
+    flex: 1 1 65%;
+  }
+}
+
+
 

@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=55';
+import { apiRequest } from './httpClient.js?v=56';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -28,6 +28,17 @@ export async function reconcileAuditMirror(folios) {
 
 export async function fetchPendientesCobro() {
   return apiRequest('/api/folios/pendientes-cobro', { method: 'GET' });
+}
+
+export async function fetchMesasAbiertas() {
+  return apiRequest('/api/folios/mesas-abiertas', { method: 'GET' });
+}
+
+export async function agregarPartidasMesa(id, detalles) {
+  return apiRequest(`/api/folios/${id}/agregar-mesa`, {
+    method: 'POST',
+    body: JSON.stringify(detalles)
+  });
 }
 
 export async function liquidarFolio(id, metodoOrPayload, motivo = '') {

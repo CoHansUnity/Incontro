@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=55';
-import { showToast } from '../ui/toast.js?v=55';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=56';
+import { showToast } from '../ui/toast.js?v=56';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -105,6 +105,17 @@ export function normalizeFolioForTicket(raw) {
     clienteDireccion: raw?.clienteDireccion ?? null,
     tipoCanal: raw?.canal || raw?.tipoCanal || 'Mostrador',
     canal: raw?.canal || raw?.tipoCanal || 'Mostrador',
+    casoOperativo: raw?.casoOperativo || null,
+    origenPedido: raw?.origenPedido || null,
+    esProgramado: Boolean(raw?.esProgramado),
+    fechaHoraEntrega: raw?.fechaHoraEntrega ?? null,
+    numeroMesa: raw?.numeroMesa ?? null,
+    pagoConEfectivo: raw?.pagoConEfectivo ?? null,
+    vueltoDomicilio: raw?.vueltoDomicilio ?? null,
+    requiereFactura: Boolean(raw?.requiereFactura),
+    condicionPago: raw?.condicionPago ?? null,
+    detallesPastelJson: raw?.detallesPastelJson ?? null,
+    autorizadoPorNombre: raw?.autorizadoPorNombre ?? null,
     estado: raw?.estado || 'Pagada',
     estadoPago: raw?.estadoPago || (saldoPendiente > 0 ? 'Anticipo' : 'Pagado'),
     metodoPago: raw?.metodoPago || 'Efectivo',
@@ -328,31 +339,56 @@ export function openTicketPreviewModal(folioData, options = {}) {
   }
   paper.appendChild(meta);
 
-  if (isTakeout) {
+  const opCase = folio.casoOperativo || (isTakeout ? 'Domicilio' : 'Mostrador');
+  if (opCase !== 'Mostrador' || isTakeout || folio.esProgramado) {
     const banner = document.createElement('div');
     banner.className = 'ticket-80mm-center ticket-80mm-takeout-badge';
-    banner.textContent = '*** PARA LLEVAR ***';
-    paper.appendChild(banner);
-    if (folio.clienteNombre || folio.clienteTelefono) {
-      const cliMeta = document.createElement('div');
-      cliMeta.className = 'ticket-80mm-meta';
-      if (folio.clienteNombre) {
-        const d = document.createElement('div');
-        d.textContent = `CLIENTE: ${folio.clienteNombre}`;
-        cliMeta.appendChild(d);
-      }
-      if (folio.clienteTelefono) {
-        const d = document.createElement('div');
-        d.textContent = `TEL: ${folio.clienteTelefono}`;
-        cliMeta.appendChild(d);
-      }
-      paper.appendChild(cliMeta);
+    if (folio.numeroMesa) {
+      banner.textContent = `*** MESA #${folio.numeroMesa} ***`;
+    } else if (opCase === 'PasteleriaEspecial') {
+      banner.textContent = '*** PEDIDO ESPECIAL PASTELERIA ***';
+    } else if (opCase === 'Mayorista') {
+      banner.textContent = '*** MAYORISTA ***';
+    } else if (opCase === 'Consumos') {
+      banner.textContent = '*** CONSUMO / NOMINA ***';
+    } else if (opCase === 'Domicilio' || folio.canal === 'Domicilio') {
+      banner.textContent = '*** ENVIO A DOMICILIO ***';
+    } else {
+      banner.textContent = '*** PARA LLEVAR ***';
     }
+    paper.appendChild(banner);
   } else {
     const canalLine = document.createElement('div');
     canalLine.className = 'ticket-80mm-meta';
     canalLine.textContent = 'CANAL: MOSTRADOR';
     paper.appendChild(canalLine);
+  }
+
+  if (folio.clienteNombre || folio.clienteTelefono || folio.clienteDireccion || folio.origenPedido || folio.fechaHoraEntrega || folio.detallesPastelJson) {
+    const cliMeta = document.createElement('div');
+    cliMeta.className = 'ticket-80mm-meta';
+    const appendMeta = (text) => {
+      const d = document.createElement('div');
+      d.textContent = text;
+      cliMeta.appendChild(d);
+    };
+    if (folio.origenPedido && folio.origenPedido !== 'Mostrador') appendMeta(`ORIGEN: ${folio.origenPedido.toUpperCase()}`);
+    if (folio.clienteNombre) appendMeta(`CLIENTE: ${folio.clienteNombre}`);
+    if (folio.clienteTelefono) appendMeta(`TEL: ${folio.clienteTelefono}`);
+    if (folio.clienteDireccion) appendMeta(`DIR: ${folio.clienteDireccion}`);
+    if (folio.fechaHoraEntrega) appendMeta(`ENTREGA: ${formatTicketDateTime(folio.fechaHoraEntrega)}`);
+    if (folio.detallesPastelJson) {
+      try {
+        const p = JSON.parse(folio.detallesPastelJson);
+        if (p.tamano) appendMeta(`PASTEL TAMANO: ${p.tamano}`);
+        if (p.sabor) appendMeta(`SABOR: ${p.sabor}`);
+        if (p.relleno) appendMeta(`RELLENO: ${p.relleno}`);
+        if (p.cobertura) appendMeta(`COBERTURA: ${p.cobertura}`);
+        if (p.dedicatoria) appendMeta(`DEDICATORIA: ${p.dedicatoria}`);
+        if (p.tematica) appendMeta(`TEMATICA: ${p.tematica}`);
+      } catch { /* ignore malformed */ }
+    }
+    paper.appendChild(cliMeta);
   }
 
   const sep1 = document.createElement('div');
@@ -432,8 +468,21 @@ export function openTicketPreviewModal(folioData, options = {}) {
   };
 
   addPayRow('FORMA DE PAGO:', (folio.metodoPago || 'Efectivo').toUpperCase());
+  if (folio.condicionPago && folio.condicionPago !== 'Contado') {
+    addPayRow('CONDICION:', String(folio.condicionPago).toUpperCase());
+  }
+  if (folio.requiereFactura) {
+    addPayRow('REQUIERE FACTURA:', 'SI', true);
+  }
+  if (folio.autorizadoPorNombre) {
+    addPayRow('AUTORIZADO POR:', folio.autorizadoPorNombre);
+  }
   if (String(folio.metodoPago || '').toLowerCase() === 'transferencia' && folio.bancoTransferencia) {
     addPayRow('BANCO:', folio.bancoTransferencia);
+  }
+  if (folio.pagoConEfectivo !== null && folio.pagoConEfectivo !== undefined) {
+    addPayRow('PAGA CON (DOMICILIO):', formatMxn(folio.pagoConEfectivo));
+    addPayRow('VUELTO REPARTIDOR:', formatMxn(folio.vueltoDomicilio || 0), true);
   }
   if (folio.efectivoRecibido !== null && folio.efectivoRecibido !== undefined) {
     addPayRow('EFECTIVO RECIBIDO:', formatMxn(folio.efectivoRecibido));
@@ -479,10 +528,18 @@ export function openTicketPreviewModal(folioData, options = {}) {
       comandaBox.className = 'ticket-80mm-comanda';
 
       const banner = document.createElement('div');
-      banner.className = isTakeout
+      banner.className = (isTakeout || folio.numeroMesa || opCase === 'PasteleriaEspecial')
         ? 'ticket-80mm-comanda-giant'
         : 'ticket-80mm-comanda-counter';
-      banner.textContent = isTakeout ? '*** PARA LLEVAR ***' : '== MOSTRADOR ==';
+      if (folio.numeroMesa) {
+        banner.textContent = `*** MESA #${folio.numeroMesa} ***`;
+      } else if (opCase === 'PasteleriaEspecial') {
+        banner.textContent = '*** PASTELERIA ESPECIAL ***';
+      } else if (opCase === 'Domicilio' || folio.canal === 'Domicilio') {
+        banner.textContent = '*** DOMICILIO ***';
+      } else {
+        banner.textContent = isTakeout ? '*** PARA LLEVAR ***' : '== MOSTRADOR ==';
+      }
       comandaBox.appendChild(banner);
 
       const cMeta = document.createElement('div');
@@ -493,6 +550,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
         `CAJERO: ${folio.cajera}`
       ];
       if (folio.clienteNombre) metaRows.push(`CLIENTE: ${folio.clienteNombre}`);
+      if (folio.fechaHoraEntrega) metaRows.push(`ENTREGA: ${formatTicketDateTime(folio.fechaHoraEntrega)}`);
       for (const mr of metaRows) {
         const d = document.createElement('div');
         d.textContent = mr;

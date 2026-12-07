@@ -31,7 +31,12 @@ public sealed record ClienteDto(
     string? Email = null,
     string? Rfc = null,
     bool Activo = true,
-    int PedidosCount = 0);
+    int PedidosCount = 0,
+    string TipoCliente = "General",
+    decimal PorcentajeDescuento = 0m,
+    bool UsaPrecioEspecial = false,
+    string? CondicionPago = null,
+    bool EfectoFiscal = false);
 
 public sealed record HistorialPrecioDto(
     int Id,

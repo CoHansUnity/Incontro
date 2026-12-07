@@ -1,18 +1,19 @@
-import { logoutSession } from '../api/authApi.js?v=55';
-import { checkServerHealth } from '../api/syncApi.js?v=55';
+import { logoutSession } from '../api/authApi.js?v=56';
+import { checkServerHealth } from '../api/syncApi.js?v=56';
 import {
+  changeUsuarioAutorizaDescuentos,
   changeUsuarioEstado,
   changeUsuarioPin,
   createUsuario,
   deleteUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=55';
-import { syncQueue } from '../offline/syncQueue.js?v=55';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=55';
-import { mountImpresorasSection } from './impresorasSection.js?v=55';
-import { showToast } from './toast.js?v=55';
-import { uiModal } from './uiModal.js?v=55';
+} from '../api/usuariosApi.js?v=56';
+import { syncQueue } from '../offline/syncQueue.js?v=56';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=56';
+import { mountImpresorasSection } from './impresorasSection.js?v=56';
+import { showToast } from './toast.js?v=56';
+import { uiModal } from './uiModal.js?v=56';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -398,7 +399,27 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
           }
         });
 
-        actionsRow.append(editBtn, pinBtn, toggleBtn);
+        const discBtn = document.createElement('button');
+        discBtn.type = 'button';
+        discBtn.className = `btn-sa-action ${u.puedeAutorizarDescuentos ? 'btn-sa-ok' : ''}`;
+        discBtn.textContent = u.puedeAutorizarDescuentos ? 'Desc: Autorizado' : 'Autorizar Desc.';
+        discBtn.addEventListener('click', async () => {
+          const nextPerm = !u.puedeAutorizarDescuentos;
+          try {
+            await changeUsuarioAutorizaDescuentos(u.id, nextPerm);
+            showToast(
+              nextPerm
+                ? `${u.nombre} autorizado para descuentos.`
+                : `Permiso de descuentos retirado a ${u.nombre}.`,
+              'success'
+            );
+            await loadUsers();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+
+        actionsRow.append(editBtn, pinBtn, discBtn, toggleBtn);
 
         const isCurrentUser = (session?.id && u.id === session.id) || (session?.nombre && u.nombre === session.nombre);
         if (!isCurrentUser) {

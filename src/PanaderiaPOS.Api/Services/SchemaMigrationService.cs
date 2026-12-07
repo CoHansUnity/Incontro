@@ -210,6 +210,56 @@ public sealed class SchemaMigrationService
 
             IF OBJECT_ID(N'[pos].[Categorias]', N'U') IS NOT NULL AND COL_LENGTH('pos.Categorias', 'Orden') IS NULL
                 EXEC(N'ALTER TABLE [pos].[Categorias] ADD [Orden] INT NOT NULL CONSTRAINT [DF_Categorias_Orden] DEFAULT (100);');
+
+            IF OBJECT_ID(N'[pos].[Clientes]', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('pos.Clientes', 'TipoCliente') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Clientes] ADD [TipoCliente] NVARCHAR(32) NOT NULL CONSTRAINT [DF_Clientes_TipoCliente] DEFAULT (N''General'');');
+                IF COL_LENGTH('pos.Clientes', 'PorcentajeDescuento') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Clientes] ADD [PorcentajeDescuento] DECIMAL(5,2) NOT NULL CONSTRAINT [DF_Clientes_PorcentajeDescuento] DEFAULT (0);');
+                IF COL_LENGTH('pos.Clientes', 'UsaPrecioEspecial') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Clientes] ADD [UsaPrecioEspecial] BIT NOT NULL CONSTRAINT [DF_Clientes_UsaPrecioEspecial] DEFAULT (0);');
+                IF COL_LENGTH('pos.Clientes', 'CondicionPago') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Clientes] ADD [CondicionPago] NVARCHAR(64) NULL;');
+                IF COL_LENGTH('pos.Clientes', 'EfectoFiscal') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Clientes] ADD [EfectoFiscal] BIT NOT NULL CONSTRAINT [DF_Clientes_EfectoFiscal] DEFAULT (0);');
+            END
+
+            IF OBJECT_ID(N'[pos].[Folios]', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('pos.Folios', 'CasoOperativo') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [CasoOperativo] NVARCHAR(32) NOT NULL CONSTRAINT [DF_Folios_CasoOperativo] DEFAULT (N''Mostrador'');');
+                IF COL_LENGTH('pos.Folios', 'OrigenPedido') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [OrigenPedido] NVARCHAR(20) NOT NULL CONSTRAINT [DF_Folios_OrigenPedido] DEFAULT (N''Mostrador'');');
+                IF COL_LENGTH('pos.Folios', 'EsProgramado') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [EsProgramado] BIT NOT NULL CONSTRAINT [DF_Folios_EsProgramado] DEFAULT (0);');
+                IF COL_LENGTH('pos.Folios', 'FechaHoraEntrega') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [FechaHoraEntrega] DATETIME2 NULL;');
+                IF COL_LENGTH('pos.Folios', 'NumeroMesa') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [NumeroMesa] NVARCHAR(20) NULL;');
+                IF COL_LENGTH('pos.Folios', 'PagoConEfectivo') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [PagoConEfectivo] DECIMAL(18,2) NULL;');
+                IF COL_LENGTH('pos.Folios', 'VueltoDomicilio') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [VueltoDomicilio] DECIMAL(18,2) NULL;');
+                IF COL_LENGTH('pos.Folios', 'RequiereFactura') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [RequiereFactura] BIT NOT NULL CONSTRAINT [DF_Folios_RequiereFactura] DEFAULT (0);');
+                IF COL_LENGTH('pos.Folios', 'CondicionPago') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [CondicionPago] NVARCHAR(64) NULL;');
+                IF COL_LENGTH('pos.Folios', 'DetallesPastelJson') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [DetallesPastelJson] NVARCHAR(MAX) NULL;');
+                IF COL_LENGTH('pos.Folios', 'AutorizadoPorUsuarioId') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [AutorizadoPorUsuarioId] INT NULL;');
+                IF COL_LENGTH('pos.Folios', 'AutorizadoPorNombre') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [AutorizadoPorNombre] NVARCHAR(120) NULL;');
+            END
+
+            IF OBJECT_ID(N'[admin].[Usuarios]', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('admin.Usuarios', 'PuedeAutorizarDescuentos') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[Usuarios] ADD [PuedeAutorizarDescuentos] BIT NOT NULL CONSTRAINT [DF_Usuarios_PuedeAutorizarDescuentos] DEFAULT (0);');
+                IF NOT EXISTS (SELECT 1 FROM [admin].[Usuarios] WHERE [PuedeAutorizarDescuentos] = 1)
+                    EXEC(N'UPDATE TOP (2) [admin].[Usuarios] SET [PuedeAutorizarDescuentos] = 1 WHERE [Activo] = 1 AND [Rol] IN (N''SuperAdmin'', N''Administrador'');');
+            END
             """;
 
         await using var cmd = new SqlCommand(sql, conn);

@@ -41,6 +41,37 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/mesas-abiertas", async (FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<FolioDto> mesas = await folioService.GetMesasAbiertasAsync(ct);
+            return Results.Ok(mesas);
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/{id:int}/agregar-mesa", async (
+            int id,
+            IReadOnlyList<FolioDetalleInput> detalles,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.AgregarPartidasMesaAsync(id, detalles, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapPost("/reconcile-mirror", async (
             ReconcileMirrorRequest req,
             ClaimsPrincipal user,

@@ -146,6 +146,50 @@ public static class EscPosPayloadBuilder
         if (folio.Cambio.HasValue)
             WriteLine(FormatTotal("CAMBIO:", $"${folio.Cambio.Value:0.00}"));
 
+        if (folio.PagoConEfectivo.HasValue)
+        {
+            WriteBytes(BoldOn);
+            WriteLine(FormatTotal("PAGA CON:", $"${folio.PagoConEfectivo.Value:0.00}"));
+            WriteLine(FormatTotal("VUELTO REPARTIDOR:", $"${(folio.VueltoDomicilio ?? 0m):0.00}"));
+            WriteBytes(BoldOff);
+        }
+
+        if (!string.IsNullOrWhiteSpace(folio.CondicionPago))
+            WriteLine($"CONDICION: {folio.CondicionPago.ToUpperInvariant()}");
+        if (folio.RequiereFactura)
+            WriteLine("REQUIERE FACTURA: SI");
+        if (!string.IsNullOrWhiteSpace(folio.AutorizadoPorNombre))
+            WriteLine($"AUTORIZADO POR: {folio.AutorizadoPorNombre}");
+        if (!string.IsNullOrWhiteSpace(folio.NumeroMesa))
+            WriteLine($"*** MESA #{folio.NumeroMesa} ***");
+
+        if (string.Equals(folio.CasoOperativo, "PasteleriaEspecial", StringComparison.OrdinalIgnoreCase))
+        {
+            WriteLine(new string('-', LineWidth));
+            WriteBytes(BoldOn);
+            WriteLine("*** PEDIDO ESPECIAL PASTELERIA ***");
+            WriteBytes(BoldOff);
+            if (folio.FechaHoraEntrega.HasValue)
+                WriteLine($"ENTREGA: {folio.FechaHoraEntrega.Value:dd/MM/yyyy HH:mm}");
+            if (!string.IsNullOrWhiteSpace(folio.DetallesPastelJson))
+            {
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(folio.DetallesPastelJson);
+                    foreach (var prop in doc.RootElement.EnumerateObject())
+                    {
+                        string val = prop.Value.GetString() ?? prop.Value.ToString();
+                        if (!string.IsNullOrWhiteSpace(val))
+                        {
+                            foreach (string ln in WrapText($"{prop.Name.ToUpperInvariant()}: {val}", LineWidth))
+                                WriteLine(ln);
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
         if (folio.Anticipo > 0 && folio.SaldoPendiente > 0)
         {
             WriteLine(FormatTotal("ANTICIPO:", $"${folio.Anticipo:0.00}"));
@@ -167,6 +211,12 @@ public static class EscPosPayloadBuilder
         WriteLine();
         WriteLine();
 
+        bool isMesaAbierta = string.Equals(folio.EstadoPago, "AbiertaMesa", StringComparison.OrdinalIgnoreCase);
+        if (isMesaAbierta)
+        {
+            ms.SetLength(0);
+        }
+
         if (!imprimirComandas || folio.Detalles.Count == 0)
         {
             WriteBytes(corteParcial ? PartialCut : CutPaper);
@@ -186,12 +236,25 @@ public static class EscPosPayloadBuilder
 
         foreach ((string station, List<FolioDetalleDto> items) in stationGroups)
         {
-            WriteBytes(corteParcial ? PartialCut : CutPaper);
+            if (!isMesaAbierta)
+                WriteBytes(corteParcial ? PartialCut : CutPaper);
 
             WriteBytes(EscInit);
             WriteBytes(AlignCenter);
             WriteBytes(BoldOn);
-            if (isParaLlevar)
+            if (!string.IsNullOrWhiteSpace(folio.NumeroMesa))
+            {
+                WriteBytes(DoubleSizeOn);
+                WriteLine($"*** MESA #{folio.NumeroMesa} ***");
+                WriteBytes(NormalSize);
+            }
+            else if (string.Equals(folio.CasoOperativo, "PasteleriaEspecial", StringComparison.OrdinalIgnoreCase))
+            {
+                WriteBytes(DoubleSizeOn);
+                WriteLine("*** PASTELERIA ***");
+                WriteBytes(NormalSize);
+            }
+            else if (isParaLlevar)
             {
                 WriteBytes(DoubleSizeOn);
                 WriteLine("*** PARA LLEVAR ***");
@@ -209,6 +272,15 @@ public static class EscPosPayloadBuilder
             WriteLine($"CAJERO: {cajero}");
             if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
                 WriteLine($"CLIENTE: {folio.ClienteNombre}");
+            if (folio.PagoConEfectivo.HasValue)
+            {
+                WriteBytes(BoldOn);
+                WriteLine(FormatTotal("PAGA CON:", $"${folio.PagoConEfectivo.Value:0.00}"));
+                WriteLine(FormatTotal("VUELTO REPARTIDOR:", $"${(folio.VueltoDomicilio ?? 0m):0.00}"));
+                WriteBytes(BoldOff);
+            }
+            if (folio.FechaHoraEntrega.HasValue)
+                WriteLine($"ENTREGA: {folio.FechaHoraEntrega.Value:dd/MM/yyyy HH:mm}");
             WriteLine(new string('=', LineWidth));
 
             foreach (FolioDetalleDto item in items)

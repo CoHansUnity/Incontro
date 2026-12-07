@@ -31,7 +31,7 @@ public static class UsuariosEndpoints
             await conn.OpenAsync(ct);
 
             const string sql = """
-                SELECT [Id], [Nombre], [Rol], [Activo], [Username]
+                SELECT [Id], [Nombre], [Rol], [Activo], [Username], [PuedeAutorizarDescuentos]
                 FROM [admin].[Usuarios]
                 ORDER BY [Rol] DESC, [Nombre];
                 """;
@@ -46,7 +46,8 @@ public static class UsuariosEndpoints
                     r.GetString(1),
                     r.GetString(2),
                     r.GetBoolean(3),
-                    r.IsDBNull(4) ? null : r.GetString(4)));
+                    r.IsDBNull(4) ? null : r.GetString(4),
+                    !r.IsDBNull(5) && r.GetBoolean(5)));
             }
 
             return Results.Ok(users);
@@ -205,6 +206,76 @@ public static class UsuariosEndpoints
 
             return Results.Ok(current with { Activo = req.Activo });
         });
+
+        usersGroup.MapPatch("/{id:int}/autoriza-descuentos", async (
+            int id,
+            ChangeAutorizaDescuentosRequest req,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            UsuarioPublicDto? current = await GetByIdAsync(conn, id, ct);
+            if (current is null)
+                return Results.NotFound(new { message = "Usuario no encontrado." });
+
+            if (req.PuedeAutorizarDescuentos)
+            {
+                const string countSql = "SELECT COUNT(1) FROM [admin].[Usuarios] WHERE [Activo] = 1 AND [PuedeAutorizarDescuentos] = 1 AND [Id] <> @Id;";
+                await using var cntCmd = new SqlCommand(countSql, conn);
+                cntCmd.Parameters.AddWithValue("@Id", id);
+                int count = Convert.ToInt32(await cntCmd.ExecuteScalarAsync(ct));
+                if (count >= 3)
+                {
+                    return Results.Conflict(new { message = "Límite alcanzado: solo pueden existir máximo 3 personas autorizadas para descuentos." });
+                }
+            }
+
+            const string sql = "UPDATE [admin].[Usuarios] SET [PuedeAutorizarDescuentos] = @Permitido WHERE [Id] = @Id;";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@Id", id);
+            cmd.Parameters.AddWithValue("@Permitido", req.PuedeAutorizarDescuentos);
+            await cmd.ExecuteNonQueryAsync(ct);
+
+            return Results.Ok(current with { PuedeAutorizarDescuentos = req.PuedeAutorizarDescuentos });
+        });
+
+        app.MapPost("/api/auth/verificar-autorizacion-descuento", async (
+            VerifyDiscountAuthRequest req,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            string pin = req.Pin?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(pin))
+                return Results.BadRequest(new { message = "El PIN de autorización es obligatorio." });
+
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            const string sql = """
+                SELECT [Id], [Nombre], [PinHash]
+                FROM [admin].[Usuarios]
+                WHERE [Activo] = 1 AND [PuedeAutorizarDescuentos] = 1 AND [PinHash] IS NOT NULL;
+                """;
+
+            await using var cmd = new SqlCommand(sql, conn);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                int authId = r.GetInt32(0);
+                string authName = r.GetString(1);
+                string pinHash = r.GetString(2);
+                if (PinHasher.VerifyPin(pin, pinHash))
+                {
+                    return Results.Ok(new { autorizado = true, usuarioId = authId, nombre = authName });
+                }
+            }
+
+            return Results.Json(new { autorizado = false, message = "PIN inválido o usuario sin permiso para autorizar descuentos." }, statusCode: 403);
+        })
+        .RequireAuthorization("PosAccess")
+        .WithTags("Auth");
 
         usersGroup.MapDelete("/{id:int}", async (
             int id,

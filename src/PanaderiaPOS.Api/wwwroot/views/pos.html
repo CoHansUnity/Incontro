@@ -142,28 +142,75 @@
       <button id="btn-close-cart-sheet" type="button" class="btn btn-secondary btn-sm sheet-close-only">Cerrar</button>
     </div>
 
-    <div class="channel-segmented" role="group" aria-label="Canal de venta">
-      <button id="btn-canal-mostrador" type="button" class="channel-btn active-mostrador">Mostrador</button>
-      <button id="btn-canal-domicilio" type="button" class="channel-btn">Para Llevar</button>
+    <div class="channel-segmented" role="group" aria-label="Origen del pedido">
+      <button id="btn-origen-mostrador" type="button" class="channel-btn active-mostrador">En Mostrador</button>
+      <button id="btn-origen-telefono" type="button" class="channel-btn">Por Teléfono</button>
     </div>
 
-    <div id="domicilio-banner" class="domicilio-banner hidden">PEDIDO PARA LLEVAR</div>
+    <div id="pos-caso-selector" class="caso-grid" role="group" aria-label="Caso operativo de venta">
+      <button type="button" class="caso-btn active" data-caso="Mostrador">Mostrador</button>
+      <button type="button" class="caso-btn" data-caso="Mayorista">Mayorista</button>
+      <button type="button" class="caso-btn" data-caso="Consumos">Consumos</button>
+      <button type="button" class="caso-btn" data-caso="Domicilio">Domicilio</button>
+      <button type="button" class="caso-btn" data-caso="MesaEspecial">Mesa Esp.</button>
+      <button type="button" class="caso-btn" data-caso="PasteleriaEspecial">Pastelería</button>
+    </div>
 
-    <div id="domicilio-client-box" class="domicilio-box hidden">
+    <div id="domicilio-banner" class="domicilio-banner hidden">MOSTRADOR</div>
+
+    <div id="domicilio-client-box" class="domicilio-box">
       <div class="client-search-row">
         <input
           id="domicilio-cliente-search"
           type="search"
           class="input-compact"
-          placeholder="Buscar cliente (nombre o tel)..."
+          placeholder="Buscar cliente (nombre, tel o mayorista)..."
         />
-        <button id="btn-pos-new-client" type="button" class="btn btn-secondary btn-sm">+ Nuevo Cliente</button>
+        <button id="btn-pos-new-client" type="button" class="btn btn-secondary btn-sm">+ Nuevo</button>
       </div>
       <div id="domicilio-suggestions" class="client-suggestions"></div>
+      <div id="pos-cliente-regla-badge" class="cliente-regla-badge hidden"></div>
       <p id="domicilio-referencias-hint" class="client-ref-hint hidden"></p>
       <input id="domicilio-nombre" type="text" class="input-compact" placeholder="Nombre cliente (opcional)" />
       <input id="domicilio-telefono" type="tel" inputmode="numeric" class="input-compact" placeholder="Teléfono (opcional)" />
-      <input id="domicilio-direccion" type="text" class="input-compact" placeholder="Nota / Referencia (opcional)" />
+      <input id="domicilio-direccion" type="text" class="input-compact" placeholder="Dirección / Nota / Referencia" />
+    </div>
+
+    <div id="pos-mesa-box" class="op-panel hidden" aria-label="Datos de Mesa Especial">
+      <div class="op-panel-row">
+        <input id="pos-numero-mesa" type="text" class="input-compact" placeholder="Mesa # o identificador *" maxlength="30" />
+        <button id="btn-ver-mesas-abiertas" type="button" class="btn btn-secondary btn-sm">Mesas Abiertas</button>
+      </div>
+      <div id="pos-mesa-activa-badge" class="op-badge hidden"></div>
+    </div>
+
+    <div id="pos-programado-box" class="op-panel">
+      <div class="op-checks-row">
+        <label class="op-check-label">
+          <input id="pos-es-programado" type="checkbox" />
+          <span>Pedido Programado</span>
+        </label>
+        <label class="op-check-label">
+          <input id="pos-requiere-factura" type="checkbox" />
+          <span>Requiere Factura</span>
+        </label>
+      </div>
+      <div id="pos-fecha-entrega-wrap" class="op-subrow hidden">
+        <label for="pos-fecha-entrega" class="op-small-label">Fecha y hora de entrega *</label>
+        <input id="pos-fecha-entrega" type="datetime-local" class="input-compact" />
+      </div>
+    </div>
+
+    <div id="pos-pastel-box" class="op-panel hidden" aria-label="Especificaciones Pastelería Especial">
+      <div class="op-panel-title">Especificaciones de Pastel</div>
+      <div class="op-grid-2">
+        <input id="pos-pastel-tamano" type="text" class="input-compact" placeholder="Tamaño / Porciones" maxlength="50" />
+        <input id="pos-pastel-sabor" type="text" class="input-compact" placeholder="Sabor de pan" maxlength="50" />
+        <input id="pos-pastel-relleno" type="text" class="input-compact" placeholder="Relleno" maxlength="50" />
+        <input id="pos-pastel-cobertura" type="text" class="input-compact" placeholder="Cobertura" maxlength="50" />
+      </div>
+      <input id="pos-pastel-dedicatoria" type="text" class="input-compact" placeholder="Dedicatoria / Texto en pastel" maxlength="120" />
+      <input id="pos-pastel-tematica" type="text" class="input-compact" placeholder="Temática / Referencias / Colores" maxlength="120" />
     </div>
 
     <div id="client-debt-alert" class="client-debt-alert hidden" role="status"></div>
@@ -174,6 +221,14 @@
       <div class="total-row">
         <span>Subtotal</span>
         <strong id="pos-subtotal">$0.00</strong>
+      </div>
+      <div id="pos-descuento-row" class="total-row total-row-discount hidden">
+        <span id="pos-descuento-label">Descuento (0%)</span>
+        <strong id="pos-descuento-val">-$0.00</strong>
+      </div>
+      <div class="total-row">
+        <button id="btn-auth-descuento" type="button" class="btn btn-secondary btn-sm">Autorizar Descuento (PIN)</button>
+        <span id="pos-auth-descuento-badge" class="op-auth-badge hidden"></span>
       </div>
       <div class="total-row total-row-big">
         <span>Saldo Pendiente</span>
@@ -190,7 +245,7 @@
         <input id="pos-anticipo" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="0.00" />
       </div>
 
-      <div id="pos-payment-methods" class="payment-methods" role="group" aria-label="Método de pago">
+      <div id="pos-payment-methods" class="payment-methods payment-methods-5" role="group" aria-label="Método de pago">
         <button type="button" class="pay-method-btn active" data-method="Efectivo">
           <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="6" width="20" height="12" rx="2" />
@@ -211,6 +266,27 @@
           </svg>
           <span>Tarjeta</span>
         </button>
+        <button type="button" class="pay-method-btn" data-method="Cargo a Nómina">
+          <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+          </svg>
+          <span>Nómina</span>
+        </button>
+        <button type="button" class="pay-method-btn" data-method="Crédito">
+          <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+          <span>Crédito</span>
+        </button>
+      </div>
+
+      <div id="pos-domicilio-vuelto-box" class="op-panel op-panel-warn hidden" aria-label="Vuelto obligatorio Domicilio">
+        <div class="pos-cash-input-row">
+          <label for="pos-domicilio-paga-con" class="pos-cash-label">¿Con cuánto paga en efectivo? *</label>
+          <input id="pos-domicilio-paga-con" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact pos-cash-input" placeholder="0.00" />
+        </div>
+        <div id="pos-domicilio-vuelto-val" class="pos-cash-change-box is-short">Vuelto a llevar: $0.00</div>
       </div>
 
       <div id="transfer-capture-box" class="transfer-box hidden" aria-label="Datos de Transferencia">
@@ -247,6 +323,7 @@
         <div id="pos-cash-change-box" class="pos-cash-change-box is-short" aria-live="polite">Falta por recibir: $0.00</div>
       </div>
 
+      <button id="btn-guardar-mesa" type="button" class="btn btn-secondary btn-mesa-save hidden">Guardar en Mesa (Enviar Comanda)</button>
       <button id="btn-confirm-folio" type="button" class="btn-confirm-pos">Confirmar e Imprimir</button>
       <button id="btn-last-sale-receipt" type="button" class="btn btn-secondary btn-sm hidden">Ver / Reimprimir Recibo</button>
     </div>
@@ -463,4 +540,40 @@
     </table>
   </div>
 </dialog>
+
+<dialog id="mesas-abiertas-modal" class="pos-dialog modal-wide">
+  <div class="modal-header">
+    <div>
+      <h3>Mesas Especiales Abiertas</h3>
+      <p class="modal-subtitle">Selecciona una mesa para agregar más productos o cobrar cuenta</p>
+    </div>
+    <button id="btn-close-mesas-modal" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+  </div>
+  <div id="mesas-abiertas-list" class="mesas-abiertas-list"></div>
+</dialog>
+
+<dialog id="auth-descuento-modal" class="pos-dialog">
+  <div class="modal-header">
+    <div>
+      <h3>Autorizar Descuento / Consumo</h3>
+      <p class="modal-subtitle">Solo los 3 usuarios autorizados pueden validar con su PIN</p>
+    </div>
+    <button id="btn-close-auth-desc-modal" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+  </div>
+  <form id="auth-descuento-form" class="modal-form">
+    <div id="auth-desc-pct-group" class="form-group">
+      <label for="auth-desc-pct">Porcentaje de descuento (%)</label>
+      <input id="auth-desc-pct" type="number" inputmode="decimal" step="0.5" min="0" max="100" class="input-compact" value="20" />
+    </div>
+    <div class="form-group">
+      <label for="auth-desc-pin">PIN de usuario autorizado *</label>
+      <input id="auth-desc-pin" type="password" inputmode="numeric" maxlength="10" class="input-compact" placeholder="Ingresa PIN..." required />
+    </div>
+    <div id="auth-desc-error" class="form-error hidden"></div>
+    <div class="modal-actions">
+      <button type="submit" class="btn btn-primary btn-auto">Validar PIN</button>
+    </div>
+  </form>
+</dialog>
+
 

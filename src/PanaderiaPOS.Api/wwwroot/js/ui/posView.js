@@ -1,19 +1,20 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=55';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=55';
-import { createCliente } from '../api/clientesApi.js?v=55';
-import { cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=55';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=55';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=55';
-import { sqliteClient } from '../offline/sqliteClient.js?v=55';
-import { syncQueue } from '../offline/syncQueue.js?v=55';
-import { CartManager } from './cartManager.js?v=55';
-import { mountPosCortesPanel } from './cortesView.js?v=55';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=55';
-import { createOpenPriceNumpadController } from './numpadController.js?v=55';
-import { mountSoporteView } from './soporteView.js?v=55';
-import { showToast } from './toast.js?v=55';
-import { uiModal } from './uiModal.js?v=55';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=55';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=56';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=56';
+import { createCliente } from '../api/clientesApi.js?v=56';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=56';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=56';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=56';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=56';
+import { sqliteClient } from '../offline/sqliteClient.js?v=56';
+import { syncQueue } from '../offline/syncQueue.js?v=56';
+import { CartManager } from './cartManager.js?v=56';
+import { mountPosCortesPanel } from './cortesView.js?v=56';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=56';
+import { createOpenPriceNumpadController } from './numpadController.js?v=56';
+import { mountSoporteView } from './soporteView.js?v=56';
+import { showToast } from './toast.js?v=56';
+import { uiModal } from './uiModal.js?v=56';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=56';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -23,7 +24,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=55';
+} from '../utils/ticketPreview.js?v=56';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -74,11 +75,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   const cart = new CartManager();
   let selectedCanal = 'Mostrador';
+  let selectedOrigen = 'Mostrador';
+  let selectedCaso = 'Mostrador';
   let selectedCategoriaId = null;
   let searchQuery = '';
   let selectedMetodoPago = 'Efectivo';
   let paymentMode = 'contado';
   let selectedClienteId = null;
+  let selectedClienteObj = null;
+  let discountPct = 0;
+  let authDiscountUser = null;
+  let activeMesaFolioId = null;
   let pendingCancelFolioId = null;
   let lastConfirmedFolio = null;
 
@@ -313,16 +320,55 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const mobileSummaryEl = document.getElementById('mobile-cart-summary');
   const mobileTotalEl = document.getElementById('mobile-cart-total');
 
-  const btnMostrador = document.getElementById('btn-canal-mostrador');
-  const btnDomicilio = document.getElementById('btn-canal-domicilio');
+  const btnOrigenMostrador = document.getElementById('btn-origen-mostrador');
+  const btnOrigenTelefono = document.getElementById('btn-origen-telefono');
+  const casoButtons = Array.from(document.querySelectorAll('#pos-caso-selector .caso-btn'));
   const domicilioBanner = document.getElementById('domicilio-banner');
   const domicilioBox = document.getElementById('domicilio-client-box');
   const domicilioSearch = document.getElementById('domicilio-cliente-search');
   const domicilioSuggestions = document.getElementById('domicilio-suggestions');
+  const clienteReglaBadge = document.getElementById('pos-cliente-regla-badge');
   const domReferenciasHint = document.getElementById('domicilio-referencias-hint');
   const domNombre = document.getElementById('domicilio-nombre');
   const domTel = document.getElementById('domicilio-telefono');
   const domDir = document.getElementById('domicilio-direccion');
+
+  const mesaBox = document.getElementById('pos-mesa-box');
+  const numeroMesaInput = document.getElementById('pos-numero-mesa');
+  const btnVerMesasAbiertas = document.getElementById('btn-ver-mesas-abiertas');
+  const mesaActivaBadge = document.getElementById('pos-mesa-activa-badge');
+  const esProgramadoCheck = document.getElementById('pos-es-programado');
+  const requiereFacturaCheck = document.getElementById('pos-requiere-factura');
+  const fechaEntregaWrap = document.getElementById('pos-fecha-entrega-wrap');
+  const fechaEntregaInput = document.getElementById('pos-fecha-entrega');
+  const pastelBox = document.getElementById('pos-pastel-box');
+  const pastelTamanoInput = document.getElementById('pos-pastel-tamano');
+  const pastelSaborInput = document.getElementById('pos-pastel-sabor');
+  const pastelRellenoInput = document.getElementById('pos-pastel-relleno');
+  const pastelCoberturaInput = document.getElementById('pos-pastel-cobertura');
+  const pastelDedicatoriaInput = document.getElementById('pos-pastel-dedicatoria');
+  const pastelTematicaInput = document.getElementById('pos-pastel-tematica');
+
+  const descuentoRow = document.getElementById('pos-descuento-row');
+  const descuentoLabelEl = document.getElementById('pos-descuento-label');
+  const descuentoValEl = document.getElementById('pos-descuento-val');
+  const btnAuthDescuento = document.getElementById('btn-auth-descuento');
+  const authDescuentoBadge = document.getElementById('pos-auth-descuento-badge');
+  const domicilioVueltoBox = document.getElementById('pos-domicilio-vuelto-box');
+  const domicilioPagaConInput = document.getElementById('pos-domicilio-paga-con');
+  const domicilioVueltoValEl = document.getElementById('pos-domicilio-vuelto-val');
+  const btnGuardarMesa = document.getElementById('btn-guardar-mesa');
+
+  const mesasAbiertasModal = document.getElementById('mesas-abiertas-modal');
+  const btnCloseMesasModal = document.getElementById('btn-close-mesas-modal');
+  const mesasAbiertasList = document.getElementById('mesas-abiertas-list');
+  const authDescuentoModal = document.getElementById('auth-descuento-modal');
+  const btnCloseAuthDescModal = document.getElementById('btn-close-auth-desc-modal');
+  const authDescuentoForm = document.getElementById('auth-descuento-form');
+  const authDescPctGroup = document.getElementById('auth-desc-pct-group');
+  const authDescPctInput = document.getElementById('auth-desc-pct');
+  const authDescPinInput = document.getElementById('auth-desc-pin');
+  const authDescErrorEl = document.getElementById('auth-desc-error');
 
   const transferBox = document.getElementById('transfer-capture-box');
   const posBankChipsEl = document.getElementById('pos-bank-chips');
@@ -471,6 +517,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   document.getElementById('btn-close-cart-sheet')?.addEventListener('click', () => cartSheet?.classList.remove('sheet-open'));
 
   function selectCliente(cli) {
+    selectedClienteObj = cli && cli.id > 0 ? cli : null;
     selectedClienteId = cli.id > 0 ? cli.id : null;
     domNombre.value = cli.nombre || '';
     domTel.value = cli.telefono || '';
@@ -480,7 +527,45 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       domReferenciasHint.textContent = refText ? `Ref. entrega: ${refText}` : '';
       domReferenciasHint.classList.toggle('hidden', !refText);
     }
+
+    if (clienteReglaBadge) {
+      if (selectedClienteObj) {
+        const parts = [`Tipo: ${cli.tipoCliente || 'General'}`];
+        if (Number(cli.porcentajeDescuento || 0) > 0) parts.push(`Desc: ${Number(cli.porcentajeDescuento)}%`);
+        if (cli.usaPrecioEspecial) parts.push('Precio Especial');
+        if (cli.condicionPago && cli.condicionPago !== 'Contado') parts.push(`Pago: ${cli.condicionPago}`);
+        if (cli.efectoFiscal && cli.efectoFiscal !== 'SinFactura') parts.push(`Fiscal: ${cli.efectoFiscal}`);
+        clienteReglaBadge.textContent = parts.join(' · ');
+        clienteReglaBadge.classList.remove('hidden');
+      } else {
+        clienteReglaBadge.textContent = '';
+        clienteReglaBadge.classList.add('hidden');
+      }
+    }
+
+    if (selectedClienteObj) {
+      if (cli.tipoCliente === 'Mayorista' && selectedCaso === 'Mostrador') {
+        setCaso('Mayorista', { preserveCliente: true });
+      } else if (cli.tipoCliente === 'Personal' && selectedCaso === 'Mostrador') {
+        setCaso('Consumos', { preserveCliente: true });
+      }
+      if (Number(cli.porcentajeDescuento || 0) > 0) {
+        discountPct = Number(cli.porcentajeDescuento);
+      } else if (cli.usaPrecioEspecial) {
+        discountPct = 0;
+      }
+      if (cli.condicionPago === 'Crédito') {
+        selectMetodoPagoBtn('Crédito');
+      } else if (cli.condicionPago === 'Nómina') {
+        selectMetodoPagoBtn('Cargo a Nómina');
+      }
+      if (requiereFacturaCheck && cli.efectoFiscal === 'Factura') {
+        requiereFacturaCheck.checked = true;
+      }
+    }
+
     updateClientDebtAlert(cli);
+    renderCart();
   }
 
   function renderClientSuggestions() {
@@ -553,13 +638,43 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   });
 
-  function getAmountToChargeNow() {
-    const subtotal = cart.getSubtotal();
-    if (paymentMode === 'anticipo') {
-      return Math.min(subtotal, Math.max(0, Number(anticipoInput.value) || 0));
-    }
-    return selectedCanal === 'Domicilio' ? 0 : subtotal;
+  function getDiscountedTotals() {
+    const rawSubtotal = cart.getSubtotal();
+    const pct = Math.min(100, Math.max(0, Number(discountPct || 0)));
+    const descuentoMonto = Number((rawSubtotal * (pct / 100)).toFixed(2));
+    const netTotal = Number(Math.max(0, rawSubtotal - descuentoMonto).toFixed(2));
+    return { rawSubtotal, pct, descuentoMonto, netTotal };
   }
+
+  function getAmountToChargeNow() {
+    const { netTotal } = getDiscountedTotals();
+    if (paymentMode === 'anticipo') {
+      return Math.min(netTotal, Math.max(0, Number(anticipoInput.value) || 0));
+    }
+    if (selectedCaso === 'Domicilio' || selectedMetodoPago === 'Crédito' || selectedMetodoPago === 'Cargo a Nómina') {
+      return 0;
+    }
+    return netTotal;
+  }
+
+  function updateDomicilioVueltoDisplay() {
+    if (!domicilioVueltoValEl) return;
+    const { netTotal } = getDiscountedTotals();
+    const raw = (domicilioPagaConInput?.value || '').trim();
+    const pagaCon = raw === '' ? NaN : Number(raw);
+    if (!Number.isFinite(pagaCon) || pagaCon < netTotal) {
+      domicilioVueltoValEl.textContent = raw === '' ? 'Captura con cuánto paga en efectivo *' : `Monto menor al total (${formatMxn(netTotal)})`;
+      domicilioVueltoValEl.classList.remove('is-ok');
+      domicilioVueltoValEl.classList.add('is-short');
+    } else {
+      const vuelto = Number((pagaCon - netTotal).toFixed(2));
+      domicilioVueltoValEl.textContent = `Vuelto a llevar: ${formatMxn(vuelto)}`;
+      domicilioVueltoValEl.classList.remove('is-short');
+      domicilioVueltoValEl.classList.add('is-ok');
+    }
+  }
+
+  domicilioPagaConInput?.addEventListener('input', updateDomicilioVueltoDisplay);
 
   function updateCashChangeDisplay() {
     if (!cashChangeBox) return;
@@ -582,9 +697,16 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   function syncCashBoxVisibility() {
-    if (!cashBox) return;
     const isCash = selectedMetodoPago === 'Efectivo';
-    const hasPaymentNow = paymentMode === 'anticipo' ? Number(anticipoInput.value || 0) > 0 : selectedCanal !== 'Domicilio';
+    const isDomicilioCash = selectedCaso === 'Domicilio' && isCash && paymentMode !== 'anticipo';
+    if (domicilioVueltoBox) {
+      domicilioVueltoBox.classList.toggle('hidden', !isDomicilioCash);
+      updateDomicilioVueltoDisplay();
+    }
+    if (!cashBox) return;
+    const hasPaymentNow = paymentMode === 'anticipo'
+      ? Number(anticipoInput.value || 0) > 0
+      : (selectedCaso !== 'Domicilio' && selectedMetodoPago !== 'Crédito' && selectedMetodoPago !== 'Cargo a Nómina');
     cashBox.classList.toggle('hidden', !(isCash && hasPaymentNow));
     updateCashChangeDisplay();
   }
@@ -604,7 +726,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   function syncTransferBoxVisibility() {
     if (!transferBox) return;
     const isTransfer = selectedMetodoPago === 'Transferencia';
-    const hasPaymentNow = paymentMode === 'anticipo' ? Number(anticipoInput.value || 0) > 0 : selectedCanal !== 'Domicilio';
+    const hasPaymentNow = paymentMode === 'anticipo' ? Number(anticipoInput.value || 0) > 0 : selectedCaso !== 'Domicilio';
     transferBox.classList.toggle('hidden', !(isTransfer && hasPaymentNow));
     syncCashBoxVisibility();
   }
@@ -624,20 +746,207 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   btnTransferVerified?.addEventListener('click', () => setTransferVerified(true));
   btnTransferPending?.addEventListener('click', () => setTransferVerified(false));
 
-  function setCanal(canal) {
-    selectedCanal = canal;
-    const isTakeout = canal === 'Para Llevar' || canal === 'Domicilio';
-    btnMostrador.className = `channel-btn ${canal === 'Mostrador' ? 'active-mostrador' : ''}`;
-    btnDomicilio.className = `channel-btn ${isTakeout ? 'active-domicilio' : ''}`;
-    domicilioBanner.classList.toggle('hidden', !isTakeout);
-    domicilioBox.classList.toggle('hidden', !isTakeout);
-    if (isTakeout) renderClientSuggestions();
+  function selectMetodoPagoBtn(method) {
+    selectedMetodoPago = method;
+    for (const b of paymentMethodsGroup.querySelectorAll('.pay-method-btn')) {
+      b.classList.toggle('active', b.dataset.method === method);
+    }
+    syncTransferBoxVisibility();
+  }
+
+  function setOrigen(origen) {
+    selectedOrigen = origen;
+    btnOrigenMostrador?.classList.toggle('active-mostrador', origen === 'Mostrador');
+    btnOrigenTelefono?.classList.toggle('active-domicilio', origen === 'Teléfono');
+  }
+
+  btnOrigenMostrador?.addEventListener('click', () => setOrigen('Mostrador'));
+  btnOrigenTelefono?.addEventListener('click', () => setOrigen('Teléfono'));
+
+  esProgramadoCheck?.addEventListener('change', () => {
+    fechaEntregaWrap?.classList.toggle('hidden', !esProgramadoCheck.checked);
+  });
+
+  function updateAuthDescuentoBadge() {
+    if (!authDescuentoBadge) return;
+    if (authDiscountUser) {
+      authDescuentoBadge.textContent = `Autorizado: ${authDiscountUser.nombre}`;
+      authDescuentoBadge.classList.remove('hidden');
+    } else {
+      authDescuentoBadge.textContent = '';
+      authDescuentoBadge.classList.add('hidden');
+    }
+  }
+
+  function openAuthDescuentoModal({ requirePct = true } = {}) {
+    if (!authDescuentoModal) return;
+    authDescPctGroup?.classList.toggle('hidden', !requirePct);
+    if (authDescPctInput) authDescPctInput.value = String(discountPct > 0 ? discountPct : (selectedCaso === 'Mayorista' ? 20 : 10));
+    if (authDescPinInput) authDescPinInput.value = '';
+    if (authDescErrorEl) {
+      authDescErrorEl.textContent = '';
+      authDescErrorEl.classList.add('hidden');
+    }
+    authDescuentoModal.showModal();
+    authDescPinInput?.focus();
+  }
+
+  btnAuthDescuento?.addEventListener('click', () => openAuthDescuentoModal({ requirePct: selectedCaso !== 'Consumos' }));
+  btnCloseAuthDescModal?.addEventListener('click', () => authDescuentoModal?.close());
+
+  authDescuentoForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pin = (authDescPinInput?.value || '').trim();
+    if (!pin) return;
+    try {
+      const res = await verifyDiscountAuthPin(pin);
+      authDiscountUser = res.usuario;
+      if (!authDescPctGroup?.classList.contains('hidden')) {
+        discountPct = Math.min(100, Math.max(0, Number(authDescPctInput?.value || 0)));
+      }
+      updateAuthDescuentoBadge();
+      authDescuentoModal?.close();
+      updateTotals();
+      showToast(`Autorizado por ${authDiscountUser.nombre}.`, 'success');
+    } catch (err) {
+      if (authDescErrorEl) {
+        authDescErrorEl.textContent = err?.message || 'PIN inválido o usuario no autorizado.';
+        authDescErrorEl.classList.remove('hidden');
+      }
+    }
+  });
+
+  function setCaso(caso, { preserveCliente = false } = {}) {
+    selectedCaso = caso;
+    selectedCanal = caso === 'Domicilio' ? 'Domicilio' : (caso === 'MesaEspecial' ? 'MesaEspecial' : 'Mostrador');
+    for (const b of casoButtons) {
+      b.classList.toggle('active', b.dataset.caso === caso);
+    }
+
+    const bannerMap = {
+      Mostrador: '',
+      Mayorista: 'MAYORISTAS · DESCUENTO / PRECIO ESPECIAL',
+      Consumos: 'CONSUMOS / CARGO A NÓMINA (REQUIERE PIN)',
+      Domicilio: 'ENVÍO A DOMICILIO (VUELTO OBLIGATORIO)',
+      MesaEspecial: 'MESA ESPECIAL · CUENTA ABIERTA',
+      PasteleriaEspecial: 'PEDIDO ESPECIAL PASTELERÍA'
+    };
+    const bannerText = bannerMap[caso] || '';
+    domicilioBanner.textContent = bannerText;
+    domicilioBanner.classList.toggle('hidden', !bannerText);
+
+    mesaBox?.classList.toggle('hidden', caso !== 'MesaEspecial');
+    btnGuardarMesa?.classList.toggle('hidden', caso !== 'MesaEspecial');
+    pastelBox?.classList.toggle('hidden', caso !== 'PasteleriaEspecial');
+
+    if (caso === 'PasteleriaEspecial' && esProgramadoCheck && !esProgramadoCheck.checked) {
+      esProgramadoCheck.checked = true;
+      fechaEntregaWrap?.classList.remove('hidden');
+    }
+
+    if (caso === 'Mayorista' && !selectedClienteObj?.usaPrecioEspecial && discountPct === 0) {
+      discountPct = 20;
+    } else if (caso === 'Consumos') {
+      if (selectedMetodoPago === 'Efectivo') selectMetodoPagoBtn('Cargo a Nómina');
+    } else if (caso === 'Mostrador' && !preserveCliente && !selectedClienteObj) {
+      discountPct = 0;
+      authDiscountUser = null;
+      updateAuthDescuentoBadge();
+    }
+
+    if (!preserveCliente && caso !== 'MesaEspecial') {
+      activeMesaFolioId = null;
+      mesaActivaBadge?.classList.add('hidden');
+    }
+
+    renderClientSuggestions();
     syncTransferBoxVisibility();
     updateTotals();
   }
 
-  btnMostrador.addEventListener('click', () => setCanal('Mostrador'));
-  btnDomicilio.addEventListener('click', () => setCanal('Para Llevar'));
+  for (const b of casoButtons) {
+    b.addEventListener('click', () => setCaso(b.dataset.caso));
+  }
+
+  btnVerMesasAbiertas?.addEventListener('click', async () => {
+    if (!mesasAbiertasModal || !mesasAbiertasList) return;
+    mesasAbiertasList.innerHTML = '<p class="card-subtitle">Cargando mesas abiertas...</p>';
+    mesasAbiertasModal.showModal();
+    try {
+      const data = await fetchMesasAbiertas();
+      const mesas = data.mesas || [];
+      mesasAbiertasList.innerHTML = '';
+      if (!mesas.length) {
+        mesasAbiertasList.innerHTML = '<p class="card-subtitle">No hay mesas abiertas en este momento.</p>';
+        return;
+      }
+      for (const m of mesas) {
+        const card = document.createElement('div');
+        card.className = 'mesa-card';
+        const header = document.createElement('div');
+        header.className = 'mesa-card-header';
+        header.innerHTML = `<span>Mesa ${m.numeroMesa || '#' + m.numeroFolioConsecutivo}</span><strong>${formatMxn(m.saldoPendiente)}</strong>`;
+        const meta = document.createElement('div');
+        meta.className = 'card-subtitle';
+        meta.textContent = `Folio #${m.numeroFolioConsecutivo} · ${m.detalles?.length || 0} partida(s)${m.clienteNombre ? ' · ' + m.clienteNombre : ''}`;
+        const actions = document.createElement('div');
+        actions.className = 'mesa-card-actions';
+
+        const btnAdd = document.createElement('button');
+        btnAdd.type = 'button';
+        btnAdd.className = 'btn btn-secondary btn-sm';
+        btnAdd.textContent = 'Agregar Productos';
+        btnAdd.addEventListener('click', () => {
+          activeMesaFolioId = m.id;
+          if (numeroMesaInput) numeroMesaInput.value = m.numeroMesa || '';
+          if (mesaActivaBadge) {
+            mesaActivaBadge.textContent = `Agregando a Mesa ${m.numeroMesa || ''} (Folio #${m.numeroFolioConsecutivo} · Saldo ${formatMxn(m.saldoPendiente)})`;
+            mesaActivaBadge.classList.remove('hidden');
+          }
+          setCaso('MesaEspecial', { preserveCliente: true });
+          mesasAbiertasModal.close();
+          showToast(`Mesa ${m.numeroMesa} seleccionada. Agrega artículos y presiona "Guardar en Mesa".`, 'info');
+        });
+
+        const btnPay = document.createElement('button');
+        btnPay.type = 'button';
+        btnPay.className = 'btn btn-primary btn-sm';
+        btnPay.textContent = 'Cobrar Cuenta';
+        btnPay.addEventListener('click', async () => {
+          const metodo = await uiModal.confirm({
+            title: `Cobrar Mesa ${m.numeroMesa || '#' + m.numeroFolioConsecutivo}`,
+            message: `Total a cobrar: ${formatMxn(m.saldoPendiente)}. ¿Confirmar liquidación en Efectivo? (Para Transferencia/Tarjeta usa Pendientes de Cobro)`,
+            confirmText: 'Cobrar Efectivo',
+            cancelText: 'Cancelar'
+          });
+          if (!metodo) return;
+          try {
+            const res = await liquidarFolio(m.id, {
+              monto: m.saldoPendiente,
+              metodoPago: 'Efectivo',
+              efectivoRecibido: m.saldoPendiente,
+              cambio: 0
+            });
+            mesasAbiertasModal.close();
+            showToast(`Mesa ${m.numeroMesa} liquidada.`, 'success');
+            if (res?.folio) {
+              await printFolioByConfig(res.folio, session.nombre).catch(() => {});
+            }
+          } catch (err) {
+            showToast(err?.message || 'Error al liquidar mesa.', 'error');
+          }
+        });
+
+        actions.append(btnAdd, btnPay);
+        card.append(header, meta, actions);
+        mesasAbiertasList.appendChild(card);
+      }
+    } catch (err) {
+      mesasAbiertasList.innerHTML = `<p class="card-subtitle">${err?.message || 'Error al consultar mesas.'}</p>`;
+    }
+  });
+
+  btnCloseMesasModal?.addEventListener('click', () => mesasAbiertasModal?.close());
 
   function setPaymentMode(mode) {
     paymentMode = mode;
@@ -659,6 +968,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         b.classList.toggle('active', b === btn);
       }
       syncTransferBoxVisibility();
+      updateTotals();
     });
   }
 
@@ -914,22 +1224,31 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   function updateTotals() {
-    const subtotal = cart.getSubtotal();
-    subtotalEl.textContent = formatMxn(subtotal);
+    const { rawSubtotal, pct, descuentoMonto, netTotal } = getDiscountedTotals();
+    subtotalEl.textContent = formatMxn(rawSubtotal);
+
+    if (descuentoRow && descuentoLabelEl && descuentoValEl) {
+      const hasDiscount = pct > 0 && descuentoMonto > 0;
+      descuentoRow.classList.toggle('hidden', !hasDiscount);
+      descuentoLabelEl.textContent = `Descuento (${pct}%)`;
+      descuentoValEl.textContent = `-${formatMxn(descuentoMonto)}`;
+    }
 
     let anticipo = 0;
     if (paymentMode === 'anticipo') {
-      anticipo = Math.min(subtotal, Math.max(0, Number(anticipoInput.value) || 0));
+      anticipo = Math.min(netTotal, Math.max(0, Number(anticipoInput.value) || 0));
+    } else if (selectedCaso === 'Domicilio' || selectedMetodoPago === 'Crédito' || selectedMetodoPago === 'Cargo a Nómina') {
+      anticipo = 0;
     } else {
-      anticipo = selectedCanal === 'Domicilio' ? 0 : subtotal;
+      anticipo = netTotal;
     }
 
-    const saldo = Math.max(0, subtotal - anticipo);
+    const saldo = Math.max(0, netTotal - anticipo);
     saldoEl.textContent = formatMxn(saldo);
 
     const totalItems = cart.items.reduce((sum, i) => sum + i.cantidad, 0);
     if (mobileSummaryEl) mobileSummaryEl.textContent = `Ver Orden · ${totalItems} ítems`;
-    if (mobileTotalEl) mobileTotalEl.textContent = formatMxn(subtotal);
+    if (mobileTotalEl) mobileTotalEl.textContent = formatMxn(netTotal);
     syncCashBoxVisibility();
   }
 
@@ -943,6 +1262,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       updateTotals();
       return;
     }
+
+    const allowPriceEdit = Boolean(selectedClienteObj?.usaPrecioEspecial);
 
     cart.items.forEach((item, idx) => {
       const row = document.createElement('div');
@@ -964,11 +1285,33 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       title.className = 'pos-cart-row-title';
       title.textContent = item.descripcionLibre || item.productoNombre;
 
-      const sub = document.createElement('div');
-      sub.className = 'pos-cart-row-sub';
-      sub.textContent = `${formatMxn(item.precioUnitario)} c/u`;
+      const amountEl = document.createElement('span');
+      amountEl.className = 'cart-row-amount';
+      amountEl.textContent = formatMxn(item.importe);
 
-      info.append(title, sub);
+      if (allowPriceEdit) {
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.step = '0.01';
+        priceInput.min = '0';
+        priceInput.className = 'cart-price-edit-input';
+        priceInput.value = Number(item.precioUnitario).toFixed(2);
+        priceInput.title = 'Precio especial editable';
+        priceInput.addEventListener('input', () => {
+          const val = Number(priceInput.value);
+          if (Number.isFinite(val) && val >= 0) {
+            cart.updateUnitPrice(idx, val);
+            amountEl.textContent = formatMxn(cart.items[idx].importe);
+            updateTotals();
+          }
+        });
+        info.append(title, priceInput);
+      } else {
+        const sub = document.createElement('div');
+        sub.className = 'pos-cart-row-sub';
+        sub.textContent = `${formatMxn(item.precioUnitario)} c/u`;
+        info.append(title, sub);
+      }
 
       const controls = document.createElement('div');
       controls.className = 'qty-controls';
@@ -997,10 +1340,6 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       controls.append(minusBtn, qtyVal, plusBtn);
 
-      const amountEl = document.createElement('span');
-      amountEl.className = 'cart-row-amount';
-      amountEl.textContent = formatMxn(item.importe);
-
       row.append(thumb, info, controls, amountEl);
       cartContainer.appendChild(row);
     });
@@ -1017,29 +1356,181 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     openPriceNumpad.open('');
   });
 
+  function buildPastelDetailsJson() {
+    if (selectedCaso !== 'PasteleriaEspecial') return null;
+    const obj = {
+      tamano: (pastelTamanoInput?.value || '').trim() || null,
+      sabor: (pastelSaborInput?.value || '').trim() || null,
+      relleno: (pastelRellenoInput?.value || '').trim() || null,
+      cobertura: (pastelCoberturaInput?.value || '').trim() || null,
+      dedicatoria: (pastelDedicatoriaInput?.value || '').trim() || null,
+      tematica: (pastelTematicaInput?.value || '').trim() || null
+    };
+    return Object.values(obj).some(Boolean) ? JSON.stringify(obj) : null;
+  }
+
+  function resetOperationalCartState() {
+    cart.clear();
+    selectedClienteId = null;
+    selectedClienteObj = null;
+    discountPct = 0;
+    authDiscountUser = null;
+    activeMesaFolioId = null;
+    updateAuthDescuentoBadge();
+    if (clienteReglaBadge) {
+      clienteReglaBadge.textContent = '';
+      clienteReglaBadge.classList.add('hidden');
+    }
+    if (mesaActivaBadge) {
+      mesaActivaBadge.textContent = '';
+      mesaActivaBadge.classList.add('hidden');
+    }
+    if (numeroMesaInput) numeroMesaInput.value = '';
+    if (domNombre) domNombre.value = '';
+    if (domTel) domTel.value = '';
+    if (domDir) domDir.value = '';
+    if (domicilioPagaConInput) domicilioPagaConInput.value = '';
+    if (esProgramadoCheck) esProgramadoCheck.checked = false;
+    if (requiereFacturaCheck) requiereFacturaCheck.checked = false;
+    fechaEntregaWrap?.classList.add('hidden');
+    if (fechaEntregaInput) fechaEntregaInput.value = '';
+    if (pastelTamanoInput) pastelTamanoInput.value = '';
+    if (pastelSaborInput) pastelSaborInput.value = '';
+    if (pastelRellenoInput) pastelRellenoInput.value = '';
+    if (pastelCoberturaInput) pastelCoberturaInput.value = '';
+    if (pastelDedicatoriaInput) pastelDedicatoriaInput.value = '';
+    if (pastelTematicaInput) pastelTematicaInput.value = '';
+    updateClientDebtAlert(null);
+    if (cashReceivedInput) cashReceivedInput.value = '';
+    if (transferRefInput) transferRefInput.value = '';
+    if (transferTitularInput) transferTitularInput.value = '';
+    setTransferVerified(true);
+    selectMetodoPagoBtn('Efectivo');
+    setPaymentMode('contado');
+    setCaso('Mostrador');
+    cartSheet?.classList.remove('sheet-open');
+    renderCart();
+  }
+
+  btnGuardarMesa?.addEventListener('click', async () => {
+    if (!cart.items.length) {
+      showToast('Agrega al menos un artículo para guardar en mesa.', 'error');
+      return;
+    }
+    const mesaNum = (numeroMesaInput?.value || '').trim();
+    if (!mesaNum) {
+      showToast('Captura el Número o identificador de Mesa.', 'error');
+      numeroMesaInput?.focus();
+      return;
+    }
+    const detalles = cart.items.map((i) => ({
+      productoId: i.productoId,
+      descripcionLibre: i.descripcionLibre,
+      cantidad: i.cantidad,
+      precioUnitario: i.precioUnitario
+    }));
+    try {
+      let res;
+      if (activeMesaFolioId) {
+        res = await agregarPartidasMesa(activeMesaFolioId, detalles);
+        showToast(`Productos agregados a Mesa ${mesaNum}. Comanda enviada.`, 'success');
+      } else {
+        const clienteUuid = createLocalUuid();
+        res = await createFolio({
+          clienteUuid,
+          clientRequestId: clienteUuid,
+          tipoCanal: 'MesaEspecial',
+          casoOperativo: 'MesaEspecial',
+          origenPedido: selectedOrigen,
+          numeroMesa: mesaNum,
+          guardarEnMesa: true,
+          anticipo: 0,
+          metodoPago: 'Efectivo',
+          clienteId: selectedClienteId,
+          clienteNombre: domNombre.value.trim() || null,
+          requiereFactura: Boolean(requiereFacturaCheck?.checked),
+          detalles
+        });
+        showToast(`Mesa ${mesaNum} abierta (Folio #${res.folio?.numeroFolioConsecutivo || ''}). Comanda enviada.`, 'success');
+      }
+      if (res?.folio) {
+        await printFolioByConfig(res.folio, session.nombre).catch(() => {});
+      }
+      resetOperationalCartState();
+      refreshRecentTicketsBadge();
+      await refreshPendingBalances();
+    } catch (err) {
+      showToast(err?.message || 'Error al guardar en mesa.', 'error');
+    }
+  });
+
   document.getElementById('btn-confirm-folio')?.addEventListener('click', async () => {
     if (!cart.items.length) {
       showToast('Agrega al menos un artículo a la comanda.', 'error');
       return;
     }
 
-    const subtotal = cart.getSubtotal();
+    const { rawSubtotal, pct, netTotal } = getDiscountedTotals();
     const anticipo = paymentMode === 'anticipo'
       ? Number(anticipoInput.value || 0)
-      : (selectedCanal === 'Domicilio' ? 0 : subtotal);
+      : (selectedCaso === 'Domicilio' || selectedMetodoPago === 'Crédito' || selectedMetodoPago === 'Cargo a Nómina' ? 0 : netTotal);
 
-    if (anticipo < 0 || anticipo > subtotal) {
-      showToast('El anticipo debe estar entre $0 y el subtotal.', 'error');
+    if (anticipo < 0 || anticipo > netTotal) {
+      showToast('El anticipo debe estar entre $0 y el total.', 'error');
       return;
     }
 
-    const isTakeout = selectedCanal === 'Para Llevar' || selectedCanal === 'Domicilio';
-    if (selectedCanal === 'Domicilio' && (!domNombre.value.trim() || !domDir.value.trim())) {
+    if (selectedCaso === 'Domicilio' && (!domNombre.value.trim() || !domDir.value.trim())) {
       showToast('En Domicilio debes capturar Nombre y Dirección del cliente.', 'error');
       return;
     }
 
-    const hasImmediatePayment = anticipo > 0 || selectedCanal !== 'Domicilio';
+    if (selectedCaso === 'MesaEspecial' && !(numeroMesaInput?.value || '').trim()) {
+      showToast('Captura el Número de Mesa.', 'error');
+      numeroMesaInput?.focus();
+      return;
+    }
+
+    const esProgramado = Boolean(esProgramadoCheck?.checked) || selectedCaso === 'PasteleriaEspecial';
+    const fechaHoraEntrega = fechaEntregaInput?.value ? new Date(fechaEntregaInput.value).toISOString() : null;
+    if (selectedCaso === 'PasteleriaEspecial' && !fechaHoraEntrega) {
+      showToast('En Pedido Especial Pastelería es obligatoria la fecha y hora de entrega.', 'error');
+      fechaEntregaInput?.focus();
+      return;
+    }
+    if (esProgramado && !fechaHoraEntrega) {
+      showToast('Captura la fecha y hora de entrega para pedido programado.', 'error');
+      fechaEntregaInput?.focus();
+      return;
+    }
+
+    if (selectedCaso === 'Consumos' && !authDiscountUser) {
+      showToast('Consumos / Nómina requiere autorización con PIN de usuario autorizado.', 'error');
+      openAuthDescuentoModal({ requirePct: false });
+      return;
+    }
+
+    if (pct > 0 && !authDiscountUser && selectedClienteObj?.porcentajeDescuento !== pct && !(selectedCaso === 'Mayorista' && pct <= 20)) {
+      showToast('Descuento manual requiere PIN de usuario autorizado.', 'error');
+      openAuthDescuentoModal({ requirePct: true });
+      return;
+    }
+
+    let pagoConEfectivo = null;
+    let vueltoDomicilio = null;
+    if (selectedCaso === 'Domicilio' && selectedMetodoPago === 'Efectivo' && paymentMode !== 'anticipo') {
+      const rawPaga = (domicilioPagaConInput?.value || '').trim();
+      const parsedPaga = rawPaga === '' ? NaN : Number(rawPaga);
+      if (!Number.isFinite(parsedPaga) || parsedPaga < netTotal) {
+        showToast('En Domicilio efectivo es obligatorio capturar con cuánto paga el cliente (>= total).', 'error');
+        domicilioPagaConInput?.focus();
+        return;
+      }
+      pagoConEfectivo = Number(parsedPaga.toFixed(2));
+      vueltoDomicilio = Number(Math.max(0, pagoConEfectivo - netTotal).toFixed(2));
+    }
+
+    const hasImmediatePayment = anticipo > 0 || (selectedCaso !== 'Domicilio' && selectedMetodoPago !== 'Crédito' && selectedMetodoPago !== 'Cargo a Nómina');
     const isTransferPayment = selectedMetodoPago === 'Transferencia' && hasImmediatePayment;
     const isCashPayment = selectedMetodoPago === 'Efectivo' && hasImmediatePayment;
     const transferRef = (transferRefInput?.value || '').trim();
@@ -1068,7 +1559,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     let efectivoRecibido = null;
     let cambio = null;
     if (isCashPayment) {
-      const montoACobrar = anticipo > 0 ? anticipo : subtotal;
+      const montoACobrar = anticipo > 0 ? anticipo : netTotal;
       const rawCash = (cashReceivedInput?.value || '').trim();
       const parsedCash = rawCash === '' ? NaN : Number(rawCash);
       if (!Number.isFinite(parsedCash) || parsedCash < montoACobrar) {
@@ -1083,16 +1574,31 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     const clienteUuid = createLocalUuid();
     const clientRequestId = clienteUuid;
+    const hasClientData = Boolean(selectedClienteId || domNombre.value.trim() || domTel.value.trim() || domDir.value.trim());
     const payload = {
       clienteUuid,
       clientRequestId,
       tipoCanal: selectedCanal,
+      casoOperativo: selectedCaso,
+      origenPedido: selectedOrigen,
+      esProgramado,
+      fechaHoraEntrega,
+      numeroMesa: selectedCaso === 'MesaEspecial' ? (numeroMesaInput?.value || '').trim() : null,
+      pagoConEfectivo,
+      vueltoDomicilio,
+      requiereFactura: Boolean(requiereFacturaCheck?.checked),
+      condicionPago: selectedClienteObj?.condicionPago || (selectedMetodoPago === 'Crédito' ? 'Crédito' : (selectedMetodoPago === 'Cargo a Nómina' ? 'Nómina' : 'Contado')),
+      detallesPastelJson: buildPastelDetailsJson(),
+      porcentajeDescuento: pct,
+      autorizadoPorUsuarioId: authDiscountUser?.id || null,
+      autorizadoPorNombre: authDiscountUser?.nombre || null,
+      guardarEnMesa: false,
       anticipo,
       metodoPago: selectedMetodoPago,
       clienteId: selectedClienteId,
-      clienteNombre: isTakeout ? (domNombre.value.trim() || null) : null,
-      clienteTelefono: isTakeout ? (domTel.value.trim() || null) : null,
-      clienteDireccion: isTakeout ? (domDir.value.trim() || null) : null,
+      clienteNombre: hasClientData ? (domNombre.value.trim() || null) : null,
+      clienteTelefono: hasClientData ? (domTel.value.trim() || null) : null,
+      clienteDireccion: hasClientData ? (domDir.value.trim() || null) : null,
       bancoTransferencia: isTransferPayment ? resolvedBanco : null,
       referenciaTransferencia: isTransferPayment ? transferRef : null,
       titularTransferencia: isTransferPayment && transferTitular ? transferTitular : null,
@@ -1123,7 +1629,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         canal: payload.tipoCanal,
         metodoPago: payload.metodoPago,
         banco: payload.bancoTransferencia,
-        subtotal: folioForPrint?.subtotal ?? subtotal,
+        subtotal: folioForPrint?.subtotal ?? rawSubtotal,
         anticipo: payload.anticipo,
         efectivoRecibido: payload.efectivoRecibido,
         cambio: payload.cambio,
@@ -1140,8 +1646,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     } catch {
       savedOffline = true;
       const localId = `OFF-${String(Date.now()).slice(-4)}`;
-      const saldoPendiente = Number((subtotal - anticipo).toFixed(2));
-      const estado = selectedCanal === 'Domicilio'
+      const saldoPendiente = Number((netTotal - anticipo).toFixed(2));
+      const estado = selectedCaso === 'Domicilio'
         ? (saldoPendiente > 0 ? 'EnRuta' : 'Pagada')
         : (saldoPendiente === 0 ? 'Pagada' : 'Abierta');
 
@@ -1150,8 +1656,20 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         clienteUuid,
         clientRequestId,
         tipoCanal: selectedCanal,
+        casoOperativo: selectedCaso,
+        origenPedido: selectedOrigen,
+        esProgramado,
+        fechaHoraEntrega,
+        numeroMesa: payload.numeroMesa,
+        pagoConEfectivo,
+        vueltoDomicilio,
+        requiereFactura: payload.requiereFactura,
+        condicionPago: payload.condicionPago,
+        detallesPastelJson: payload.detallesPastelJson,
+        autorizadoPorNombre: payload.autorizadoPorNombre,
         estado,
-        subtotal,
+        subtotal: rawSubtotal,
+        total: netTotal,
         anticipo,
         saldoPendiente,
         metodoPago: selectedMetodoPago,
@@ -1202,16 +1720,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       lastSaleReceiptBtn.classList.remove('hidden');
     }
 
-    cart.clear();
-    selectedClienteId = null;
-    updateClientDebtAlert(null);
-    if (cashReceivedInput) cashReceivedInput.value = '';
-    if (transferRefInput) transferRefInput.value = '';
-    if (transferTitularInput) transferTitularInput.value = '';
-    setTransferVerified(true);
-    setPaymentMode('contado');
-    cartSheet?.classList.remove('sheet-open');
-    renderCart();
+    resetOperationalCartState();
     refreshRecentTicketsBadge();
     await refreshEnRutaBadge();
     await refreshPendingBalances();

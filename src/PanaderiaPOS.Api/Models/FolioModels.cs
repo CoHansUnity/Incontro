@@ -23,7 +23,21 @@ public sealed record CreateFolioRequest(
     decimal? EfectivoRecibido = null,
     decimal? Cambio = null,
     string? ClientRequestId = null,
-    string? Notas = null);
+    string? Notas = null,
+    string? CasoOperativo = null,
+    string? OrigenPedido = null,
+    bool EsProgramado = false,
+    DateTime? FechaHoraEntrega = null,
+    string? NumeroMesa = null,
+    decimal? PagoConEfectivo = null,
+    decimal? VueltoDomicilio = null,
+    bool RequiereFactura = false,
+    string? CondicionPago = null,
+    string? DetallesPastelJson = null,
+    int? AutorizadoPorUsuarioId = null,
+    string? AutorizadoPorNombre = null,
+    bool GuardarEnMesa = false,
+    decimal? PorcentajeDescuento = null);
 
 public sealed record LiquidarFolioRequest(
     string MetodoPago,
@@ -89,7 +103,19 @@ public sealed record FolioDto(
     decimal? EfectivoRecibido = null,
     decimal? Cambio = null,
     string? ClientRequestId = null,
-    string? Notas = null);
+    string? Notas = null,
+    string CasoOperativo = "Mostrador",
+    string OrigenPedido = "Mostrador",
+    bool EsProgramado = false,
+    DateTime? FechaHoraEntrega = null,
+    string? NumeroMesa = null,
+    decimal? PagoConEfectivo = null,
+    decimal? VueltoDomicilio = null,
+    bool RequiereFactura = false,
+    string? CondicionPago = null,
+    string? DetallesPastelJson = null,
+    int? AutorizadoPorUsuarioId = null,
+    string? AutorizadoPorNombre = null);
 
 public sealed record PendientesCobroResponse(
     int Count,

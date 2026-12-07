@@ -12,7 +12,10 @@ namespace PanaderiaPOS.Api.Services;
 public sealed class FolioService
 {
     private static readonly HashSet<string> ValidCanales = new(StringComparer.OrdinalIgnoreCase) { "Mostrador", "Para Llevar", "Domicilio" };
-    private static readonly HashSet<string> ValidMetodosPago = new(StringComparer.OrdinalIgnoreCase) { "Efectivo", "Transferencia", "Tarjeta" };
+    private static readonly HashSet<string> ValidMetodosPago = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Efectivo", "Transferencia", "Tarjeta", "Cargo a Nómina", "Cargo a Nomina", "Crédito", "Credito"
+    };
 
     private readonly SqlConnectionFactory _connectionFactory;
 
@@ -28,7 +31,7 @@ public sealed class FolioService
         CancellationToken ct = default)
     {
         if (!ValidCanales.Contains(req.TipoCanal))
-            throw new ArgumentException("TipoCanal debe ser 'Mostrador' o 'Domicilio'.");
+            throw new ArgumentException("TipoCanal debe ser 'Mostrador', 'Para Llevar' o 'Domicilio'.");
 
         if (req.Detalles is null || req.Detalles.Count == 0)
             throw new ArgumentException("El folio debe contener al menos una línea de detalle.");
@@ -37,28 +40,76 @@ public sealed class FolioService
             throw new ArgumentException("El anticipo no puede ser negativo.");
 
         if (!string.IsNullOrWhiteSpace(req.MetodoPago) && !ValidMetodosPago.Contains(req.MetodoPago))
-            throw new ArgumentException("MetodoPago debe ser 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+            throw new ArgumentException("MetodoPago inválido.");
 
-        decimal subtotal = 0m;
+        string casoOperativo = string.IsNullOrWhiteSpace(req.CasoOperativo) ? "Mostrador" : req.CasoOperativo.Trim();
+        string origenPedido = string.Equals(req.OrigenPedido, "Telefono", StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(req.OrigenPedido, "Teléfono", StringComparison.OrdinalIgnoreCase)
+            ? "Telefono"
+            : "Mostrador";
+
+        if (string.Equals(casoOperativo, "MesaEspecial", StringComparison.OrdinalIgnoreCase) &&
+            string.IsNullOrWhiteSpace(req.NumeroMesa))
+        {
+            throw new ArgumentException("El número de mesa es obligatorio para Mesa Especial.");
+        }
+
+        if (string.Equals(casoOperativo, "PasteleriaEspecial", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!req.FechaHoraEntrega.HasValue)
+                throw new ArgumentException("La fecha y hora de entrega son obligatorias para Pastelería Especial.");
+            if (string.IsNullOrWhiteSpace(req.DetallesPastelJson))
+                throw new ArgumentException("Las características del pastel son obligatorias para Pastelería Especial.");
+        }
+
+        decimal rawSubtotal = 0m;
         foreach (FolioDetalleInput line in req.Detalles)
         {
             if (line.Cantidad <= 0 || line.PrecioUnitario < 0)
                 throw new ArgumentException("Cantidad debe ser > 0 y PrecioUnitario >= 0.");
-            subtotal += Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+            rawSubtotal += Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
         }
+
+        decimal pctDesc = req.PorcentajeDescuento is > 0m and <= 100m ? req.PorcentajeDescuento.Value : 0m;
+        decimal subtotal = pctDesc > 0m
+            ? Math.Round(rawSubtotal * (1m - (pctDesc / 100m)), 2, MidpointRounding.AwayFromZero)
+            : rawSubtotal;
 
         if (req.Anticipo > subtotal)
             throw new ArgumentException("El anticipo no puede superar el subtotal.");
 
-        bool hasPartialDeposit = req.Anticipo > 0m && req.Anticipo < subtotal;
-        decimal anticipoFinal = hasPartialDeposit ? req.Anticipo : subtotal;
-        decimal saldoPendiente = hasPartialDeposit ? subtotal - req.Anticipo : 0m;
-        string estadoPago = hasPartialDeposit ? "Anticipo" : "Pagado";
+        bool guardarEnMesa = req.GuardarEnMesa && string.Equals(casoOperativo, "MesaEspecial", StringComparison.OrdinalIgnoreCase);
+        bool isCredit = string.Equals(req.MetodoPago, "Crédito", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(req.MetodoPago, "Credito", StringComparison.OrdinalIgnoreCase);
+        bool hasPartialDeposit = !guardarEnMesa && req.Anticipo > 0m && req.Anticipo < subtotal;
+        decimal anticipoFinal = guardarEnMesa ? 0m : (isCredit && req.Anticipo == 0m ? 0m : (hasPartialDeposit ? req.Anticipo : subtotal));
+        decimal saldoPendiente = guardarEnMesa ? subtotal : (isCredit && req.Anticipo == 0m ? subtotal : (hasPartialDeposit ? subtotal - req.Anticipo : 0m));
+        string estadoPago = guardarEnMesa ? "AbiertaMesa" : (saldoPendiente > 0m ? "Anticipo" : "Pagado");
         string tipoCanal = NormalizeCanal(req.TipoCanal);
-        string estado = DetermineInitialEstado(tipoCanal, saldoPendiente);
-        string? metodoPago = anticipoFinal > 0 || estado == "Pagada"
-            ? NormalizeMetodoPago(req.MetodoPago ?? "Efectivo")
-            : null;
+        string estado = guardarEnMesa ? "Abierta" : DetermineInitialEstado(tipoCanal, saldoPendiente);
+        string? metodoPago = guardarEnMesa
+            ? null
+            : (anticipoFinal > 0 || estado == "Pagada" || isCredit
+                ? NormalizeMetodoPago(req.MetodoPago ?? "Efectivo")
+                : null);
+
+        decimal? pagoConEfectivo = req.PagoConEfectivo;
+        decimal? vueltoDomicilio = req.VueltoDomicilio;
+        if (string.Equals(casoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(metodoPago ?? "Efectivo", "Efectivo", StringComparison.OrdinalIgnoreCase))
+        {
+            decimal montoCobrar = saldoPendiente > 0m ? saldoPendiente : subtotal;
+            if (pagoConEfectivo.HasValue)
+            {
+                if (pagoConEfectivo.Value < montoCobrar)
+                    throw new ArgumentException("El monto 'Con cuánto paga' debe ser mayor o igual al total a cobrar en Domicilio.");
+                vueltoDomicilio = Math.Round(pagoConEfectivo.Value - montoCobrar, 2, MidpointRounding.AwayFromZero);
+            }
+        }
+
+        bool requiereFactura = req.RequiereFactura &&
+            !string.Equals(casoOperativo, "Consumos", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(casoOperativo, "MesaEspecial", StringComparison.OrdinalIgnoreCase);
 
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
@@ -100,7 +151,10 @@ public sealed class FolioService
                     [Subtotal], [Anticipo], [SaldoPendiente], [EstadoPago], [MetodoPago],
                     [FechaCierre], [CajeraId], [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],
                     [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada],
-                    [EfectivoRecibido], [Cambio], [Notas]
+                    [EfectivoRecibido], [Cambio], [Notas],
+                    [CasoOperativo], [OrigenPedido], [EsProgramado], [FechaHoraEntrega], [NumeroMesa],
+                    [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
+                    [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
@@ -109,7 +163,10 @@ public sealed class FolioService
                     CASE WHEN @Estado = N'Pagada' THEN SYSDATETIME() ELSE NULL END,
                     @CajeraId, @ClienteId, @ClienteNombre, @ClienteTelefono, @ClienteDireccion,
                     @BancoTransferencia, @ReferenciaTransferencia, @TitularTransferencia, @TransferenciaVerificada,
-                    @EfectivoRecibido, @Cambio, @Notas
+                    @EfectivoRecibido, @Cambio, @Notas,
+                    @CasoOperativo, @OrigenPedido, @EsProgramado, @FechaHoraEntrega, @NumeroMesa,
+                    @PagoConEfectivo, @VueltoDomicilio, @RequiereFactura, @CondicionPago,
+                    @DetallesPastelJson, @AutorizadoPorUsuarioId, @AutorizadoPorNombre
                 );
                 """;
 
@@ -155,6 +212,18 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@EfectivoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Notas", (object?)NullIfEmpty(req.Notas) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@CasoOperativo", casoOperativo);
+                cmd.Parameters.AddWithValue("@OrigenPedido", origenPedido);
+                cmd.Parameters.AddWithValue("@EsProgramado", req.EsProgramado || req.FechaHoraEntrega.HasValue);
+                cmd.Parameters.AddWithValue("@FechaHoraEntrega", (object?)req.FechaHoraEntrega ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@NumeroMesa", (object?)NullIfEmpty(req.NumeroMesa) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@PagoConEfectivo", (object?)pagoConEfectivo ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@VueltoDomicilio", (object?)vueltoDomicilio ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@RequiereFactura", requiereFactura);
+                cmd.Parameters.AddWithValue("@CondicionPago", (object?)NullIfEmpty(req.CondicionPago) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@DetallesPastelJson", (object?)NullIfEmpty(req.DetallesPastelJson) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@AutorizadoPorUsuarioId", (object?)req.AutorizadoPorUsuarioId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@AutorizadoPorNombre", (object?)NullIfEmpty(req.AutorizadoPorNombre) ?? DBNull.Value);
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
@@ -628,6 +697,93 @@ public sealed class FolioService
         return new PendientesCobroResponse(folios.Count, totalPorCobrar, folios);
     }
 
+    public async Task<IReadOnlyList<FolioDto>> GetMesasAbiertasAsync(CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id]
+            FROM [pos].[Folios]
+            WHERE [EstadoPago] = N'AbiertaMesa'
+              AND [Estado] <> N'Cancelada'
+            ORDER BY [FechaCreacion] ASC, [Id] ASC;
+            """;
+
+        var ids = new List<int>();
+        await using (var cmd = new SqlCommand(sql, conn))
+        await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
+        {
+            while (await r.ReadAsync(ct)) ids.Add(r.GetInt32(0));
+        }
+
+        var mesas = new List<FolioDto>(ids.Count);
+        foreach (int id in ids)
+        {
+            FolioDto? dto = await LoadFolioByIdAsync(conn, null, id, ct);
+            if (dto is not null) mesas.Add(dto);
+        }
+        return mesas;
+    }
+
+    public async Task<FolioDto> AgregarPartidasMesaAsync(
+        int folioId,
+        IReadOnlyList<FolioDetalleInput> detalles,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        if (detalles is null || detalles.Count == 0)
+            throw new ArgumentException("Agrega al menos un producto para la mesa.");
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            FolioDto? existing = await LoadFolioByIdAsync(conn, tx, folioId, ct);
+            if (existing is null)
+                throw new KeyNotFoundException("Mesa/Folio no encontrado.");
+            if (!string.Equals(existing.EstadoPago, "AbiertaMesa", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Solo se pueden agregar productos a mesas con cuenta abierta.");
+
+            await InsertDetallesAsync(conn, tx, folioId, detalles, ct);
+
+            const string recalcSql = """
+                UPDATE [pos].[Folios]
+                SET [Subtotal] = (SELECT ISNULL(SUM([Importe]), 0) FROM [pos].[FolioDetalles] WHERE [FolioId] = @FolioId),
+                    [SaldoPendiente] = (SELECT ISNULL(SUM([Importe]), 0) FROM [pos].[FolioDetalles] WHERE [FolioId] = @FolioId) - [Anticipo]
+                WHERE [Id] = @FolioId;
+                """;
+            await using (var rCmd = new SqlCommand(recalcSql, conn, tx))
+            {
+                rCmd.Parameters.AddWithValue("@FolioId", folioId);
+                await rCmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto updated = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("No se pudo recargar la mesa.");
+
+            await InsertAuditoriaAsync(
+                conn,
+                tx,
+                folioId,
+                "AGREGAR_MESA",
+                valorAnterior: JsonSerializer.Serialize(existing),
+                valorNuevo: JsonSerializer.Serialize(updated),
+                motivo: $"Productos agregados a Mesa #{existing.NumeroMesa}",
+                usuario: usuario,
+                ct);
+
+            await tx.CommitAsync(ct);
+            return updated;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
     public async Task<IReadOnlyList<AuditoriaFolioDto>> GetAuditoriaByFolioIdAsync(int folioId, CancellationToken ct = default)
     {
         await using SqlConnection conn = _connectionFactory.CreateConnection();
@@ -748,7 +904,10 @@ public sealed class FolioService
                    [BancoTransferencia], [ReferenciaTransferencia], [TitularTransferencia], [TransferenciaVerificada],
                    [EstadoPago], [FechaLiquidacion], [MetodoPagoLiquidacion],
                    [BancoLiquidacion], [ReferenciaLiquidacion], [UsuarioLiquidacion],
-                   [EfectivoRecibido], [Cambio], [ClientRequestId], [Notas]
+                   [EfectivoRecibido], [Cambio], [ClientRequestId], [Notas],
+                   [CasoOperativo], [OrigenPedido], [EsProgramado], [FechaHoraEntrega], [NumeroMesa],
+                   [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
+                   [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -791,7 +950,19 @@ public sealed class FolioService
                 r.IsDBNull(26) ? null : r.GetDecimal(26),
                 r.IsDBNull(27) ? null : r.GetDecimal(27),
                 r.IsDBNull(28) ? null : r.GetString(28),
-                r.IsDBNull(29) ? null : r.GetString(29));
+                r.IsDBNull(29) ? null : r.GetString(29),
+                r.IsDBNull(30) ? "Mostrador" : r.GetString(30),
+                r.IsDBNull(31) ? "Mostrador" : r.GetString(31),
+                !r.IsDBNull(32) && r.GetBoolean(32),
+                r.IsDBNull(33) ? null : r.GetDateTime(33),
+                r.IsDBNull(34) ? null : r.GetString(34),
+                r.IsDBNull(35) ? null : r.GetDecimal(35),
+                r.IsDBNull(36) ? null : r.GetDecimal(36),
+                !r.IsDBNull(37) && r.GetBoolean(37),
+                r.IsDBNull(38) ? null : r.GetString(38),
+                r.IsDBNull(39) ? null : r.GetString(39),
+                r.IsDBNull(40) ? null : r.GetInt32(40),
+                r.IsDBNull(41) ? null : r.GetString(41));
         }
 
         const string detSql = """

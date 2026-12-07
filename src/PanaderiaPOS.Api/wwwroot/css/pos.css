@@ -1262,3 +1262,172 @@ dialog.sale-completed-modal {
   justify-content: flex-end;
   margin-top: 0.85rem;
 }
+
+.caso-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.caso-btn {
+  padding: 0.42rem 0.35rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.caso-btn.active {
+  background-color: var(--brand-olive-sage);
+  border-color: var(--brand-olive-sage);
+  color: #ffffff;
+}
+
+.op-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 10px;
+  background-color: var(--brand-cream);
+  border: 1px solid var(--border-color);
+}
+
+.op-panel-warn {
+  background-color: #fff6e8;
+  border-color: #f3b562;
+}
+
+.op-panel-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #5b3a1d;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.op-panel-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.op-panel-row .input-compact {
+  flex: 1;
+  min-width: 0;
+}
+
+.op-checks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.op-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.op-subrow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.op-small-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.op-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.cliente-regla-badge,
+.op-badge,
+.op-auth-badge {
+  padding: 0.3rem 0.55rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-color: #eef5ec;
+  border: 1px solid #b8d8b0;
+  color: #1f5c23;
+}
+
+.total-row-discount {
+  color: #b45309;
+  font-weight: 700;
+}
+
+.payment-methods-5 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.btn-mesa-save {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font-weight: 800;
+  border: 1px solid #d97706;
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.cart-price-edit-input {
+  width: 78px;
+  padding: 0.22rem 0.35rem;
+  border: 1px solid var(--brand-caramel);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: right;
+  background-color: #fffdf8;
+}
+
+.mesas-abiertas-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.65rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 0.25rem 0;
+}
+
+.mesa-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: #faf7f2;
+}
+
+.mesa-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.mesa-card-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+

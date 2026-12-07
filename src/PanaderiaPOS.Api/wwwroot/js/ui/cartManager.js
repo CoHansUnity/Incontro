@@ -52,6 +52,15 @@ export class CartManager {
     item.importe = Number((item.cantidad * item.precioUnitario).toFixed(2));
   }
 
+  updateUnitPrice(index, newPrice) {
+    const item = this.items[index];
+    if (!item) return;
+    const price = Math.max(0, Number(newPrice || 0));
+    if (!Number.isFinite(price)) return;
+    item.precioUnitario = Number(price.toFixed(2));
+    item.importe = Number((item.cantidad * item.precioUnitario).toFixed(2));
+  }
+
   removeItem(index) {
     this.items.splice(index, 1);
   }

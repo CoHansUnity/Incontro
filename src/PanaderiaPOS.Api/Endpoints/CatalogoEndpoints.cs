@@ -98,10 +98,11 @@ public static class CatalogoEndpoints
             var clientes = new List<ClienteDto>();
             const string cliSql = """
                 SELECT [Id], [Nombre], [Telefono], [Direccion], [Notas],
-                       [ReferenciasEntrega], [Email], [RFC], [Activo]
+                       [ReferenciasEntrega], [Email], [RFC], [Activo],
+                       [TipoCliente], [PorcentajeDescuento], [UsaPrecioEspecial], [CondicionPago], [EfectoFiscal]
                 FROM [pos].[Clientes]
                 WHERE [Activo] = 1
-                ORDER BY [Nombre];
+                ORDER BY [TipoCliente] DESC, [Nombre] ASC;
                 """;
             await using (var cmd = new SqlCommand(cliSql, conn))
             await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
@@ -117,7 +118,13 @@ public static class CatalogoEndpoints
                         r.IsDBNull(5) ? null : r.GetString(5),
                         r.IsDBNull(6) ? null : r.GetString(6),
                         r.IsDBNull(7) ? null : r.GetString(7),
-                        r.IsDBNull(8) || r.GetBoolean(8)));
+                        r.IsDBNull(8) || r.GetBoolean(8),
+                        0,
+                        r.IsDBNull(9) ? "General" : r.GetString(9),
+                        r.IsDBNull(10) ? 0m : r.GetDecimal(10),
+                        !r.IsDBNull(11) && r.GetBoolean(11),
+                        r.IsDBNull(12) ? null : r.GetString(12),
+                        !r.IsDBNull(13) && r.GetBoolean(13)));
                 }
             }
 

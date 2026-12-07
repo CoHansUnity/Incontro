@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=55';
+import { apiRequest } from './httpClient.js?v=56';
 
 export async function fetchUsuarios() {
   return apiRequest('/api/superadmin/usuarios', { method: 'GET' });
@@ -29,6 +29,20 @@ export async function changeUsuarioEstado(id, activo) {
   return apiRequest(`/api/superadmin/usuarios/${id}/estado`, {
     method: 'PATCH',
     body: JSON.stringify({ activo })
+  });
+}
+
+export async function changeUsuarioAutorizaDescuentos(id, puedeAutorizarDescuentos) {
+  return apiRequest(`/api/superadmin/usuarios/${id}/autoriza-descuentos`, {
+    method: 'PATCH',
+    body: JSON.stringify({ puedeAutorizarDescuentos })
+  });
+}
+
+export async function verifyDiscountAuthPin(pin) {
+  return apiRequest('/api/auth/verificar-autorizacion-descuento', {
+    method: 'POST',
+    body: JSON.stringify({ pin })
   });
 }
 

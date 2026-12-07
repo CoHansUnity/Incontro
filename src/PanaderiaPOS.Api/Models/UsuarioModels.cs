@@ -5,7 +5,8 @@ public sealed record UsuarioPublicDto(
     string Nombre,
     string Rol,
     bool Activo,
-    string? Username = null);
+    string? Username = null,
+    bool PuedeAutorizarDescuentos = false);
 
 public sealed record CreateUsuarioRequest(
     string Nombre,
@@ -23,6 +24,10 @@ public sealed record UpdateUsuarioRequest(
 public sealed record ChangePinRequest(string Pin);
 
 public sealed record ChangeEstadoRequest(bool Activo);
+
+public sealed record ChangeAutorizaDescuentosRequest(bool PuedeAutorizarDescuentos);
+
+public sealed record VerifyDiscountAuthRequest(string Pin);
 
 public sealed record TerminalDto(
     int Id,

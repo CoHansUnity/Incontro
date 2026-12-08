@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=66';
-import { showToast } from '../ui/toast.js?v=66';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=67';
+import { showToast } from '../ui/toast.js?v=67';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';

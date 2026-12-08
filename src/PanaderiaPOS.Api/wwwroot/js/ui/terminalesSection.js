@@ -1,7 +1,7 @@
-import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=66';
-import { createTerminalesWizard } from './terminalesWizard.js?v=66';
-import { showToast } from './toast.js?v=66';
-import { uiModal } from './uiModal.js?v=66';
+import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=67';
+import { createTerminalesWizard } from './terminalesWizard.js?v=67';
+import { showToast } from './toast.js?v=67';
+import { uiModal } from './uiModal.js?v=67';
 
 function formatShortDate(isoDate) {
   if (!isoDate) return 'Sin accesos aún';
@@ -15,7 +15,7 @@ function formatShortDate(isoDate) {
 function parseUserAgent(ua) {
   const raw = ua || '';
   if (!raw || /powershell|curl|invoke-restmethod|python/i.test(raw)) {
-    return { icon: 'ðŸ”§', label: 'Cliente API / Prueba' };
+    return { icon: '\u{1F527}', label: 'Cliente API / Prueba' };
   }
 
   let os = 'Equipo';
@@ -32,7 +32,7 @@ function parseUserAgent(ua) {
   else if (/safari/i.test(raw) && !/chrome/i.test(raw)) browser = 'Safari';
   else if (/firefox/i.test(raw)) browser = 'Firefox';
 
-  const icon = os === 'Android' || os === 'iPad' || os === 'iPhone' ? 'ðŸ“±' : 'ðŸ’»';
+  const icon = os === 'Android' || os === 'iPad' || os === 'iPhone' ? '\u{1F4F1}' : '\u{1F4BB}';
   return { icon, label: `${os} · ${browser}` };
 }
 

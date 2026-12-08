@@ -1597,33 +1597,77 @@ dialog.sale-completed-modal {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.35rem;
-  min-height: 44px;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--border-color);
+  gap: 0.45rem;
+  min-height: 40px;
 }
 
 .comanda-compact-title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
   flex-shrink: 0;
 }
 
-.comanda-summary-pill {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  white-space: nowrap;
+.comanda-client-btn {
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 0.28rem 0.5rem;
-  border-radius: 8px;
-  background-color: #f3ede0;
-  border: 1px solid var(--border-color);
-  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.comanda-specials-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.comanda-specials-btn.has-specials {
+  border-color: var(--brand-caramel, #b45309);
+  background-color: #fef3e8;
+  color: #9a3412;
   font-weight: 700;
-  color: var(--text-primary);
+}
+
+.comanda-specials-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #c2410c;
+  flex-shrink: 0;
+}
+
+.comanda-delivery-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 10px;
+  background-color: #efe7da;
+  border: 1px solid var(--border-color);
+  margin: 0.35rem 0 0.45rem;
+}
+
+.comanda-delivery-btn {
+  min-height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #5c4734;
+  font-size: 0.85rem;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.comanda-delivery-btn.active-mostrador {
+  background-color: #2f4b26;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(47, 75, 38, 0.25);
+}
+
+.comanda-delivery-btn.active-domicilio {
+  background-color: #b45309;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.28);
 }
 
 .total-row-subtotal {

@@ -1,21 +1,21 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=67';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=67';
-import { createCliente } from '../api/clientesApi.js?v=67';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=67';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=67';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=67';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=67';
-import { sqliteClient } from '../offline/sqliteClient.js?v=67';
-import { syncQueue } from '../offline/syncQueue.js?v=67';
-import { CartManager } from './cartManager.js?v=67';
-import { mountPosCortesPanel } from './cortesView.js?v=67';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=67';
-import { createOpenPriceNumpadController } from './numpadController.js?v=67';
-import { mountSoporteView } from './soporteView.js?v=67';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=67';
-import { showToast } from './toast.js?v=67';
-import { uiModal } from './uiModal.js?v=67';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=67';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=68';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=68';
+import { createCliente } from '../api/clientesApi.js?v=68';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=68';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=68';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=68';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=68';
+import { sqliteClient } from '../offline/sqliteClient.js?v=68';
+import { syncQueue } from '../offline/syncQueue.js?v=68';
+import { CartManager } from './cartManager.js?v=68';
+import { mountPosCortesPanel } from './cortesView.js?v=68';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=68';
+import { createOpenPriceNumpadController } from './numpadController.js?v=68';
+import { mountSoporteView } from './soporteView.js?v=68';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=68';
+import { showToast } from './toast.js?v=68';
+import { uiModal } from './uiModal.js?v=68';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=68';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -25,7 +25,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=67';
+} from '../utils/ticketPreview.js?v=68';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -66,7 +66,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=67');
+  const response = await fetch('/views/pos.html?v=68');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -325,8 +325,11 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const mobileSummaryEl = document.getElementById('mobile-cart-summary');
   const mobileTotalEl = document.getElementById('mobile-cart-total');
 
-  const btnOrigenMostrador = document.getElementById('btn-origen-mostrador');
-  const btnOrigenTelefono = document.getElementById('btn-origen-telefono');
+  const btnComandaMostrador = document.getElementById('btn-comanda-mostrador');
+  const btnComandaDomicilio = document.getElementById('btn-comanda-domicilio');
+  const btnModalTipoMostrador = document.getElementById('btn-modal-tipo-mostrador');
+  const btnModalTipoDomicilio = document.getElementById('btn-modal-tipo-domicilio');
+  const comandaSpecialsDot = document.getElementById('comanda-specials-dot');
   const casoButtons = Array.from(document.querySelectorAll('#pos-caso-selector .caso-btn'));
   const domicilioBanner = document.getElementById('domicilio-banner');
   const domicilioBox = document.getElementById('domicilio-client-box');
@@ -550,36 +553,35 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   document.getElementById('btn-close-cart-sheet')?.addEventListener('click', () => cartSheet?.classList.remove('sheet-open'));
 
   function renderComandaClientePill() {
-    if (!comandaClientePill) return;
-    const casoLabelMap = {
-      Mostrador: 'Mostrador',
-      Mayorista: 'Mayorista',
-      Consumos: 'Consumos',
-      Domicilio: 'Domicilio',
-      MesaEspecial: (numeroMesaInput?.value || '').trim() ? `Mesa #${numeroMesaInput.value.trim()}` : 'Mesa Esp.',
-      PasteleriaEspecial: 'Pastelería'
-    };
-    const casoLabel = casoLabelMap[selectedCaso] || selectedCaso;
-    const origenTag = selectedOrigen === 'Teléfono' ? ' (Tel)' : '';
-    const cliName = selectedClienteObj?.nombre || (domNombre?.value || '').trim() || 'Público General';
+    const cliName = selectedClienteObj?.nombre || (domNombre?.value || '').trim();
+    if (btnOpenClienteModal) {
+      btnOpenClienteModal.textContent = cliName ? `👤 ${cliName}` : '+ Cliente';
+      btnOpenClienteModal.title = cliName || 'Seleccionar cliente o dirección';
+    }
 
-    const extras = [];
-    if (Number(discountPct || 0) > 0) extras.push(`${Number(discountPct)}%`);
-    if (selectedClienteObj?.usaPrecioEspecial) extras.push('P.Esp');
-    if (esProgramadoCheck?.checked) extras.push('📅');
-    if (requiereFacturaCheck?.checked) extras.push('🧾');
+    const hasSpecials =
+      (selectedCaso !== 'Mostrador' && selectedCaso !== 'Domicilio') ||
+      Boolean(esProgramadoCheck?.checked) ||
+      Boolean(requiereFacturaCheck?.checked) ||
+      Number(discountPct || 0) > 0;
 
-    const extraStr = extras.length ? ` (${extras.join(', ')})` : '';
-    comandaClientePill.textContent = `${casoLabel}${origenTag} · ${cliName}${extraStr}`;
+    btnOpenCondicionesModal?.classList.toggle('has-specials', hasSpecials);
+    comandaSpecialsDot?.classList.toggle('hidden', !hasSpecials);
 
-    const isSpecial =
+    const isDom = selectedCaso === 'Domicilio';
+    btnComandaMostrador?.classList.toggle('active-mostrador', !isDom);
+    btnComandaDomicilio?.classList.toggle('active-domicilio', isDom);
+    btnModalTipoMostrador?.classList.toggle('active-mostrador', !isDom);
+    btnModalTipoDomicilio?.classList.toggle('active-domicilio', isDom);
+
+    const isDirty =
       selectedCaso !== 'Mostrador' ||
-      selectedOrigen !== 'Mostrador' ||
       Boolean(selectedClienteObj) ||
       Boolean((domNombre?.value || '').trim()) ||
+      Boolean((domDir?.value || '').trim()) ||
       Boolean(esProgramadoCheck?.checked) ||
       Boolean(requiereFacturaCheck?.checked);
-    btnClearCliente?.classList.toggle('hidden', !isSpecial);
+    btnClearCliente?.classList.toggle('hidden', !isDirty);
   }
 
   function openClientePedidoModal(focusTarget = 'search') {
@@ -798,7 +800,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       } else if (selectedCaso === 'Domicilio') {
         btnConfirmFolio.textContent = 'Revisar Pedido Reparto →';
       } else {
-        btnConfirmFolio.textContent = 'Revisar Orden y Cobrar →';
+        btnConfirmFolio.textContent = 'Cobrar →';
       }
     }
     if (btnExecConfirmVenta && !isSubmittingSale) {
@@ -977,13 +979,32 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   function setOrigen(origen) {
     selectedOrigen = origen;
-    btnOrigenMostrador?.classList.toggle('active-mostrador', origen === 'Mostrador');
-    btnOrigenTelefono?.classList.toggle('active-domicilio', origen === 'Teléfono');
     renderComandaClientePill();
   }
 
-  btnOrigenMostrador?.addEventListener('click', () => setOrigen('Mostrador'));
-  btnOrigenTelefono?.addEventListener('click', () => setOrigen('Teléfono'));
+  btnComandaMostrador?.addEventListener('click', () => {
+    setCaso('Mostrador', { preserveCliente: true, fromReset: true });
+  });
+
+  btnComandaDomicilio?.addEventListener('click', () => {
+    const hasClientData = Boolean(
+      selectedClienteObj ||
+      (domDir?.value || '').trim() ||
+      (domNombre?.value || '').trim()
+    );
+    setCaso('Domicilio', { preserveCliente: true, fromReset: true });
+    if (!hasClientData) {
+      openClientePedidoModal('search');
+    }
+  });
+
+  btnModalTipoMostrador?.addEventListener('click', () => {
+    setCaso('Mostrador', { preserveCliente: true, fromReset: true });
+  });
+
+  btnModalTipoDomicilio?.addEventListener('click', () => {
+    setCaso('Domicilio', { preserveCliente: true, fromReset: true });
+  });
 
   esProgramadoCheck?.addEventListener('change', () => {
     fechaEntregaWrap?.classList.toggle('hidden', !esProgramadoCheck.checked);
@@ -1047,15 +1068,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       b.classList.toggle('active', b.dataset.caso === caso);
     }
 
-    const bannerMap = {
-      Mostrador: '',
-      Mayorista: 'MAYORISTAS · DESCUENTO / PRECIO ESPECIAL',
-      Consumos: 'CONSUMOS / CARGO A NÓMINA (REQUIERE PIN)',
-      Domicilio: 'ENVÍO A DOMICILIO (POR COBRAR / VUELTO)',
-      MesaEspecial: 'MESA ESPECIAL · CUENTA ABIERTA',
-      PasteleriaEspecial: 'PEDIDO ESPECIAL PASTELERÍA'
-    };
-    const bannerText = bannerMap[caso] || '';
+    const bannerText = caso === 'Domicilio' ? 'ENVÍO A DOMICILIO (POR COBRAR / VUELTO)' : '';
     domicilioBanner.textContent = bannerText;
     domicilioBanner.classList.toggle('hidden', !bannerText);
 

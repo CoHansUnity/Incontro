@@ -141,13 +141,20 @@
     <div class="comanda-header-fixed">
       <div id="comanda-compact-bar" class="comanda-compact-bar">
         <h3 class="card-title comanda-compact-title">Comanda</h3>
-        <button id="comanda-cliente-pill" type="button" class="comanda-summary-pill" title="Ver o editar condiciones del pedido">Mostrador · Público General</button>
         <div class="comanda-cliente-pill-actions">
-          <button id="btn-open-condiciones-modal" type="button" class="btn btn-secondary btn-xs">Condiciones</button>
-          <button id="btn-open-cliente-modal" type="button" class="btn btn-secondary btn-xs">+ Cliente</button>
-          <button id="btn-clear-cliente" type="button" class="btn btn-secondary btn-xs hidden" title="Volver a Mostrador · Público General">✕</button>
+          <button id="btn-open-cliente-modal" type="button" class="btn btn-secondary btn-xs comanda-client-btn" title="Seleccionar cliente o dirección">+ Cliente</button>
+          <button id="btn-open-condiciones-modal" type="button" class="btn btn-secondary btn-xs comanda-specials-btn" title="Condiciones especiales, programado o factura">
+            <span>Especiales</span>
+            <span id="comanda-specials-dot" class="comanda-specials-dot hidden" aria-hidden="true"></span>
+          </button>
+          <button id="btn-clear-cliente" type="button" class="btn btn-secondary btn-xs hidden" title="Limpiar cliente y condiciones">✕</button>
           <button id="btn-close-cart-sheet" type="button" class="btn btn-secondary btn-xs sheet-close-only">Cerrar</button>
         </div>
+      </div>
+
+      <div class="comanda-delivery-toggle" role="group" aria-label="Tipo de pedido">
+        <button id="btn-comanda-mostrador" type="button" class="comanda-delivery-btn active-mostrador">Mostrador</button>
+        <button id="btn-comanda-domicilio" type="button" class="comanda-delivery-btn">Domicilio</button>
       </div>
 
       <div id="client-debt-alert" class="client-debt-alert hidden" role="status"></div>
@@ -435,31 +442,19 @@
   </div>
 
   <div class="cliente-pedido-modal-body">
+    <!-- Bloque 1: Tipo de entrega -->
     <div class="op-panel">
-      <div class="channel-segmented channel-segmented-compact" role="group" aria-label="Origen del pedido">
-        <button id="btn-origen-mostrador" type="button" class="channel-btn active-mostrador">En Mostrador</button>
-        <button id="btn-origen-telefono" type="button" class="channel-btn">Por Teléfono</button>
+      <div class="op-panel-title">1. Tipo de entrega</div>
+      <div class="channel-segmented channel-segmented-compact" role="group" aria-label="Tipo de entrega">
+        <button id="btn-modal-tipo-mostrador" type="button" class="channel-btn active-mostrador">Mostrador</button>
+        <button id="btn-modal-tipo-domicilio" type="button" class="channel-btn">Domicilio</button>
       </div>
-      <div id="pos-caso-selector" class="caso-grid caso-grid-compact" role="group" aria-label="Caso operativo de venta">
-        <button type="button" class="caso-btn active" data-caso="Mostrador">Mostrador</button>
-        <button type="button" class="caso-btn" data-caso="Mayorista">Mayorista</button>
-        <button type="button" class="caso-btn" data-caso="Consumos">Consumos</button>
-        <button type="button" class="caso-btn" data-caso="Domicilio">Domicilio</button>
-        <button type="button" class="caso-btn" data-caso="MesaEspecial">Mesa Esp.</button>
-        <button type="button" class="caso-btn" data-caso="PasteleriaEspecial">Pastelería</button>
-      </div>
-      <div id="domicilio-banner" class="domicilio-banner hidden">MOSTRADOR</div>
     </div>
 
-    <div id="pos-mesa-box" class="op-panel op-panel-compact hidden" aria-label="Datos de Mesa Especial">
-      <div class="op-panel-row">
-        <input id="pos-numero-mesa" type="text" class="input-compact" placeholder="Mesa # o identificador *" maxlength="30" />
-        <button id="btn-ver-mesas-abiertas" type="button" class="btn btn-secondary btn-sm">Mesas Abiertas</button>
-      </div>
-      <div id="pos-mesa-activa-badge" class="op-badge hidden"></div>
-    </div>
-
+    <!-- Bloque 2: Cliente y dirección -->
     <div id="domicilio-client-box" class="domicilio-box">
+      <div class="op-panel-title">2. Cliente y dirección</div>
+      <div id="domicilio-banner" class="domicilio-banner hidden">ENVÍO A DOMICILIO (POR COBRAR / VUELTO)</div>
       <div class="client-search-row">
         <input
           id="domicilio-cliente-search"
@@ -479,7 +474,25 @@
       <input id="domicilio-direccion" type="text" class="input-compact" placeholder="Dirección / Nota / Referencia" />
     </div>
 
+    <!-- Bloque 3: Condiciones especiales -->
     <div id="pos-programado-box" class="op-panel">
+      <div class="op-panel-title">3. Condiciones especiales</div>
+      <div id="pos-caso-selector" class="caso-grid caso-grid-compact" role="group" aria-label="Condiciones especiales de venta">
+        <button type="button" class="caso-btn active" data-caso="Mostrador">Normal</button>
+        <button type="button" class="caso-btn" data-caso="Mayorista">Mayorista</button>
+        <button type="button" class="caso-btn" data-caso="Consumos">Consumos</button>
+        <button type="button" class="caso-btn" data-caso="MesaEspecial">Mesa Esp.</button>
+        <button type="button" class="caso-btn" data-caso="PasteleriaEspecial">Pastelería</button>
+      </div>
+
+      <div id="pos-mesa-box" class="op-panel op-panel-compact hidden" aria-label="Datos de Mesa Especial">
+        <div class="op-panel-row">
+          <input id="pos-numero-mesa" type="text" class="input-compact" placeholder="Mesa # o identificador *" maxlength="30" />
+          <button id="btn-ver-mesas-abiertas" type="button" class="btn btn-secondary btn-sm">Mesas Abiertas</button>
+        </div>
+        <div id="pos-mesa-activa-badge" class="op-badge hidden"></div>
+      </div>
+
       <div class="op-checks-row">
         <label class="op-check-label">
           <input id="pos-es-programado" type="checkbox" />

@@ -65,14 +65,16 @@ public sealed record CorteResumenDto(
     decimal? FondoSalidaContado = null,
     decimal Diferencia = 0m,
     IReadOnlyList<MovimientoCajaDto>? MovimientosCaja = null,
-    int PendientesDomicilioCount = 0);
+    int PendientesDomicilioCount = 0,
+    string? TurnoEtiqueta = null);
 
 public sealed record EjecutarCorteRequest(
     string TipoCorte,
     string? Notas,
     decimal? FondoSalidaContado = null,
     string? DesgloseCierreJson = null,
-    bool MantenerFondoSiguienteTurno = false);
+    bool MantenerFondoSiguienteTurno = false,
+    string? TurnoEtiqueta = null);
 
 public sealed record EjecutarCorteResponse(
     CorteResumenDto Corte,

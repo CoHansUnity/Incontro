@@ -22,6 +22,7 @@ builder.Services.AddScoped<CorteService>();
 builder.Services.AddScoped<TerminalService>();
 builder.Services.AddScoped<ImpresoraService>();
 builder.Services.AddScoped<CajaService>();
+builder.Services.AddScoped<ExcelReportService>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -193,6 +194,7 @@ app.MapSoporteEndpoints();
 app.MapUsuariosEndpoints();
 app.MapImpresoraEndpoints();
 app.MapCajaEndpoints();
+app.MapReportesEndpoints();
 app.MapGet("/favicon.ico", () => Results.Redirect("/favicon.svg", permanent: false)).AllowAnonymous();
 app.MapFallbackToFile("index.html", staticFileOptions);
 

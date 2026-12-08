@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=62';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=63';
 
 export async function fetchCortePreviewX() {
   return apiRequest('/api/cortes/preview-x', { method: 'GET' });
@@ -12,7 +12,8 @@ export async function ejecutarCorte(tipoCorte, notas = '', extra = {}) {
       notas,
       fondoSalidaContado: extra.fondoSalidaContado ?? null,
       desgloseCierreJson: extra.desgloseCierreJson ?? null,
-      mantenerFondoSiguienteTurno: Boolean(extra.mantenerFondoSiguienteTurno)
+      mantenerFondoSiguienteTurno: Boolean(extra.mantenerFondoSiguienteTurno),
+      turnoEtiqueta: extra.turnoEtiqueta ?? null
     })
   });
 }

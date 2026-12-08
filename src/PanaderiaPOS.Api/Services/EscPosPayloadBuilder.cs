@@ -68,6 +68,8 @@ public static class EscPosPayloadBuilder
         WriteLine($"FOLIO: {folioNorm}");
         WriteLine($"FECHA: {fechaStr}");
         WriteLine($"CAJERO: {cajero}");
+        if (!string.IsNullOrWhiteSpace(folio.TomadoPorNombre))
+            WriteLine($"ATENDIO: {folio.TomadoPorNombre}");
 
         bool isDomicilioPorCobrar = string.Equals(folio.CasoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) && folio.SaldoPendiente > 0m;
         if (isDomicilioPorCobrar)

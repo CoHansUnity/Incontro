@@ -5,13 +5,13 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=62';
-import { verificarTransferencia } from '../api/folioApi.js?v=62';
-import { printCorteByConfig } from '../services/printClient.js?v=62';
-import { showToast } from './toast.js?v=62';
-import { uiModal } from './uiModal.js?v=62';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=62';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=62';
+} from '../api/corteApi.js?v=63';
+import { verificarTransferencia } from '../api/folioApi.js?v=63';
+import { printCorteByConfig } from '../services/printClient.js?v=63';
+import { showToast } from './toast.js?v=63';
+import { uiModal } from './uiModal.js?v=63';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=63';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=63';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -483,7 +483,18 @@ export async function mountPosCortesPanel(container) {
   });
   pendingWarnBanner.append(pendingWarnText, btnGoPorCobrar);
 
-  actions.append(notesInput, btnX, btnZ, btnPreviewCorte);
+  const turnoSelect = document.createElement('select');
+  turnoSelect.className = 'input-compact';
+  const defaultTurno = new Date().getHours() < 15 ? 'Matutino' : 'Vespertino';
+  for (const optVal of ['Matutino', 'Vespertino']) {
+    const opt = document.createElement('option');
+    opt.value = optVal;
+    opt.textContent = `Turno ${optVal}`;
+    if (optVal === defaultTurno) opt.selected = true;
+    turnoSelect.appendChild(opt);
+  }
+
+  actions.append(turnoSelect, notesInput, btnX, btnZ, btnPreviewCorte);
   const today = new Date().toISOString().slice(0, 10);
   const transferencias = createTransferenciasSection(() => ({ desde: today, hasta: today }));
   const auditoria = createAuditoriaFoliosSection(() => ({ desde: today, hasta: today }));
@@ -555,10 +566,12 @@ export async function mountPosCortesPanel(container) {
       const fondoSalidaContado = arqueoCounter.getTotal();
       const desgloseCierreJson = arqueoCounter.getBreakdownJson();
       const mantenerFondoSiguienteTurno = tipo === 'Z' && rolloverCheck.checked;
+      const turnoEtiqueta = tipo === 'Z' ? 'Cierre del Día' : (turnoSelect.value || defaultTurno);
       const res = await ejecutarCorte(tipo, notesInput.value.trim(), {
         fondoSalidaContado,
         desgloseCierreJson,
-        mantenerFondoSiguienteTurno
+        mantenerFondoSiguienteTurno,
+        turnoEtiqueta
       });
       currentPreview = res.corte;
       renderCorteSummaryBox(summaryBox, res.corte);

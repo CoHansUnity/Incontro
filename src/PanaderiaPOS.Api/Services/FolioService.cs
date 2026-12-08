@@ -170,7 +170,8 @@ public sealed class FolioService
                     [EfectivoRecibido], [Cambio], [Notas],
                     [CasoOperativo], [OrigenPedido], [EsProgramado], [FechaHoraEntrega], [NumeroMesa],
                     [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
-                    [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre]
+                    [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
+                    [TomadoPorUsuarioId], [TomadoPorNombre]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
@@ -182,7 +183,8 @@ public sealed class FolioService
                     @EfectivoRecibido, @Cambio, @Notas,
                     @CasoOperativo, @OrigenPedido, @EsProgramado, @FechaHoraEntrega, @NumeroMesa,
                     @PagoConEfectivo, @VueltoDomicilio, @RequiereFactura, @CondicionPago,
-                    @DetallesPastelJson, @AutorizadoPorUsuarioId, @AutorizadoPorNombre
+                    @DetallesPastelJson, @AutorizadoPorUsuarioId, @AutorizadoPorNombre,
+                    @TomadoPorUsuarioId, @TomadoPorNombre
                 );
                 """;
 
@@ -240,6 +242,8 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@DetallesPastelJson", (object?)NullIfEmpty(req.DetallesPastelJson) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@AutorizadoPorUsuarioId", (object?)req.AutorizadoPorUsuarioId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@AutorizadoPorNombre", (object?)NullIfEmpty(req.AutorizadoPorNombre) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@TomadoPorUsuarioId", cajeraId);
+                cmd.Parameters.AddWithValue("@TomadoPorNombre", string.IsNullOrWhiteSpace(usuario) ? "Cajera" : usuario.Trim());
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
@@ -742,6 +746,97 @@ public sealed class FolioService
         return mesas;
     }
 
+    public async Task<FolioDto?> GetFolioByNumeroAsync(int numeroFolio, CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = "SELECT TOP 1 [Id] FROM [pos].[Folios] WHERE [NumeroFolioConsecutivo] = @Num ORDER BY [Id] DESC;";
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@Num", numeroFolio);
+        object? obj = await cmd.ExecuteScalarAsync(ct);
+        if (obj is null || obj == DBNull.Value) return null;
+
+        return await LoadFolioByIdAsync(conn, null, Convert.ToInt32(obj), ct);
+    }
+
+    public async Task<ConfirmarEntregaResponse> ConfirmarEntregaPorNumeroAsync(
+        int numeroFolio,
+        int usuarioId,
+        string usuarioNombre,
+        CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using SqlTransaction tx = conn.BeginTransaction();
+
+        const string findSql = "SELECT TOP 1 [Id] FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK) WHERE [NumeroFolioConsecutivo] = @Num ORDER BY [Id] DESC;";
+        int folioId;
+        await using (var cmd = new SqlCommand(findSql, conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@Num", numeroFolio);
+            object? obj = await cmd.ExecuteScalarAsync(ct);
+            if (obj is null || obj == DBNull.Value)
+                throw new KeyNotFoundException($"No existe el Folio #{numeroFolio}.");
+            folioId = Convert.ToInt32(obj);
+        }
+
+        FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+            ?? throw new KeyNotFoundException($"No existe el Folio #{numeroFolio}.");
+
+        if (string.Equals(before.Estado, "Cancelada", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"El Folio #{numeroFolio} se encuentra CANCELADO y no puede entregarse.");
+
+        if (before.Entregado)
+        {
+            string prevDt = before.FechaHoraConfirmacionEntrega?.ToString("dd/MM/yyyy HH:mm") ?? "fecha previa";
+            await tx.CommitAsync(ct);
+            return new ConfirmarEntregaResponse(
+                before,
+                true,
+                $"Folio #{numeroFolio} ya había sido entregado el {prevDt} hrs.");
+        }
+
+        const string updateSql = """
+            UPDATE [pos].[Folios]
+            SET [Entregado] = 1,
+                [FechaHoraConfirmacionEntrega] = SYSDATETIME(),
+                [EntregadoPorUsuarioId] = @Uid,
+                [EntregadoPorNombre] = @UNom
+            WHERE [Id] = @Id;
+            """;
+
+        await using (var cmd = new SqlCommand(updateSql, conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@Uid", usuarioId);
+            cmd.Parameters.AddWithValue("@UNom", string.IsNullOrWhiteSpace(usuarioNombre) ? "Cajera" : usuarioNombre.Trim());
+            cmd.Parameters.AddWithValue("@Id", folioId);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+
+        FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+            ?? throw new InvalidOperationException("Error al recargar folio entregado.");
+
+        await InsertAuditoriaAsync(
+            conn,
+            tx,
+            folioId,
+            "ENTREGA",
+            JsonSerializer.Serialize(new { before.Entregado, before.FechaHoraConfirmacionEntrega }),
+            JsonSerializer.Serialize(new { after.Entregado, after.FechaHoraConfirmacionEntrega, after.EntregadoPorNombre }),
+            $"Entrega confirmada por {usuarioNombre}",
+            usuarioNombre,
+            ct);
+
+        await tx.CommitAsync(ct);
+
+        string dtLabel = after.FechaHoraConfirmacionEntrega?.ToString("dd/MM/yyyy 'a las' HH:mm 'hrs'") ?? "ahora";
+        return new ConfirmarEntregaResponse(
+            after,
+            false,
+            $"Entrega confirmada — Folio #{numeroFolio} entregado el {dtLabel}");
+    }
+
     public async Task<FolioDto> AgregarPartidasMesaAsync(
         int folioId,
         IReadOnlyList<FolioDetalleInput> detalles,
@@ -923,7 +1018,9 @@ public sealed class FolioService
                    [EfectivoRecibido], [Cambio], [ClientRequestId], [Notas],
                    [CasoOperativo], [OrigenPedido], [EsProgramado], [FechaHoraEntrega], [NumeroMesa],
                    [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
-                   [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre]
+                   [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
+                   [TomadoPorUsuarioId], [TomadoPorNombre], [Entregado],
+                   [FechaHoraConfirmacionEntrega], [EntregadoPorUsuarioId], [EntregadoPorNombre]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -978,7 +1075,13 @@ public sealed class FolioService
                 r.IsDBNull(38) ? null : r.GetString(38),
                 r.IsDBNull(39) ? null : r.GetString(39),
                 r.IsDBNull(40) ? null : r.GetInt32(40),
-                r.IsDBNull(41) ? null : r.GetString(41));
+                r.IsDBNull(41) ? null : r.GetString(41),
+                r.IsDBNull(42) ? null : r.GetInt32(42),
+                r.IsDBNull(43) ? null : r.GetString(43),
+                !r.IsDBNull(44) && r.GetBoolean(44),
+                r.IsDBNull(45) ? null : r.GetDateTime(45),
+                r.IsDBNull(46) ? null : r.GetInt32(46),
+                r.IsDBNull(47) ? null : r.GetString(47));
         }
 
         const string detSql = """

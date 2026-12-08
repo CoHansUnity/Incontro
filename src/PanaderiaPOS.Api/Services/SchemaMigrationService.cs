@@ -251,6 +251,27 @@ public sealed class SchemaMigrationService
                     EXEC(N'ALTER TABLE [pos].[Folios] ADD [AutorizadoPorUsuarioId] INT NULL;');
                 IF COL_LENGTH('pos.Folios', 'AutorizadoPorNombre') IS NULL
                     EXEC(N'ALTER TABLE [pos].[Folios] ADD [AutorizadoPorNombre] NVARCHAR(120) NULL;');
+                IF COL_LENGTH('pos.Folios', 'TomadoPorUsuarioId') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [TomadoPorUsuarioId] INT NULL;');
+                IF COL_LENGTH('pos.Folios', 'TomadoPorNombre') IS NULL
+                BEGIN
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [TomadoPorNombre] NVARCHAR(120) NULL;');
+                    EXEC(N'UPDATE f SET f.[TomadoPorUsuarioId] = f.[CajeraId], f.[TomadoPorNombre] = ISNULL(u.[Nombre], N''Mostrador'') FROM [pos].[Folios] f LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId] WHERE f.[TomadoPorNombre] IS NULL;');
+                END
+                IF COL_LENGTH('pos.Folios', 'Entregado') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [Entregado] BIT NOT NULL CONSTRAINT [DF_Folios_Entregado] DEFAULT (0);');
+                IF COL_LENGTH('pos.Folios', 'FechaHoraConfirmacionEntrega') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [FechaHoraConfirmacionEntrega] DATETIME2 NULL;');
+                IF COL_LENGTH('pos.Folios', 'EntregadoPorUsuarioId') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [EntregadoPorUsuarioId] INT NULL;');
+                IF COL_LENGTH('pos.Folios', 'EntregadoPorNombre') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[Folios] ADD [EntregadoPorNombre] NVARCHAR(120) NULL;');
+            END
+
+            IF OBJECT_ID(N'[pos].[CortesCaja]', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('pos.CortesCaja', 'TurnoEtiqueta') IS NULL
+                    EXEC(N'ALTER TABLE [pos].[CortesCaja] ADD [TurnoEtiqueta] NVARCHAR(40) NULL;');
             END
 
             IF OBJECT_ID(N'[admin].[Usuarios]', N'U') IS NOT NULL

@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=62';
-import { showToast } from '../ui/toast.js?v=62';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=63';
+import { showToast } from '../ui/toast.js?v=63';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -116,6 +116,7 @@ export function normalizeFolioForTicket(raw) {
     condicionPago: raw?.condicionPago ?? null,
     detallesPastelJson: raw?.detallesPastelJson ?? null,
     autorizadoPorNombre: raw?.autorizadoPorNombre ?? null,
+    tomadoPorNombre: raw?.tomadoPorNombre ?? null,
     estado: raw?.estado || 'Pagada',
     estadoPago: raw?.estadoPago || (saldoPendiente > 0 ? 'Anticipo' : 'Pagado'),
     metodoPago: raw?.metodoPago || 'Efectivo',
@@ -332,6 +333,9 @@ export function openTicketPreviewModal(folioData, options = {}) {
     `FECHA: ${dt}`,
     `CAJERO: ${folio.cajera}`
   ];
+  if (folio.tomadoPorNombre) {
+    metaLines.push(`ATENDIO: ${folio.tomadoPorNombre}`);
+  }
   for (const line of metaLines) {
     const div = document.createElement('div');
     div.textContent = line;

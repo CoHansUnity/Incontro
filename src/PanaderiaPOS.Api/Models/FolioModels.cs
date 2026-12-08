@@ -115,7 +115,18 @@ public sealed record FolioDto(
     string? CondicionPago = null,
     string? DetallesPastelJson = null,
     int? AutorizadoPorUsuarioId = null,
-    string? AutorizadoPorNombre = null);
+    string? AutorizadoPorNombre = null,
+    int? TomadoPorUsuarioId = null,
+    string? TomadoPorNombre = null,
+    bool Entregado = false,
+    DateTime? FechaHoraConfirmacionEntrega = null,
+    int? EntregadoPorUsuarioId = null,
+    string? EntregadoPorNombre = null);
+
+public sealed record ConfirmarEntregaResponse(
+    FolioDto Folio,
+    bool YaEntregado,
+    string Mensaje);
 
 public sealed record PendientesCobroResponse(
     int Count,

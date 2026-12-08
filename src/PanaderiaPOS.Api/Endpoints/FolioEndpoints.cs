@@ -48,6 +48,44 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/numero/{numeroFolio:int}", async (
+            int numeroFolio,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            FolioDto? folio = await folioService.GetFolioByNumeroAsync(numeroFolio, ct);
+            return folio is null
+                ? Results.NotFound(new { message = $"No existe el Folio #{numeroFolio}." })
+                : Results.Ok(new { folio });
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/numero/{numeroFolio:int}/confirmar-entrega", async (
+            int numeroFolio,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out int usuarioId))
+                return Results.Unauthorized();
+
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                ConfirmarEntregaResponse result = await folioService.ConfirmarEntregaPorNumeroAsync(numeroFolio, usuarioId, operatorName, ct);
+                return Results.Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapPost("/{id:int}/agregar-mesa", async (
             int id,
             IReadOnlyList<FolioDetalleInput> detalles,

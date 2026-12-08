@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=62';
+import { apiRequest } from './httpClient.js?v=63';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -71,3 +71,16 @@ export async function verificarTransferencia(id) {
     method: 'PATCH'
   });
 }
+
+export async function fetchFolioByNumero(numeroFolio) {
+  return apiRequest(`/api/folios/numero/${encodeURIComponent(numeroFolio)}`, {
+    method: 'GET'
+  });
+}
+
+export async function confirmarEntregaFolio(numeroFolio) {
+  return apiRequest(`/api/folios/numero/${encodeURIComponent(numeroFolio)}/confirmar-entrega`, {
+    method: 'POST'
+  });
+}
+

@@ -45,13 +45,17 @@ public sealed class CorteService
             ? (fondoContado.Value - summary.EfectivoEsperado)
             : 0m;
 
+        string turnoEtiqueta = !string.IsNullOrWhiteSpace(req.TurnoEtiqueta)
+            ? req.TurnoEtiqueta.Trim()
+            : (tipo == "Z" ? "Cierre del Día" : (DateTime.Now.Hour < 15 ? "Matutino" : "Vespertino"));
+
         const string insertSql = """
             INSERT INTO [pos].[CortesCaja] (
                 [TipoCorte], [FolioInicial], [FolioFinal],
                 [TotalMostrador], [TotalDomicilio],
                 [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
                 [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
-                [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado]
+                [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado], [TurnoEtiqueta]
             )
             OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
             VALUES (
@@ -59,7 +63,7 @@ public sealed class CorteService
                 @TotalMostrador, @TotalDomicilio,
                 @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
                 @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
-                @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado
+                @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado, @TurnoEtiqueta
             );
             """;
 
@@ -81,6 +85,7 @@ public sealed class CorteService
         cmd.Parameters.AddWithValue("@TurnoId", (object?)summary.TurnoId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@FondoInicial", summary.FondoInicial);
         cmd.Parameters.AddWithValue("@FondoSalidaContado", (object?)fondoContado ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@TurnoEtiqueta", turnoEtiqueta);
 
         await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
         await r.ReadAsync(ct);
@@ -133,7 +138,8 @@ public sealed class CorteService
             Id = id,
             FechaCorte = fecha,
             FondoSalidaContado = fondoContado,
-            Diferencia = diferencia
+            Diferencia = diferencia,
+            TurnoEtiqueta = turnoEtiqueta
         };
         string? warning = tipo == "Z" && saved.FoliosPendientesCount > 0
             ? $"Atención: quedaron {saved.FoliosPendientesCount} folio(s) pendientes (EnRuta/Abierta) sin liquidar."
@@ -151,14 +157,17 @@ public sealed class CorteService
         await conn.OpenAsync(ct);
 
         const string sql = """
-            SELECT [Id], [TipoCorte], [FolioInicial], [FolioFinal],
-                   [TotalMostrador], [TotalDomicilio],
-                   [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
-                   [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
-                   [Usuario], [FechaCorte], [Notas]
-            FROM [pos].[CortesCaja]
-            WHERE CAST([FechaCorte] AS DATE) BETWEEN @Desde AND @Hasta
-            ORDER BY [FechaCorte] DESC, [Id] DESC;
+            SELECT c.[Id], c.[TipoCorte], c.[FolioInicial], c.[FolioFinal],
+                   c.[TotalMostrador], c.[TotalDomicilio],
+                   c.[TotalEfectivo], c.[TotalTransferencia], c.[TotalTarjeta], c.[TotalPrecioAbierto],
+                   c.[FoliosPagadosCount], c.[FoliosPendientesCount], c.[FoliosCanceladosCount],
+                   c.[Usuario], c.[FechaCorte], c.[Notas],
+                   c.[TurnoId], c.[FondoInicial], c.[FondoSalidaContado],
+                   c.[TurnoEtiqueta], t.[EfectivoEsperado], t.[Diferencia]
+            FROM [pos].[CortesCaja] c
+            LEFT JOIN [pos].[TurnosCaja] t ON t.[Id] = c.[TurnoId]
+            WHERE CAST(c.[FechaCorte] AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY c.[FechaCorte] DESC, c.[Id] DESC;
             """;
 
         var list = new List<CorteResumenDto>();
@@ -169,9 +178,19 @@ public sealed class CorteService
         await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
         {
+            string tipo = r.GetString(1);
+            DateTime fecha = r.GetDateTime(14);
+            decimal fi = r.IsDBNull(17) ? 0m : r.GetDecimal(17);
+            decimal? fsc = r.IsDBNull(18) ? null : r.GetDecimal(18);
+            string turnoEt = !r.IsDBNull(19) && !string.IsNullOrWhiteSpace(r.GetString(19))
+                ? r.GetString(19)
+                : (tipo == "Z" ? "Cierre del Día" : (fecha.Hour < 15 ? "Matutino" : "Vespertino"));
+            decimal efEsp = r.IsDBNull(20) ? (fi + r.GetDecimal(6)) : r.GetDecimal(20);
+            decimal diff = r.IsDBNull(21) ? (fsc.HasValue ? fsc.Value - efEsp : 0m) : r.GetDecimal(21);
+
             list.Add(new CorteResumenDto(
                 r.GetInt32(0),
-                r.GetString(1),
+                tipo,
                 r.GetInt32(2),
                 r.GetInt32(3),
                 r.GetDecimal(4),
@@ -184,8 +203,11 @@ public sealed class CorteService
                 r.GetInt32(11),
                 r.GetInt32(12),
                 r.GetString(13),
-                r.GetDateTime(14),
-                r.IsDBNull(15) ? null : r.GetString(15)));
+                fecha,
+                r.IsDBNull(15) ? null : r.GetString(15),
+                0m, 0m, 0m, 0m, 0, null,
+                r.IsDBNull(16) ? null : r.GetInt32(16),
+                fi, 0m, 0m, efEsp, fsc, diff, null, 0, turnoEt));
         }
 
         return list;

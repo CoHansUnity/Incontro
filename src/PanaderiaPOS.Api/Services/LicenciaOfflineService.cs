@@ -90,7 +90,7 @@ public sealed class LicenciaOfflineService
             string tokenHash = TerminalService.ComputeSha256Hex(rawTerminalToken.Trim());
             const string termSql = """
                 SELECT TOP 1 [Id], [Activa]
-                FROM [admin].[Terminales]
+                FROM [admin].[TerminalesAutorizadas]
                 WHERE [TokenHash] = @TokenHash;
                 """;
             await using var termCmd = new SqlCommand(termSql, conn);

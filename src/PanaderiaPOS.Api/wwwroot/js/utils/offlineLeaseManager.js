@@ -1,5 +1,5 @@
-import { IDB_DB_NAME } from '../offline/schema.js?v=65';
-import { clearTerminalToken, getTerminalTokenSync } from '../offline/terminalStorage.js?v=65';
+import { IDB_DB_NAME } from '../offline/schema.js?v=66';
+import { clearTerminalToken, getTerminalTokenSync } from '../offline/terminalStorage.js?v=66';
 
 const LEASE_STORAGE_KEY = 'incontro_offline_lease';
 const LAST_GOOD_UTC_KEY = 'incontro_last_known_good_utc';
@@ -232,7 +232,7 @@ export async function wipeDeviceAuthAndCaches() {
 }
 
 export async function renewOfflineLeaseOnline() {
-  const jwt = localStorage.getItem(JWT_STORAGE_KEY);
+  const jwt = sessionStorage.getItem(JWT_STORAGE_KEY) || localStorage.getItem(JWT_STORAGE_KEY);
   if (!jwt) {
     return { ok: false, skipped: true };
   }

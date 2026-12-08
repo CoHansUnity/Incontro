@@ -5,13 +5,13 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=61';
-import { verificarTransferencia } from '../api/folioApi.js?v=61';
-import { printCorteByConfig } from '../services/printClient.js?v=61';
-import { showToast } from './toast.js?v=61';
-import { uiModal } from './uiModal.js?v=61';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=61';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=61';
+} from '../api/corteApi.js?v=62';
+import { verificarTransferencia } from '../api/folioApi.js?v=62';
+import { printCorteByConfig } from '../services/printClient.js?v=62';
+import { showToast } from './toast.js?v=62';
+import { uiModal } from './uiModal.js?v=62';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=62';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=62';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';

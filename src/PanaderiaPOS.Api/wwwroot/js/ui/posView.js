@@ -1,20 +1,20 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=61';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=61';
-import { createCliente } from '../api/clientesApi.js?v=61';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=61';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=61';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=61';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=61';
-import { sqliteClient } from '../offline/sqliteClient.js?v=61';
-import { syncQueue } from '../offline/syncQueue.js?v=61';
-import { CartManager } from './cartManager.js?v=61';
-import { mountPosCortesPanel } from './cortesView.js?v=61';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=61';
-import { createOpenPriceNumpadController } from './numpadController.js?v=61';
-import { mountSoporteView } from './soporteView.js?v=61';
-import { showToast } from './toast.js?v=61';
-import { uiModal } from './uiModal.js?v=61';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=61';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=62';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=62';
+import { createCliente } from '../api/clientesApi.js?v=62';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=62';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=62';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=62';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=62';
+import { sqliteClient } from '../offline/sqliteClient.js?v=62';
+import { syncQueue } from '../offline/syncQueue.js?v=62';
+import { CartManager } from './cartManager.js?v=62';
+import { mountPosCortesPanel } from './cortesView.js?v=62';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=62';
+import { createOpenPriceNumpadController } from './numpadController.js?v=62';
+import { mountSoporteView } from './soporteView.js?v=62';
+import { showToast } from './toast.js?v=62';
+import { uiModal } from './uiModal.js?v=62';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=62';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -24,7 +24,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=61';
+} from '../utils/ticketPreview.js?v=62';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -65,7 +65,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html');
+  const response = await fetch('/views/pos.html?v=62');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -1799,12 +1799,26 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       addSumRow('TOTAL:', formatMxn(netTotal), true);
     }
 
+    const keepCustomMethod =
+      selectedCaso === 'Consumos' ||
+      (selectedClienteObj?.condicionPago && selectedClienteObj.condicionPago !== 'Contado');
+    if (!keepCustomMethod && selectedMetodoPago !== 'Efectivo') {
+      selectMetodoPagoBtn('Efectivo');
+    }
+
     syncConfirmButtonLabel();
     syncTransferBoxVisibility();
     updateTotals();
     if (!confirmarVentaModal.open) {
       confirmarVentaModal.showModal();
     }
+    requestAnimationFrame(() => {
+      if (selectedCaso === 'Domicilio' && domicilioContraEntrega) {
+        domicilioPagaConInput?.focus();
+      } else if (cashBox && !cashBox.classList.contains('hidden')) {
+        cashReceivedInput?.focus();
+      }
+    });
   }
 
   btnCloseConfirmVentaModal?.addEventListener('click', () => confirmarVentaModal?.close());

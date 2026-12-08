@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=63';
+import { apiRequest } from './httpClient.js?v=64';
 
 export async function fetchUsuarios() {
   return apiRequest('/api/superadmin/usuarios', { method: 'GET' });
@@ -73,4 +73,15 @@ export async function revocarTerminal(id) {
 
 export async function deleteTerminal(id) {
   return apiRequest(`/api/terminales/${id}`, { method: 'DELETE' });
+}
+
+export async function fetchLicenciaPolicy() {
+  return apiRequest('/api/superadmin/licencia', { method: 'GET' });
+}
+
+export async function updateLicenciaPolicy(payload) {
+  return apiRequest('/api/superadmin/licencia', {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  });
 }

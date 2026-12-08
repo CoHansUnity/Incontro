@@ -1,15 +1,16 @@
-import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=63';
-import { createFolio } from './api/folioApi.js?v=63';
-import { getAuthToken } from './api/httpClient.js?v=63';
-import { checkServerHealth } from './api/syncApi.js?v=63';
-import { sqliteClient } from './offline/sqliteClient.js?v=63';
-import { syncQueue } from './offline/syncQueue.js?v=63';
-import { renderAuthView } from './ui/authView.js?v=63';
-import { renderPosView } from './ui/posView.js?v=63';
-import { renderAdminView } from './ui/adminView.js?v=63';
-import { renderSuperAdminView } from './ui/superadminView.js?v=63';
-import { initNetworkBanner, setNetworkOnlineStatus } from './services/networkBanner.js?v=63';
-import { showToast } from './ui/toast.js?v=63';
+import { fetchCurrentSession, logoutSession, renovarSesion } from './api/authApi.js?v=64';
+import { createFolio } from './api/folioApi.js?v=64';
+import { getAuthToken } from './api/httpClient.js?v=64';
+import { checkServerHealth } from './api/syncApi.js?v=64';
+import { sqliteClient } from './offline/sqliteClient.js?v=64';
+import { syncQueue } from './offline/syncQueue.js?v=64';
+import { renderAuthView } from './ui/authView.js?v=64';
+import { renderPosView } from './ui/posView.js?v=64';
+import { renderAdminView } from './ui/adminView.js?v=64';
+import { renderSuperAdminView } from './ui/superadminView.js?v=64';
+import { initNetworkBanner, setNetworkOnlineStatus } from './services/networkBanner.js?v=64';
+import { showToast } from './ui/toast.js?v=64';
+import { validateOfflineLease, renewOfflineLeaseOnline } from './utils/offlineLeaseManager.js?v=64';
 
 const appRoot = document.getElementById('app-root');
 const networkBadge = document.getElementById('network-badge');
@@ -164,6 +165,68 @@ function touchActivity() {
   lastActivityAt = Date.now();
 }
 
+function showOfflineLeaseLock(code, message) {
+  const overlay = document.getElementById('offline-lease-lock-overlay');
+  const titleEl = document.getElementById('offline-lease-lock-title');
+  const msgEl = document.getElementById('offline-lease-lock-message');
+  const statusEl = document.getElementById('offline-lease-lock-status');
+  if (!overlay) return;
+
+  if (titleEl) {
+    if (code === 'RELOJ_ALTERADO') titleEl.textContent = 'Reloj del Dispositivo Alterado';
+    else if (code === 'TERMINAL_REVOCADA') titleEl.textContent = 'Terminal Revocada';
+    else if (code === 'LICENCIA_SUSPENDIDA') titleEl.textContent = 'Licencia Suspendida';
+    else titleEl.textContent = 'Vigencia Offline Expirada';
+  }
+  if (msgEl && message) {
+    msgEl.textContent = message;
+  }
+  if (statusEl) {
+    statusEl.textContent = navigator.onLine ? 'Estado: En línea (requiere revalidación)' : 'Estado: Sin conexión a internet';
+  }
+  overlay.classList.remove('hidden');
+}
+
+function hideOfflineLeaseLock() {
+  const overlay = document.getElementById('offline-lease-lock-overlay');
+  const statusEl = document.getElementById('offline-lease-lock-status');
+  overlay?.classList.add('hidden');
+  if (statusEl) statusEl.textContent = '';
+}
+
+async function checkAndEnforceOfflineLease() {
+  if (navigator.onLine && getAuthToken()) {
+    try {
+      const res = await renewOfflineLeaseOnline();
+      if (res.revoked) {
+        showOfflineLeaseLock(res.code, res.message);
+        await showLogin();
+        return false;
+      }
+      if (res.ok) {
+        hideOfflineLeaseLock();
+        return true;
+      }
+    } catch {
+      // Fall through to offline lease validation on transient error
+    }
+  }
+
+  const check = await validateOfflineLease();
+  if (!check.valid) {
+    // Allow online login screen when there is simply no lease yet on a fresh browser
+    if (navigator.onLine && check.code === 'SIN_LEASE') {
+      hideOfflineLeaseLock();
+      return true;
+    }
+    showOfflineLeaseLock(check.code, check.message);
+    return false;
+  }
+
+  hideOfflineLeaseLock();
+  return true;
+}
+
 function setupSilentSessionRenewal() {
   const events = ['pointerdown', 'keydown', 'touchstart', 'click'];
   for (const evt of events) {
@@ -183,6 +246,61 @@ function setupSilentSessionRenewal() {
       // Ignorar errores transitorios para no interrumpir operación en mostrador
     }
   }, THIRTY_MIN_MS);
+
+  const FIVE_MIN_MS = 5 * 60 * 1000;
+  setInterval(() => {
+    checkAndEnforceOfflineLease().catch(() => {});
+  }, FIVE_MIN_MS);
+}
+
+function setupOfflineLeaseLockHandlers() {
+  const retryBtn = document.getElementById('btn-retry-offline-lease');
+  const statusEl = document.getElementById('offline-lease-lock-status');
+
+  window.addEventListener('incontro:lease-revoked', async (ev) => {
+    const detail = ev?.detail || {};
+    showOfflineLeaseLock(detail.code || 'TERMINAL_REVOCADA', detail.message);
+    await showLogin();
+  });
+
+  retryBtn?.addEventListener('click', async () => {
+    if (!navigator.onLine) {
+      if (statusEl) statusEl.textContent = 'Aún sin conexión. Verifica el Wi-Fi o datos e intenta de nuevo.';
+      return;
+    }
+
+    retryBtn.disabled = true;
+    if (statusEl) statusEl.textContent = 'Verificando conexión y licencia con el servidor...';
+    try {
+      await checkServerHealth();
+      if (!getAuthToken()) {
+        hideOfflineLeaseLock();
+        await showLogin();
+        showToast('Conexión restablecida. Inicia sesión para renovar tu licencia offline.', 'info');
+        return;
+      }
+
+      const res = await renewOfflineLeaseOnline();
+      if (res.revoked) {
+        showOfflineLeaseLock(res.code, res.message);
+        if (statusEl) statusEl.textContent = res.message || 'Acceso bloqueado por el administrador.';
+        await showLogin();
+        return;
+      }
+
+      if (res.ok) {
+        hideOfflineLeaseLock();
+        showToast('Licencia offline renovada correctamente.', 'success');
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = res.message || 'No se pudo validar la licencia.';
+    } catch {
+      if (statusEl) statusEl.textContent = 'El servidor no respondió. Intenta nuevamente en unos segundos.';
+    } finally {
+      retryBtn.disabled = false;
+    }
+  });
 }
 
 function setupAboutModal() {
@@ -224,9 +342,13 @@ async function bootstrap() {
 
   window.addEventListener('online', async () => {
     updateNetworkStatus();
+    await checkAndEnforceOfflineLease();
     await tryFlushOutbox();
   });
-  window.addEventListener('offline', updateNetworkStatus);
+  window.addEventListener('offline', async () => {
+    updateNetworkStatus();
+    await checkAndEnforceOfflineLease();
+  });
   initNetworkBanner();
   updateNetworkStatus();
 
@@ -235,6 +357,7 @@ async function bootstrap() {
   document.getElementById('nav-pos')?.addEventListener('click', () => navigateSuperAdmin('pos'));
 
   setupAboutModal();
+  setupOfflineLeaseLockHandlers();
   setupSilentSessionRenewal();
 
   await registerServiceWorker();
@@ -252,6 +375,7 @@ async function bootstrap() {
   }
 
   await updateSyncQueueBadge();
+  await checkAndEnforceOfflineLease();
 
   if (getAuthToken() && navigator.onLine) {
     try {

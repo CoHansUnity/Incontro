@@ -21,6 +21,37 @@ public static class UsuariosEndpoints
 
     public static IEndpointRouteBuilder MapUsuariosEndpoints(this IEndpointRouteBuilder app)
     {
+        RouteGroupBuilder licenciaGroup = app.MapGroup("/api/superadmin/licencia")
+            .RequireAuthorization("SuperAdminAccess")
+            .WithTags("SuperAdmin");
+
+        licenciaGroup.MapGet("/", async (LicenciaOfflineService licenciaService, CancellationToken ct) =>
+        {
+            LicenciaPolicyDto policy = await licenciaService.GetPolicyAsync(ct);
+            return Results.Ok(policy);
+        });
+
+        licenciaGroup.MapPut("/", async (
+            UpdateLicenciaPolicyRequest request,
+            LicenciaOfflineService licenciaService,
+            CancellationToken ct) =>
+        {
+            if (request.DiasVigenciaOffline < 1 || request.DiasVigenciaOffline > 30)
+            {
+                return Results.BadRequest(new { message = "Los días de vigencia offline deben estar entre 1 y 30." });
+            }
+
+            string estadoNorm = (request.EstadoLicencia ?? string.Empty).Trim();
+            if (!string.Equals(estadoNorm, "Activa", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(estadoNorm, "Suspendida", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.BadRequest(new { message = "EstadoLicencia debe ser 'Activa' o 'Suspendida'." });
+            }
+
+            LicenciaPolicyDto updated = await licenciaService.UpdatePolicyAsync(request, ct);
+            return Results.Ok(updated);
+        });
+
         RouteGroupBuilder usersGroup = app.MapGroup("/api/superadmin/usuarios")
             .RequireAuthorization("SuperAdminAccess")
             .WithTags("SuperAdmin");

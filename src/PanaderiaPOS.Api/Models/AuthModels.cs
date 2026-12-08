@@ -23,7 +23,8 @@ public sealed record AuthSessionResponse(
     string Rol,
     DateTime ExpiresAtUtc,
     string? TerminalToken = null,
-    string? NombreTerminal = null);
+    string? NombreTerminal = null,
+    OfflineLeaseDto? OfflineLease = null);
 
 public sealed record UsuarioRecord(
     int Id,

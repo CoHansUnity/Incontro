@@ -23,6 +23,7 @@ builder.Services.AddScoped<TerminalService>();
 builder.Services.AddScoped<ImpresoraService>();
 builder.Services.AddScoped<CajaService>();
 builder.Services.AddScoped<ExcelReportService>();
+builder.Services.AddScoped<LicenciaOfflineService>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddEndpointsApiExplorer();

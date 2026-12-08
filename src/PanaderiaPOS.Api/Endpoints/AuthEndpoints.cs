@@ -19,6 +19,7 @@ public static class AuthEndpoints
             JwtTokenService tokenService,
             LoginLockoutService lockoutService,
             TerminalService terminalService,
+            LicenciaOfflineService licenciaService,
             CancellationToken ct) =>
         {
             string clientIp = ClientIpResolver.Resolve(httpContext);
@@ -36,8 +37,12 @@ public static class AuthEndpoints
             bool terminalOk = await terminalService.ValidateAndTouchTerminalAsync(terminalToken, ct);
             if (!terminalOk)
             {
+                string code = string.IsNullOrWhiteSpace(terminalToken) ? "TERMINAL_NO_AUTORIZADA" : "TERMINAL_REVOCADA";
+                string msg = string.IsNullOrWhiteSpace(terminalToken)
+                    ? "Este dispositivo no está autorizado. Solicita a un administrador vincularlo nuevamente."
+                    : "Esta terminal fue revocada remotamente.";
                 return Results.Json(
-                    new { code = "TERMINAL_NO_AUTORIZADA", message = "Este dispositivo no está autorizado. Solicita a un administrador vincularlo nuevamente." },
+                    new { code, message = msg },
                     statusCode: StatusCodes.Status403Forbidden);
             }
 
@@ -84,7 +89,20 @@ public static class AuthEndpoints
             }
 
             lockoutService.Reset(clientIp);
-            return Results.Ok(tokenService.CreateToken(matchedUser, fromLinkedTerminal: true));
+            (bool leaseOk, string? leaseCode, string? leaseMsg, OfflineLeaseDto? lease) =
+                await licenciaService.IssueLeaseAsync(terminalToken, matchedUser.Id, ct);
+            if (!leaseOk)
+            {
+                return Results.Json(
+                    new { code = leaseCode, message = leaseMsg },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            AuthSessionResponse pinSession = tokenService.CreateToken(matchedUser, fromLinkedTerminal: true) with
+            {
+                OfflineLease = lease
+            };
+            return Results.Ok(pinSession);
         })
         .AllowAnonymous()
         .RequireRateLimiting("auth-login-policy");
@@ -96,6 +114,7 @@ public static class AuthEndpoints
             JwtTokenService tokenService,
             LoginLockoutService lockoutService,
             TerminalService terminalService,
+            LicenciaOfflineService licenciaService,
             CancellationToken ct) =>
         {
             string clientIp = ClientIpResolver.Resolve(httpContext);
@@ -170,6 +189,21 @@ public static class AuthEndpoints
                 string? ua = httpContext.Request.Headers.UserAgent.FirstOrDefault();
                 (_, string termToken, string savedName) = await terminalService.RegisterTerminalAsync(deviceName, ua, clientIp, ct);
                 session = session with { TerminalToken = termToken, NombreTerminal = savedName };
+            }
+
+            string? leaseTerminalToken = session.TerminalToken ?? (hasLinkedTerminal ? terminalToken : null);
+            (bool leaseOk, string? leaseCode, string? leaseMsg, OfflineLeaseDto? lease) =
+                await licenciaService.IssueLeaseAsync(leaseTerminalToken, user.Id, ct);
+            if (!leaseOk && !string.Equals(user.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Json(
+                    new { code = leaseCode, message = leaseMsg },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            if (lease is not null)
+            {
+                session = session with { OfflineLease = lease };
             }
 
             return Results.Ok(session);
@@ -281,6 +315,43 @@ public static class AuthEndpoints
                 rol = user.FindFirstValue(ClaimTypes.Role),
                 schemaScope = user.FindFirstValue("schema_scope")
             });
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/renovar-lease-offline", async (
+            RenovarLeaseRequest? request,
+            ClaimsPrincipal principal,
+            HttpContext httpContext,
+            LicenciaOfflineService licenciaService,
+            CancellationToken ct) =>
+        {
+            string? terminalToken = httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(terminalToken))
+                terminalToken = request?.TerminalToken;
+
+            int? userId = int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out int parsedId)
+                ? parsedId
+                : null;
+            string? rol = principal.FindFirstValue(ClaimTypes.Role);
+
+            (bool leaseOk, string? leaseCode, string? leaseMsg, OfflineLeaseDto? lease) =
+                await licenciaService.IssueLeaseAsync(terminalToken, userId, ct);
+
+            if (!leaseOk)
+            {
+                // Allow SuperAdmin without terminal revocation to still manage license if suspended
+                if (string.Equals(rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(leaseCode, "LICENCIA_SUSPENDIDA", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Results.Ok(new { offlineLease = (OfflineLeaseDto?)null, estadoLicencia = "Suspendida", message = leaseMsg });
+                }
+
+                return Results.Json(
+                    new { code = leaseCode, message = leaseMsg },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            return Results.Ok(new { offlineLease = lease });
         })
         .RequireAuthorization("PosAccess");
 

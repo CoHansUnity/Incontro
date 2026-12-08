@@ -256,7 +256,7 @@
           </div>
           <div class="sa-ha-row">
             <span>Versión App Shell</span>
-            <strong id="ha-sw-version">v55</strong>
+            <strong id="ha-sw-version">v64</strong>
           </div>
         </div>
 
@@ -275,6 +275,32 @@
             <strong id="ha-total-folios">-</strong>
           </div>
           <p id="ha-db-alert" class="sa-ha-alert hidden">Alerta: la base de datos supera el 75 % del límite de 10 GB.</p>
+        </div>
+
+        <div class="sa-ha-card">
+          <h3 class="sa-ha-card-title">Control de Licencia y Vigencia Offline</h3>
+          <form id="licencia-policy-form" class="form-stack">
+            <label class="field-label" for="lic-estado">
+              Estado de Licencia
+              <select id="lic-estado" class="input-field">
+                <option value="Activa">Activa</option>
+                <option value="Suspendida">Suspendida</option>
+              </select>
+            </label>
+            <label class="field-label" for="lic-dias">
+              Días de Vigencia Offline (1–30)
+              <input id="lic-dias" type="number" min="1" max="30" step="1" value="7" class="input-field" required />
+            </label>
+            <label class="field-label" for="lic-mensaje">
+              Mensaje de Bloqueo
+              <textarea id="lic-mensaje" rows="2" maxlength="300" class="input-field"></textarea>
+            </label>
+            <div class="sa-ha-row">
+              <span>Última Actualización</span>
+              <strong id="lic-actualizado">-</strong>
+            </div>
+            <button id="btn-save-licencia" type="submit" class="btn btn-primary btn-sm">Guardar Política de Licencia</button>
+          </form>
         </div>
       </div>
     </article>

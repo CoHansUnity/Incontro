@@ -50,7 +50,8 @@ public sealed record CatalogoSyncResponse(
     IReadOnlyList<CategoriaDto> Categorias,
     IReadOnlyList<ProductoDto> Productos,
     IReadOnlyList<ClienteDto> Clientes,
-    DateTime SyncedAtUtc);
+    DateTime SyncedAtUtc,
+    OfflineLeaseDto? OfflineLease = null);
 
 public sealed record UpsertProductoRequest(
     string Codigo,

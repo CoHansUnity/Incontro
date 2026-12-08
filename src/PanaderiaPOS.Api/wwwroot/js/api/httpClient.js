@@ -1,4 +1,5 @@
-import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=63';
+import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=64';
+import { saveOfflineLease, wipeDeviceAuthAndCaches } from '../utils/offlineLeaseManager.js?v=64';
 
 const TOKEN_STORAGE_KEY = 'panaderia_pos_jwt';
 
@@ -111,6 +112,12 @@ export async function apiRequest(url, options = {}) {
 
     if (!response.ok) {
       const data = payload && typeof payload === 'object' ? payload : null;
+      if (response.status === 403 && data && (data.code === 'TERMINAL_REVOCADA' || data.code === 'LICENCIA_SUSPENDIDA')) {
+        await wipeDeviceAuthAndCaches();
+        window.dispatchEvent(new CustomEvent('incontro:lease-revoked', {
+          detail: { code: data.code, message: data.message }
+        }));
+      }
       const rawSafe = typeof payload === 'string' && !looksLikeHtml(payload, contentType) ? payload.trim() : '';
       const message =
         data?.message ||
@@ -123,6 +130,10 @@ export async function apiRequest(url, options = {}) {
       error.status = response.status;
       error.payload = payload;
       throw error;
+    }
+
+    if (payload && typeof payload === 'object' && payload.offlineLease) {
+      await saveOfflineLease(payload.offlineLease);
     }
 
     return payload;

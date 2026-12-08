@@ -46,8 +46,26 @@ public static class CatalogoEndpoints
         .RequireAuthorization("AdminAccess")
         .DisableAntiforgery();
 
-        group.MapGet("/sync", async (SqlConnectionFactory dbFactory, CancellationToken ct) =>
+        group.MapGet("/sync", async (
+            SqlConnectionFactory dbFactory,
+            HttpContext httpContext,
+            ClaimsPrincipal principal,
+            LicenciaOfflineService licenciaService,
+            CancellationToken ct) =>
         {
+            string? terminalToken = httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+            int? userId = int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out int parsedId)
+                ? parsedId
+                : null;
+            (bool leaseOk, string? leaseCode, string? leaseMsg, OfflineLeaseDto? offlineLease) =
+                await licenciaService.IssueLeaseAsync(terminalToken, userId, ct);
+            if (!leaseOk)
+            {
+                return Results.Json(
+                    new { code = leaseCode, message = leaseMsg },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
             await using SqlConnection conn = dbFactory.CreateConnection();
             await conn.OpenAsync(ct);
 
@@ -128,7 +146,7 @@ public static class CatalogoEndpoints
                 }
             }
 
-            return Results.Ok(new CatalogoSyncResponse(categorias, productos, clientes, DateTime.UtcNow));
+            return Results.Ok(new CatalogoSyncResponse(categorias, productos, clientes, DateTime.UtcNow, offlineLease));
         })
         .RequireAuthorization("PosAccess");
 

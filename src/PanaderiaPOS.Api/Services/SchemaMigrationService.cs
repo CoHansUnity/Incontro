@@ -281,9 +281,31 @@ public sealed class SchemaMigrationService
                 IF NOT EXISTS (SELECT 1 FROM [admin].[Usuarios] WHERE [PuedeAutorizarDescuentos] = 1)
                     EXEC(N'UPDATE TOP (2) [admin].[Usuarios] SET [PuedeAutorizarDescuentos] = 1 WHERE [Activo] = 1 AND [Rol] IN (N''SuperAdmin'', N''Administrador'');');
             END
+
+            IF OBJECT_ID(N'[admin].[ConfiguracionLicencia]', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [admin].[ConfiguracionLicencia] (
+                    [Id] INT NOT NULL CONSTRAINT [PK_ConfiguracionLicencia] PRIMARY KEY,
+                    [EstadoLicencia] NVARCHAR(20) NOT NULL CONSTRAINT [DF_ConfiguracionLicencia_Estado] DEFAULT (N'Activa'),
+                    [DiasVigenciaOffline] INT NOT NULL CONSTRAINT [DF_ConfiguracionLicencia_Dias] DEFAULT (7),
+                    [SecretoFirma] NVARCHAR(128) NOT NULL,
+                    [MensajeBloqueo] NVARCHAR(300) NOT NULL CONSTRAINT [DF_ConfiguracionLicencia_Mensaje] DEFAULT (N'Licencia offline expirada o suspendida. Conéctate a internet para validar tu terminal.'),
+                    [ActualizadoUtc] DATETIME2 NOT NULL CONSTRAINT [DF_ConfiguracionLicencia_Actualizado] DEFAULT (SYSUTCDATETIME())
+                );
+            END
+
+            IF NOT EXISTS (SELECT 1 FROM [admin].[ConfiguracionLicencia] WHERE [Id] = 1)
+            BEGIN
+                INSERT INTO [admin].[ConfiguracionLicencia]
+                    ([Id], [EstadoLicencia], [DiasVigenciaOffline], [SecretoFirma], [MensajeBloqueo], [ActualizadoUtc])
+                VALUES
+                    (1, N'Activa', 7, @DefaultSecret, N'Licencia offline expirada o suspendida. Conéctate a internet para validar tu terminal.', SYSUTCDATETIME());
+            END
             """;
 
+        var defaultSecret = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
         await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@DefaultSecret", defaultSecret);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 }

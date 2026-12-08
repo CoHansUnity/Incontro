@@ -1,19 +1,21 @@
-import { logoutSession } from '../api/authApi.js?v=63';
-import { checkServerHealth } from '../api/syncApi.js?v=63';
+import { logoutSession } from '../api/authApi.js?v=64';
+import { checkServerHealth } from '../api/syncApi.js?v=64';
 import {
   changeUsuarioAutorizaDescuentos,
   changeUsuarioEstado,
   changeUsuarioPin,
   createUsuario,
   deleteUsuario,
+  fetchLicenciaPolicy,
   fetchUsuarios,
+  updateLicenciaPolicy,
   updateUsuario
-} from '../api/usuariosApi.js?v=63';
-import { syncQueue } from '../offline/syncQueue.js?v=63';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=63';
-import { mountImpresorasSection } from './impresorasSection.js?v=63';
-import { showToast } from './toast.js?v=63';
-import { uiModal } from './uiModal.js?v=63';
+} from '../api/usuariosApi.js?v=64';
+import { syncQueue } from '../offline/syncQueue.js?v=64';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=64';
+import { mountImpresorasSection } from './impresorasSection.js?v=64';
+import { showToast } from './toast.js?v=64';
+import { uiModal } from './uiModal.js?v=64';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -501,5 +503,60 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     }
   });
 
-  await Promise.allSettled([loadUsers(), terminalesCtrl.reload(), loadHaDiagnostics()]);
+  async function loadLicenciaPolicy() {
+    const estadoEl = document.getElementById('lic-estado');
+    const diasEl = document.getElementById('lic-dias');
+    const msgEl = document.getElementById('lic-mensaje');
+    const actEl = document.getElementById('lic-actualizado');
+    if (!estadoEl || !diasEl || !msgEl) return;
+
+    try {
+      const policy = await fetchLicenciaPolicy();
+      estadoEl.value = policy.estadoLicencia || 'Activa';
+      diasEl.value = String(policy.diasVigenciaOffline ?? 7);
+      msgEl.value = policy.mensajeBloqueo || '';
+      if (actEl) {
+        actEl.textContent = policy.actualizadoUtc
+          ? new Date(policy.actualizadoUtc).toLocaleString('es-MX')
+          : '-';
+      }
+    } catch {
+      if (actEl) actEl.textContent = 'No disponible';
+    }
+  }
+
+  document.getElementById('licencia-policy-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const estadoEl = document.getElementById('lic-estado');
+    const diasEl = document.getElementById('lic-dias');
+    const msgEl = document.getElementById('lic-mensaje');
+    const saveBtn = document.getElementById('btn-save-licencia');
+    if (!estadoEl || !diasEl || !msgEl) return;
+
+    const dias = Number.parseInt(diasEl.value, 10);
+    if (!Number.isFinite(dias) || dias < 1 || dias > 30) {
+      showToast('Los días de vigencia offline deben estar entre 1 y 30.', 'error');
+      return;
+    }
+
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      const updated = await updateLicenciaPolicy({
+        estadoLicencia: estadoEl.value,
+        diasVigenciaOffline: dias,
+        mensajeBloqueo: msgEl.value.trim()
+      });
+      const actEl = document.getElementById('lic-actualizado');
+      if (actEl && updated.actualizadoUtc) {
+        actEl.textContent = new Date(updated.actualizadoUtc).toLocaleString('es-MX');
+      }
+      showToast('Política de licencia offline actualizada.', 'success');
+    } catch (err) {
+      showToast(err.message || 'No se pudo guardar la política de licencia', 'error');
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  });
+
+  await Promise.allSettled([loadUsers(), terminalesCtrl.reload(), loadHaDiagnostics(), loadLicenciaPolicy()]);
 }

@@ -634,3 +634,219 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* --- Tickets de Soporte (estilo Kookay en paleta crema/café Incontro) --- */
+.soporte-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.soporte-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.soporte-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.soporte-kpi-card {
+  background: #fdf9f4;
+  border: 1px solid #e6d8c8;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.soporte-kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6b5340;
+}
+
+.soporte-kpi-val {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #2f2014;
+}
+
+.soporte-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) minmax(140px, 1fr) minmax(140px, 1fr) auto;
+  gap: 10px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .soporte-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.soporte-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.soporte-badge-error { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.soporte-badge-mejora { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.soporte-badge-sugerencia { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.soporte-badge-otro { background: #f3f4f6; color: #4b5563; border-color: #d1d5db; }
+
+.soporte-badge-pendiente { background: #f5efe6; color: #6b5340; border-color: #decbb5; }
+.soporte-badge-vista { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+.soporte-badge-evaluada { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+
+.soporte-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(34, 24, 16, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.soporte-modal-backdrop.hidden {
+  display: none;
+}
+
+.soporte-modal-card {
+  width: min(820px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #fffcf8;
+  border: 1px solid #dfd0be;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  padding: 22px;
+}
+
+.soporte-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #eadfd2;
+}
+
+.soporte-tipo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 680px) {
+  .soporte-tipo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.soporte-tipo-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 2px solid #e2d5c5;
+  background: #ffffff;
+  color: #3d2c20;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.soporte-tipo-card:hover {
+  border-color: #b45309;
+  background: #fff8f0;
+}
+
+.soporte-tipo-card.active {
+  border-color: #9a3412;
+  background: #fef3e8;
+  box-shadow: 0 0 0 2px rgba(154, 52, 18, 0.15);
+}
+
+.soporte-drop-zone {
+  border: 2px dashed #cbb8a2;
+  border-radius: 14px;
+  background: #faf4ec;
+  padding: 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.soporte-drop-zone.dragover {
+  border-color: #9a3412;
+  background: #fdf0e2;
+}
+
+.soporte-preview-img {
+  max-height: 240px;
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid #dccbb7;
+  margin-top: 10px;
+  object-fit: contain;
+}
+
+.soporte-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 680px) {
+  .soporte-timeline {
+    grid-template-columns: 1fr;
+  }
+}
+
+.soporte-step {
+  border-radius: 12px;
+  padding: 14px;
+  background: #faf5ee;
+  border: 1px solid #e3d4c2;
+  text-align: center;
+}
+
+.soporte-step.done {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.soporte-step.seen {
+  border-color: #0284c7;
+  background: #f0f9ff;
+}
+
+.soporte-step.pending {
+  border-style: dashed;
+  opacity: 0.78;
+}
+

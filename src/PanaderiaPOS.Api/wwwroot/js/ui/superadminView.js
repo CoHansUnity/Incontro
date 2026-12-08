@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=64';
-import { checkServerHealth } from '../api/syncApi.js?v=64';
+import { logoutSession } from '../api/authApi.js?v=65';
+import { checkServerHealth } from '../api/syncApi.js?v=65';
 import {
   changeUsuarioAutorizaDescuentos,
   changeUsuarioEstado,
@@ -10,12 +10,13 @@ import {
   fetchUsuarios,
   updateLicenciaPolicy,
   updateUsuario
-} from '../api/usuariosApi.js?v=64';
-import { syncQueue } from '../offline/syncQueue.js?v=64';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=64';
-import { mountImpresorasSection } from './impresorasSection.js?v=64';
-import { showToast } from './toast.js?v=64';
-import { uiModal } from './uiModal.js?v=64';
+} from '../api/usuariosApi.js?v=65';
+import { syncQueue } from '../offline/syncQueue.js?v=65';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=65';
+import { mountImpresorasSection } from './impresorasSection.js?v=65';
+import { mountSoporteView } from './soporteView.js?v=65';
+import { showToast } from './toast.js?v=65';
+import { uiModal } from './uiModal.js?v=65';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -74,6 +75,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   const tabTerminalsBtn = document.getElementById('tab-sa-terminales');
   const tabImpresorasBtn = document.getElementById('tab-sa-impresoras');
   const tabHaBtn = document.getElementById('tab-sa-ha');
+  const tabSoporteBtn = document.getElementById('tab-sa-soporte');
   const tabUsersCount = document.getElementById('sa-tab-users-count');
   const tabTerminalsCount = document.getElementById('sa-tab-terminals-count');
 
@@ -86,6 +88,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   const panelTerminales = document.getElementById('sa-panel-terminales');
   const panelImpresoras = document.getElementById('sa-panel-impresoras');
   const panelHa = document.getElementById('sa-panel-ha');
+  const panelSoporte = document.getElementById('sa-panel-soporte');
 
   let cachedUsers = [];
 
@@ -93,7 +96,8 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     usuarios: 'Usuarios y Roles',
     terminales: 'Dispositivos Autorizados',
     impresoras: 'Impresoras Térmicas',
-    ha: 'Estado HA y Nodos'
+    ha: 'Estado HA y Nodos',
+    soporte: 'Tickets de Soporte'
   };
 
   function showSaTab(tab) {
@@ -101,11 +105,13 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     panelTerminales?.classList.toggle('hidden', tab !== 'terminales');
     panelImpresoras?.classList.toggle('hidden', tab !== 'impresoras');
     panelHa?.classList.toggle('hidden', tab !== 'ha');
+    panelSoporte?.classList.toggle('hidden', tab !== 'soporte');
 
     tabUsersBtn?.classList.toggle('active', tab === 'usuarios');
     tabTerminalsBtn?.classList.toggle('active', tab === 'terminales');
     tabImpresorasBtn?.classList.toggle('active', tab === 'impresoras');
     tabHaBtn?.classList.toggle('active', tab === 'ha');
+    tabSoporteBtn?.classList.toggle('active', tab === 'soporte');
 
     if (dynamicTitle && sectionTitles[tab]) {
       dynamicTitle.textContent = sectionTitles[tab];
@@ -189,6 +195,10 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   tabHaBtn?.addEventListener('click', async () => {
     showSaTab('ha');
     await loadHaDiagnostics();
+  });
+  tabSoporteBtn?.addEventListener('click', async () => {
+    showSaTab('soporte');
+    await mountSoporteView(panelSoporte, true);
   });
 
   document.getElementById('btn-sa-refresh-ha')?.addEventListener('click', loadHaDiagnostics);
@@ -508,6 +518,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     const diasEl = document.getElementById('lic-dias');
     const msgEl = document.getElementById('lic-mensaje');
     const actEl = document.getElementById('lic-actualizado');
+    const hubEl = document.getElementById('lic-hub-status');
     if (!estadoEl || !diasEl || !msgEl) return;
 
     try {
@@ -520,8 +531,22 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
           ? new Date(policy.actualizadoUtc).toLocaleString('es-MX')
           : '-';
       }
+      if (hubEl) {
+        const billingMap = {
+          current: 'Al corriente',
+          due_soon: 'Por vencer',
+          overdue: 'Pago vencido',
+          suspended: 'Suspendida'
+        };
+        const cobroLabel = billingMap[policy.estadoCobroHub] || policy.estadoCobroHub || 'Pendiente de sync';
+        const venc = policy.proximoVencimientoHub ? ` · Próximo vencimiento: ${policy.proximoVencimientoHub}` : '';
+        hubEl.textContent = policy.ultimoSyncHubUtc
+          ? `Conectado al Hub · Cobro: ${cobroLabel}${venc}`
+          : 'Sin sincronizar con el Hub';
+      }
     } catch {
       if (actEl) actEl.textContent = 'No disponible';
+      if (hubEl) hubEl.textContent = 'Sin enlace con el Hub';
     }
   }
 

@@ -149,7 +149,8 @@ public sealed class LicenciaOfflineService
         await EnsureDefaultRowAsync(conn, ct);
 
         const string sql = """
-            SELECT [EstadoLicencia], [DiasVigenciaOffline], [MensajeBloqueo], [ActualizadoUtc], [SecretoFirma]
+            SELECT [EstadoLicencia], [DiasVigenciaOffline], [MensajeBloqueo], [ActualizadoUtc], [SecretoFirma],
+                   [EstadoCobroHub], [ProximoVencimientoHub], [UltimoSyncHubUtc]
             FROM [admin].[ConfiguracionLicencia]
             WHERE [Id] = 1;
             """;
@@ -165,7 +166,10 @@ public sealed class LicenciaOfflineService
             reader.GetString(0),
             reader.GetInt32(1),
             reader.GetString(2),
-            DateTime.SpecifyKind(reader.GetDateTime(3), DateTimeKind.Utc));
+            DateTime.SpecifyKind(reader.GetDateTime(3), DateTimeKind.Utc),
+            reader.IsDBNull(5) ? null : reader.GetString(5),
+            reader.IsDBNull(6) ? null : reader.GetString(6),
+            reader.IsDBNull(7) ? null : DateTime.SpecifyKind(reader.GetDateTime(7), DateTimeKind.Utc));
         string secret = reader.GetString(4);
         return (policy, secret);
     }

@@ -111,16 +111,35 @@ public sealed record TicketSoporteDto(
     string? RespuestaSoporte,
     string CreadoPor,
     DateTime FechaCreacion,
-    DateTime? FechaRespuesta);
+    DateTime? FechaRespuesta,
+    string? Folio = null,
+    string Tipo = "Error",
+    string Modulo = "Caja POS",
+    string Prioridad = "Media",
+    string? EvidenciaUrl = null,
+    string? UsuarioNombre = null,
+    string? UsuarioRol = null,
+    DateTime? FechaVista = null,
+    string? VistoPorNombre = null,
+    string? Dictamen = null,
+    string? RespuestaEvaluacion = null,
+    string? EvaluadoPorNombre = null,
+    DateTime? FechaEvaluacion = null,
+    bool SincronizadoHub = false);
 
 public sealed record CreateTicketSoporteRequest(
     string Titulo,
     string Descripcion,
-    int? FolioRelacionado);
+    int? FolioRelacionado,
+    string? Tipo = "Error",
+    string? Modulo = "Caja POS",
+    string? Prioridad = "Media",
+    string? EvidenciaUrl = null);
 
 public sealed record ResponderTicketRequest(
     string RespuestaSoporte,
-    string? Estado);
+    string? Estado,
+    string? Dictamen = null);
 
 public sealed record TransferenciaDetalleDto(
     int Id,

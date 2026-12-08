@@ -301,6 +301,48 @@ public sealed class SchemaMigrationService
                 VALUES
                     (1, N'Activa', 7, @DefaultSecret, N'Licencia offline expirada o suspendida. Conéctate a internet para validar tu terminal.', SYSUTCDATETIME());
             END
+
+            IF OBJECT_ID(N'[admin].[ConfiguracionLicencia]', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('admin.ConfiguracionLicencia', 'EstadoCobroHub') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[ConfiguracionLicencia] ADD [EstadoCobroHub] NVARCHAR(24) NULL;');
+                IF COL_LENGTH('admin.ConfiguracionLicencia', 'ProximoVencimientoHub') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[ConfiguracionLicencia] ADD [ProximoVencimientoHub] NVARCHAR(20) NULL;');
+                IF COL_LENGTH('admin.ConfiguracionLicencia', 'UltimoSyncHubUtc') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[ConfiguracionLicencia] ADD [UltimoSyncHubUtc] DATETIME2 NULL;');
+            END
+
+            IF OBJECT_ID(N'[admin].[TicketsSoporte]', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('admin.TicketsSoporte', 'Folio') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [Folio] NVARCHAR(32) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'Tipo') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [Tipo] NVARCHAR(32) NOT NULL CONSTRAINT [DF_TicketsSoporte_Tipo] DEFAULT (N''Error'');');
+                IF COL_LENGTH('admin.TicketsSoporte', 'Modulo') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [Modulo] NVARCHAR(64) NOT NULL CONSTRAINT [DF_TicketsSoporte_Modulo] DEFAULT (N''Caja POS'');');
+                IF COL_LENGTH('admin.TicketsSoporte', 'Prioridad') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [Prioridad] NVARCHAR(24) NOT NULL CONSTRAINT [DF_TicketsSoporte_Prioridad] DEFAULT (N''Media'');');
+                IF COL_LENGTH('admin.TicketsSoporte', 'EvidenciaUrl') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [EvidenciaUrl] NVARCHAR(MAX) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'UsuarioNombre') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [UsuarioNombre] NVARCHAR(120) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'UsuarioRol') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [UsuarioRol] NVARCHAR(60) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'FechaVista') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [FechaVista] DATETIME2 NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'VistoPorNombre') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [VistoPorNombre] NVARCHAR(120) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'Dictamen') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [Dictamen] NVARCHAR(40) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'RespuestaEvaluacion') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [RespuestaEvaluacion] NVARCHAR(MAX) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'EvaluadoPorNombre') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [EvaluadoPorNombre] NVARCHAR(120) NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'FechaEvaluacion') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [FechaEvaluacion] DATETIME2 NULL;');
+                IF COL_LENGTH('admin.TicketsSoporte', 'SincronizadoHub') IS NULL
+                    EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [SincronizadoHub] BIT NOT NULL CONSTRAINT [DF_TicketsSoporte_SincronizadoHub] DEFAULT (0);');
+            END
             """;
 
         var defaultSecret = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));

@@ -51,6 +51,15 @@
                 <span>Estado HA y Nodos</span>
               </span>
             </button>
+
+            <button id="tab-sa-soporte" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <span>Tickets de Soporte</span>
+              </span>
+            </button>
           </div>
         </div>
 
@@ -256,7 +265,7 @@
           </div>
           <div class="sa-ha-row">
             <span>Versión App Shell</span>
-            <strong id="ha-sw-version">v64</strong>
+            <strong id="ha-sw-version">v65</strong>
           </div>
         </div>
 
@@ -299,10 +308,16 @@
               <span>Última Actualización</span>
               <strong id="lic-actualizado">-</strong>
             </div>
+            <div class="sa-ha-row">
+              <span>Estado Hub de Negocio</span>
+              <strong id="lic-hub-status">Verificando...</strong>
+            </div>
             <button id="btn-save-licencia" type="submit" class="btn btn-primary btn-sm">Guardar Política de Licencia</button>
           </form>
         </div>
       </div>
     </article>
+
+    <article id="sa-panel-soporte" class="dash-card hidden"></article>
   </div>
 </section>

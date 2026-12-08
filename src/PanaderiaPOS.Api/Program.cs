@@ -24,6 +24,8 @@ builder.Services.AddScoped<ImpresoraService>();
 builder.Services.AddScoped<CajaService>();
 builder.Services.AddScoped<ExcelReportService>();
 builder.Services.AddScoped<LicenciaOfflineService>();
+builder.Services.AddSingleton<HubNegocioSyncService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<HubNegocioSyncService>());
 builder.Services.AddHttpClient();
 
 builder.Services.AddEndpointsApiExplorer();

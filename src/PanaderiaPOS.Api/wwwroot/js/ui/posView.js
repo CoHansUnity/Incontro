@@ -3022,7 +3022,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     const count = pendingBalancesState.count;
     const total = pendingBalancesState.totalPorCobrar;
-    pendingBalancesBtn.textContent = `Por Cobrar: ${count} · ${formatMxn(total)}`;
+    const unitLabel = count === 1 ? 'ticket' : 'tickets';
+    pendingBalancesBtn.textContent = `Por Cobrar: ${count} ${unitLabel} (${formatMxn(total)})`;
     pendingBalancesBtn.classList.toggle('has-debt', count > 0);
   }
 

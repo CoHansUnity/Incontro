@@ -2299,6 +2299,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   function openConfirmarVentaModal() {
     if (!confirmarVentaModal) return;
+    if (!explicitSpecialClientAssigned) {
+      clearDeliveryClientState({ keepPhoneInput: false });
+    }
     setCheckoutStep(1);
     if (!confirmarVentaModal.open) {
       confirmarVentaModal.showModal();

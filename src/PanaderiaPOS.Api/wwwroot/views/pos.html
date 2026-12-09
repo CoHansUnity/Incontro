@@ -142,19 +142,8 @@
       <div id="comanda-compact-bar" class="comanda-compact-bar">
         <h3 class="card-title comanda-compact-title">Comanda</h3>
         <div class="comanda-cliente-pill-actions">
-          <button id="btn-open-cliente-modal" type="button" class="btn btn-secondary btn-xs comanda-client-btn" title="Seleccionar cliente o dirección">+ Cliente</button>
-          <button id="btn-open-condiciones-modal" type="button" class="btn btn-secondary btn-xs comanda-specials-btn" title="Condiciones especiales, programado o factura">
-            <span>Especiales</span>
-            <span id="comanda-specials-dot" class="comanda-specials-dot hidden" aria-hidden="true"></span>
-          </button>
-          <button id="btn-clear-cliente" type="button" class="btn btn-secondary btn-xs hidden" title="Limpiar cliente y condiciones">✕</button>
           <button id="btn-close-cart-sheet" type="button" class="btn btn-secondary btn-xs sheet-close-only">Cerrar</button>
         </div>
-      </div>
-
-      <div class="comanda-delivery-toggle" role="group" aria-label="Tipo de pedido">
-        <button id="btn-comanda-mostrador" type="button" class="comanda-delivery-btn active-mostrador">Mostrador</button>
-        <button id="btn-comanda-domicilio" type="button" class="comanda-delivery-btn">Domicilio</button>
       </div>
 
       <div id="client-debt-alert" class="client-debt-alert hidden" role="status"></div>
@@ -180,7 +169,7 @@
         <strong id="pos-saldo">$0.00</strong>
       </div>
 
-      <button id="btn-confirm-folio" type="button" class="btn-confirm-pos">Revisar Orden y Cobrar →</button>
+      <button id="btn-confirm-folio" type="button" class="btn-confirm-pos">Cobrar →</button>
       <button id="btn-last-sale-receipt" type="button" class="btn btn-secondary btn-sm hidden">Ver / Reimprimir Recibo</button>
     </div>
   </aside>
@@ -469,7 +458,10 @@
       <p id="domicilio-referencias-hint" class="client-ref-hint hidden"></p>
       <div class="op-grid-2">
         <input id="domicilio-nombre" type="text" class="input-compact" placeholder="Nombre cliente (opcional)" />
-        <input id="domicilio-telefono" type="tel" inputmode="numeric" class="input-compact" placeholder="Teléfono (opcional)" />
+        <div class="phone-field-wrap">
+          <input id="domicilio-telefono" type="tel" inputmode="numeric" maxlength="10" class="input-compact" placeholder="Teléfono 10 dígitos (opcional)" />
+          <div id="domicilio-telefono-hint" class="phone-digit-hint is-incomplete">Faltan 10 dígitos (0/10)</div>
+        </div>
       </div>
       <input id="domicilio-direccion" type="text" class="input-compact" placeholder="Dirección / Nota / Referencia" />
     </div>
@@ -531,136 +523,199 @@
 <dialog id="confirmar-venta-modal" class="pos-dialog modal-confirmar-venta">
   <div class="modal-header cliente-pedido-modal-header">
     <div>
-      <h3>Confirmar Compra y Cobro</h3>
-      <p class="modal-subtitle">Verifica los productos con el cliente antes de cobrar e imprimir</p>
+      <h3 id="confirm-venta-modal-title">Cobrar Orden</h3>
+      <p id="confirm-venta-modal-subtitle" class="modal-subtitle">Paso 1 de 3 · Selecciona el tipo de entrega</p>
     </div>
     <button id="btn-close-confirm-venta-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
   </div>
 
-  <div class="confirm-venta-grid">
-    <!-- Columna Izquierda: Resumen de la Orden -->
-    <section class="confirm-venta-col confirm-venta-summary-col" aria-label="Resumen de la orden">
-      <div id="confirm-venta-meta" class="confirm-venta-meta"></div>
-      <div id="confirm-venta-items" class="confirm-venta-items"></div>
-      <div id="confirm-venta-summary-totals" class="confirm-venta-totals"></div>
-    </section>
+  <!-- Paso 1: Selección de Canal -->
+  <div id="checkout-step-1" class="checkout-step-panel">
+    <div class="checkout-step1-grid" role="group" aria-label="Seleccionar canal de venta">
+      <button id="btn-step1-mostrador" type="button" class="checkout-channel-card">
+        <span class="checkout-channel-icon" aria-hidden="true">🏪</span>
+        <span class="checkout-channel-label">Mostrador</span>
+        <span class="checkout-channel-desc">Ir directo a forma de pago</span>
+      </button>
+      <button id="btn-step1-domicilio" type="button" class="checkout-channel-card">
+        <span class="checkout-channel-icon" aria-hidden="true">🛵</span>
+        <span class="checkout-channel-label">Domicilio</span>
+        <span class="checkout-channel-desc">Capturar teléfono y dirección de entrega</span>
+      </button>
+    </div>
 
-    <!-- Columna Derecha: Forma de Pago y Cierre -->
-    <section class="confirm-venta-col confirm-venta-pay-col" aria-label="Forma de pago y cierre">
-      <div id="confirm-mesa-mode-box" class="op-panel hidden" aria-label="Modalidad Mesa Especial">
-        <div class="pay-mode-toggle" role="group" aria-label="Acción en mesa">
-          <button id="btn-mesa-guardar-sin-cobrar" type="button" class="btn btn-sm btn-primary btn-auto">Guardar en Mesa (Enviar Comanda)</button>
-          <button id="btn-mesa-cobrar-ahora" type="button" class="btn btn-sm btn-secondary">Cobrar Cuenta Ahora</button>
-        </div>
-      </div>
+    <div class="checkout-step1-footer">
+      <button id="btn-step1-condiciones" type="button" class="btn-link-subtle">
+        + Condiciones especiales (Mayorista, Programado, Factura)
+      </button>
+      <span id="checkout-step1-condiciones-pill" class="checkout-specials-summary hidden"></span>
+    </div>
 
-      <div id="pos-domicilio-vuelto-box" class="op-panel op-panel-warn hidden" aria-label="Cobro y vuelto Domicilio">
-        <div id="pos-domicilio-cobro-mode" class="pay-mode-toggle" role="group" aria-label="Modalidad cobro domicilio">
-          <button id="btn-dom-contra-entrega" type="button" class="btn btn-sm btn-primary btn-auto">Pago Contra Entrega (Por Cobrar Repartidor)</button>
-          <button id="btn-dom-pagado-anticipado" type="button" class="btn btn-sm btn-secondary">Pagado Anticipado</button>
-        </div>
-        <div id="domicilio-contra-entrega-fields" class="stack-sm">
-          <div class="confirm-dom-cobrar-row">
-            <span>Total a cobrar al entregar:</span>
-            <strong id="confirm-dom-total-cobrar">$0.00</strong>
-          </div>
-          <div class="pos-cash-input-row">
-            <label for="pos-domicilio-paga-con" class="pos-cash-label">¿Con cuánto paga en efectivo? (0 si transf./tarjeta) *</label>
-            <input id="pos-domicilio-paga-con" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact pos-cash-input" placeholder="0.00" />
-          </div>
-          <div id="pos-domicilio-vuelto-val" class="pos-cash-change-box is-short">VUELTO REPARTIDOR: $0.00</div>
-        </div>
-      </div>
-
-      <div id="confirm-payment-section" class="confirm-payment-section">
-        <div class="pay-mode-toggle" role="group" aria-label="Modalidad de pago">
-          <button id="btn-mode-contado" type="button" class="btn btn-sm btn-primary btn-auto">Pago Completo</button>
-          <button id="btn-mode-anticipo" type="button" class="btn btn-sm btn-secondary">Registrar Anticipo</button>
-        </div>
-
-        <div id="anticipo-input-group" class="form-group hidden">
-          <label for="pos-anticipo">Anticipo recibido ($)</label>
-          <input id="pos-anticipo" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="0.00" />
-          <div id="confirm-anticipo-saldo-hint" class="card-subtitle">Saldo pendiente: $0.00</div>
-        </div>
-
-        <div id="pos-payment-methods" class="payment-methods payment-methods-4" role="group" aria-label="Método de pago">
-          <button type="button" class="pay-method-btn active" data-method="Efectivo">
-            <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="6" width="20" height="12" rx="2" />
-              <circle cx="12" cy="12" r="2.5" />
-            </svg>
-            <span>Efectivo</span>
-          </button>
-          <button type="button" class="pay-method-btn" data-method="Transferencia">
-            <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M7 17L17 7M17 7H9M17 7V15" />
-            </svg>
-            <span>Transferencia</span>
-          </button>
-          <button type="button" class="pay-method-btn" data-method="Tarjeta">
-            <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <line x1="2" y1="10" x2="22" y2="10" />
-            </svg>
-            <span>Tarjeta</span>
-          </button>
-          <button id="btn-method-nomina" type="button" class="pay-method-btn hidden" data-method="Cargo a Nómina">
-            <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-            </svg>
-            <span>Nómina</span>
-          </button>
-          <button id="btn-method-credito" type="button" class="pay-method-btn" data-method="Crédito">
-            <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
-            <span>Crédito</span>
-          </button>
-        </div>
-
-        <div id="transfer-capture-box" class="transfer-box hidden" aria-label="Datos de Transferencia">
-          <label class="checkbox-inline transfer-whatsapp-check" for="transfer-whatsapp-verified">
-            <input id="transfer-whatsapp-verified" type="checkbox" />
-            <span>Comprobante recibido y verificado en WhatsApp</span>
-          </label>
-          <div class="pos-cash-input-row">
-            <label for="transfer-amount-input" class="pos-cash-label">Monto total transferido ($)</label>
-            <input id="transfer-amount-input" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact pos-cash-input" placeholder="0.00" />
-          </div>
-          <div id="transfer-tip-box" class="pos-cash-change-box hidden" aria-live="polite">Propina repartidor: $0.00</div>
-        </div>
-
-        <div id="pos-cash-box" class="pos-cash-box" aria-label="Cobro en Efectivo">
-          <div class="pos-cash-input-row">
-            <label for="pos-cash-received" class="pos-cash-label">Efectivo recibido ($)</label>
-            <input
-              id="pos-cash-received"
-              type="number"
-              inputmode="decimal"
-              step="0.01"
-              min="0"
-              class="input-compact pos-cash-input"
-              placeholder="0.00"
-            />
-          </div>
-          <div class="pos-cash-quick-row" role="group" aria-label="Montos rápidos en efectivo">
-            <button type="button" class="pos-cash-quick-btn" data-cash-quick="exact">Exacto</button>
-            <button type="button" class="pos-cash-quick-btn" data-cash-quick="50">$50</button>
-            <button type="button" class="pos-cash-quick-btn" data-cash-quick="100">$100</button>
-            <button type="button" class="pos-cash-quick-btn" data-cash-quick="200">$200</button>
-            <button type="button" class="pos-cash-quick-btn" data-cash-quick="500">$500</button>
-          </div>
-          <div id="pos-cash-change-box" class="pos-cash-change-box is-short" aria-live="polite">Falta por recibir: $0.00</div>
-        </div>
-      </div>
-    </section>
+    <div class="modal-actions confirm-venta-actions">
+      <button id="btn-cancel-confirm-venta" type="button" class="btn btn-secondary">Cancelar</button>
+    </div>
   </div>
 
-  <div class="modal-actions confirm-venta-actions">
-    <button id="btn-cancel-confirm-venta" type="button" class="btn btn-secondary">← Volver / Corregir</button>
-    <button id="btn-exec-confirm-venta" type="button" class="btn btn-primary btn-auto btn-confirm-exec">✓ Confirmar e Imprimir</button>
+  <!-- Paso 2: Datos de Entrega (solo Domicilio) -->
+  <div id="checkout-step-2" class="checkout-step-panel hidden">
+    <div class="checkout-step2-form">
+      <div class="form-group">
+        <label for="step2-dom-telefono">1. Número de teléfono (10 dígitos) *</label>
+        <input id="step2-dom-telefono" type="tel" inputmode="numeric" maxlength="10" class="input-compact" placeholder="Ej. 3312345678" autocomplete="tel" />
+        <div id="step2-dom-telefono-hint" class="phone-digit-hint is-incomplete">Faltan 10 dígitos (0/10)</div>
+      </div>
+
+      <div id="step2-client-regla-badge" class="cliente-regla-badge hidden"></div>
+
+      <div class="form-group">
+        <label for="step2-dom-nombre">2. Nombre del cliente *</label>
+        <input id="step2-dom-nombre" type="text" maxlength="120" class="input-compact" placeholder="Nombre completo de quien recibe" />
+      </div>
+
+      <div class="form-group">
+        <label for="step2-dom-direccion">3. Dirección (Calle y número) *</label>
+        <input id="step2-dom-direccion" type="text" maxlength="250" class="input-compact" placeholder="Calle, número exterior / interior y colonia" />
+      </div>
+
+      <div class="form-group">
+        <label for="step2-dom-cruces">4. Cruces / Referencias *</label>
+        <input id="step2-dom-cruces" type="text" maxlength="250" class="input-compact" placeholder="Entre qué calles, color de portón, timbre, etc." />
+      </div>
+    </div>
+
+    <div class="modal-actions confirm-venta-actions">
+      <button id="btn-step2-back" type="button" class="btn btn-secondary">← Cambiar tipo</button>
+      <button id="btn-step2-next" type="button" class="btn btn-primary btn-auto">Continuar a Pago →</button>
+    </div>
+  </div>
+
+  <!-- Paso 3: Forma de Pago y Emisión de Tickets -->
+  <div id="checkout-step-3" class="checkout-step-panel hidden">
+    <div class="confirm-venta-grid">
+      <!-- Columna Izquierda: Resumen de la Orden -->
+      <section class="confirm-venta-col confirm-venta-summary-col" aria-label="Resumen de la orden">
+        <div id="confirm-venta-meta" class="confirm-venta-meta"></div>
+        <div id="confirm-venta-items" class="confirm-venta-items"></div>
+        <div id="confirm-venta-summary-totals" class="confirm-venta-totals"></div>
+      </section>
+
+      <!-- Columna Derecha: Forma de Pago y Cierre -->
+      <section class="confirm-venta-col confirm-venta-pay-col" aria-label="Forma de pago y cierre">
+        <div id="confirm-mesa-mode-box" class="op-panel hidden" aria-label="Modalidad Mesa Especial">
+          <div class="pay-mode-toggle" role="group" aria-label="Acción en mesa">
+            <button id="btn-mesa-guardar-sin-cobrar" type="button" class="btn btn-sm btn-primary btn-auto">Guardar en Mesa (Enviar Comanda)</button>
+            <button id="btn-mesa-cobrar-ahora" type="button" class="btn btn-sm btn-secondary">Cobrar Cuenta Ahora</button>
+          </div>
+        </div>
+
+        <div id="pos-domicilio-vuelto-box" class="op-panel op-panel-warn hidden" aria-label="Cobro y vuelto Domicilio">
+          <div id="pos-domicilio-cobro-mode" class="pay-mode-toggle" role="group" aria-label="Modalidad cobro domicilio">
+            <button id="btn-dom-contra-entrega" type="button" class="btn btn-sm btn-primary btn-auto">Pago Contra Entrega (Por Cobrar Repartidor)</button>
+            <button id="btn-dom-pagado-anticipado" type="button" class="btn btn-sm btn-secondary">Pagado Anticipado</button>
+          </div>
+          <div id="domicilio-contra-entrega-fields" class="stack-sm">
+            <div class="confirm-dom-cobrar-row">
+              <span>Total a cobrar al entregar:</span>
+              <strong id="confirm-dom-total-cobrar">$0.00</strong>
+            </div>
+            <div class="pos-cash-input-row">
+              <label for="pos-domicilio-paga-con" class="pos-cash-label">¿Con cuánto paga en efectivo? (0 si transf./tarjeta) *</label>
+              <input id="pos-domicilio-paga-con" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact pos-cash-input" placeholder="0.00" />
+            </div>
+            <div id="pos-domicilio-vuelto-val" class="pos-cash-change-box is-short">VUELTO REPARTIDOR: $0.00</div>
+          </div>
+        </div>
+
+        <div id="confirm-payment-section" class="confirm-payment-section">
+          <div class="pay-mode-toggle" role="group" aria-label="Modalidad de pago">
+            <button id="btn-mode-contado" type="button" class="btn btn-sm btn-primary btn-auto">Pago Completo</button>
+            <button id="btn-mode-anticipo" type="button" class="btn btn-sm btn-secondary">Registrar Anticipo</button>
+          </div>
+
+          <div id="anticipo-input-group" class="form-group hidden">
+            <label for="pos-anticipo">Anticipo recibido ($)</label>
+            <input id="pos-anticipo" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="0.00" />
+            <div id="confirm-anticipo-saldo-hint" class="card-subtitle">Saldo pendiente: $0.00</div>
+          </div>
+
+          <div id="pos-payment-methods" class="payment-methods payment-methods-4" role="group" aria-label="Método de pago">
+            <button type="button" class="pay-method-btn active" data-method="Efectivo">
+              <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <circle cx="12" cy="12" r="2.5" />
+              </svg>
+              <span>Efectivo</span>
+            </button>
+            <button type="button" class="pay-method-btn" data-method="Transferencia">
+              <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M7 17L17 7M17 7H9M17 7V15" />
+              </svg>
+              <span>Transferencia</span>
+            </button>
+            <button type="button" class="pay-method-btn" data-method="Tarjeta">
+              <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+              <span>Tarjeta</span>
+            </button>
+            <button id="btn-method-nomina" type="button" class="pay-method-btn hidden" data-method="Cargo a Nómina">
+              <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+              </svg>
+              <span>Nómina</span>
+            </button>
+            <button id="btn-method-credito" type="button" class="pay-method-btn" data-method="Crédito">
+              <svg class="pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+              <span>Crédito</span>
+            </button>
+          </div>
+
+          <div id="transfer-capture-box" class="transfer-box hidden" aria-label="Datos de Transferencia">
+            <label class="checkbox-inline transfer-whatsapp-check" for="transfer-whatsapp-verified">
+              <input id="transfer-whatsapp-verified" type="checkbox" />
+              <span>Comprobante recibido y verificado en WhatsApp</span>
+            </label>
+            <div class="pos-cash-input-row">
+              <label for="transfer-amount-input" class="pos-cash-label">Monto total transferido ($)</label>
+              <input id="transfer-amount-input" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact pos-cash-input" placeholder="0.00" />
+            </div>
+            <div id="transfer-tip-box" class="pos-cash-change-box hidden" aria-live="polite">Propina repartidor: $0.00</div>
+          </div>
+
+          <div id="pos-cash-box" class="pos-cash-box" aria-label="Cobro en Efectivo">
+            <div class="pos-cash-input-row">
+              <label for="pos-cash-received" class="pos-cash-label">Efectivo recibido ($)</label>
+              <input
+                id="pos-cash-received"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                class="input-compact pos-cash-input"
+                placeholder="0.00"
+              />
+            </div>
+            <div class="pos-cash-quick-row" role="group" aria-label="Montos rápidos en efectivo">
+              <button type="button" class="pos-cash-quick-btn" data-cash-quick="exact">Exacto</button>
+              <button type="button" class="pos-cash-quick-btn" data-cash-quick="50">$50</button>
+              <button type="button" class="pos-cash-quick-btn" data-cash-quick="100">$100</button>
+              <button type="button" class="pos-cash-quick-btn" data-cash-quick="200">$200</button>
+              <button type="button" class="pos-cash-quick-btn" data-cash-quick="500">$500</button>
+            </div>
+            <div id="pos-cash-change-box" class="pos-cash-change-box is-short" aria-live="polite">Falta por recibir: $0.00</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-actions confirm-venta-actions">
+      <button id="btn-step3-back" type="button" class="btn btn-secondary">← Volver</button>
+      <button id="btn-exec-confirm-venta" type="button" class="btn btn-primary btn-auto btn-confirm-exec">✓ Confirmar e Imprimir</button>
+    </div>
   </div>
 </dialog>
 

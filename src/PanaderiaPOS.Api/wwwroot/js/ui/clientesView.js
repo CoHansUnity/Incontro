@@ -4,8 +4,9 @@ import {
   fetchClientes,
   importClientesExcel,
   updateCliente
-} from '../api/clientesApi.js?v=69';
-import { showToast } from './toast.js?v=69';
+} from '../api/clientesApi.js?v=70';
+import { showToast } from './toast.js?v=70';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=70';
 
 export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   if (!containerEl) {
@@ -75,13 +76,21 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   nombreInput.maxLength = 120;
   nombreInput.placeholder = 'Nombre completo *';
 
+  const telefonoWrap = document.createElement('div');
+  telefonoWrap.className = 'phone-field-wrap';
+
   const telefonoInput = document.createElement('input');
   telefonoInput.type = 'tel';
-  telefonoInput.setAttribute('inputmode', 'tel');
+  telefonoInput.setAttribute('inputmode', 'numeric');
   telefonoInput.setAttribute('autocomplete', 'tel');
   telefonoInput.required = true;
-  telefonoInput.maxLength = 30;
-  telefonoInput.placeholder = 'Teléfono / WhatsApp *';
+  telefonoInput.maxLength = 10;
+  telefonoInput.placeholder = 'Teléfono 10 dígitos *';
+
+  const telefonoHint = document.createElement('div');
+  telefonoHint.className = 'phone-digit-hint is-incomplete';
+  telefonoWrap.append(telefonoInput, telefonoHint);
+  const syncAdminTelMask = attachTenDigitPhoneMask(telefonoInput, telefonoHint);
 
   const emailInput = document.createElement('input');
   emailInput.type = 'email';
@@ -93,7 +102,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   rfcInput.maxLength = 20;
   rfcInput.placeholder = 'RFC (opcional)';
 
-  row1.append(nombreInput, telefonoInput, emailInput, rfcInput);
+  row1.append(nombreInput, telefonoWrap, emailInput, rfcInput);
 
   const row2 = document.createElement('div');
   row2.className = 'form-inline';
@@ -177,6 +186,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   function resetForm() {
     editingClient = null;
     form.reset();
+    syncAdminTelMask();
     formTitle.textContent = 'Registrar Nuevo Cliente';
     submitBtn.textContent = 'Guardar Cliente';
     cancelEditBtn.classList.add('hidden');
@@ -186,6 +196,7 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
     editingClient = cliente;
     nombreInput.value = cliente.nombre || '';
     telefonoInput.value = cliente.telefono || '';
+    syncAdminTelMask();
     direccionInput.value = cliente.direccion || '';
     referenciasInput.value = cliente.referenciasEntrega || '';
     emailInput.value = cliente.email || '';
@@ -303,9 +314,10 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const cleanTel = syncAdminTelMask();
     const payload = {
       nombre: nombreInput.value.trim(),
-      telefono: telefonoInput.value.trim(),
+      telefono: cleanTel,
       direccion: direccionInput.value.trim(),
       referenciasEntrega: referenciasInput.value.trim(),
       email: emailInput.value.trim(),
@@ -314,8 +326,9 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
       activo: editingClient ? editingClient.activo !== false : true
     };
 
-    if (!payload.nombre || !payload.telefono) {
-      showToast('Nombre y teléfono son obligatorios.', 'error');
+    if (!payload.nombre || payload.telefono.length !== 10) {
+      showToast('Nombre y teléfono válido de 10 dígitos son obligatorios.', 'error');
+      telefonoInput.focus();
       return;
     }
 

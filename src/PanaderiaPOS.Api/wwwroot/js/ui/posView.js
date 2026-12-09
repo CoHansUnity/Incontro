@@ -1,21 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=69';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=69';
-import { createCliente } from '../api/clientesApi.js?v=69';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=69';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=69';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=69';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=69';
-import { sqliteClient } from '../offline/sqliteClient.js?v=69';
-import { syncQueue } from '../offline/syncQueue.js?v=69';
-import { CartManager } from './cartManager.js?v=69';
-import { mountPosCortesPanel } from './cortesView.js?v=69';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=69';
-import { createOpenPriceNumpadController } from './numpadController.js?v=69';
-import { mountSoporteView } from './soporteView.js?v=69';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=69';
-import { showToast } from './toast.js?v=69';
-import { uiModal } from './uiModal.js?v=69';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=69';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=70';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=70';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=70';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=70';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=70';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=70';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=70';
+import { sqliteClient } from '../offline/sqliteClient.js?v=70';
+import { syncQueue } from '../offline/syncQueue.js?v=70';
+import { CartManager } from './cartManager.js?v=70';
+import { mountPosCortesPanel } from './cortesView.js?v=70';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=70';
+import { createOpenPriceNumpadController } from './numpadController.js?v=70';
+import { mountSoporteView } from './soporteView.js?v=70';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=70';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=70';
+import { showToast } from './toast.js?v=70';
+import { uiModal } from './uiModal.js?v=70';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=70';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -25,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=69';
+} from '../utils/ticketPreview.js?v=70';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -66,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=69');
+  const response = await fetch('/views/pos.html?v=70');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -371,6 +372,25 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const btnConfirmFolio = document.getElementById('btn-confirm-folio');
 
   const confirmarVentaModal = document.getElementById('confirmar-venta-modal');
+  const confirmVentaModalTitle = document.getElementById('confirm-venta-modal-title');
+  const confirmVentaModalSubtitle = document.getElementById('confirm-venta-modal-subtitle');
+  const checkoutStep1 = document.getElementById('checkout-step-1');
+  const checkoutStep2 = document.getElementById('checkout-step-2');
+  const checkoutStep3 = document.getElementById('checkout-step-3');
+  const btnStep1Mostrador = document.getElementById('btn-step1-mostrador');
+  const btnStep1Domicilio = document.getElementById('btn-step1-domicilio');
+  const btnStep1Condiciones = document.getElementById('btn-step1-condiciones');
+  const checkoutStep1CondicionesPill = document.getElementById('checkout-step1-condiciones-pill');
+  const step2DomTel = document.getElementById('step2-dom-telefono');
+  const step2DomTelHint = document.getElementById('step2-dom-telefono-hint');
+  const step2ClientReglaBadge = document.getElementById('step2-client-regla-badge');
+  const step2DomNombre = document.getElementById('step2-dom-nombre');
+  const step2DomDir = document.getElementById('step2-dom-direccion');
+  const step2DomCruces = document.getElementById('step2-dom-cruces');
+  const btnStep2Back = document.getElementById('btn-step2-back');
+  const btnStep2Next = document.getElementById('btn-step2-next');
+  const btnStep3Back = document.getElementById('btn-step3-back');
+  const domTelHint = document.getElementById('domicilio-telefono-hint');
   const btnCloseConfirmVentaModal = document.getElementById('btn-close-confirm-venta-modal');
   const btnCancelConfirmVenta = document.getElementById('btn-cancel-confirm-venta');
   const btnExecConfirmVenta = document.getElementById('btn-exec-confirm-venta');
@@ -599,6 +619,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (domNombre) domNombre.value = '';
     if (domTel) domTel.value = '';
     if (domDir) domDir.value = '';
+    step2CrucesValue = '';
+    lastAutoLookupDigits = '';
+    syncDomTelMask?.();
+    syncStep2TelMask?.();
     if (domicilioPagaConInput) domicilioPagaConInput.value = '';
     if (domReferenciasHint) {
       domReferenciasHint.textContent = '';
@@ -636,6 +660,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     renderComandaClientePill();
     syncConfirmButtonLabel();
     updateTotals();
+    syncStep1CondicionesPill();
     clientePedidoModal?.close();
   });
 
@@ -786,13 +811,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   function syncConfirmButtonLabel() {
     if (btnConfirmFolio) {
-      if (selectedCaso === 'MesaEspecial') {
-        btnConfirmFolio.textContent = 'Revisar y Guardar en Mesa →';
-      } else if (selectedCaso === 'Domicilio') {
-        btnConfirmFolio.textContent = 'Revisar Pedido Reparto →';
-      } else {
-        btnConfirmFolio.textContent = 'Cobrar →';
-      }
+      btnConfirmFolio.textContent = 'Cobrar →';
     }
     if (btnExecConfirmVenta && !isSubmittingSale) {
       if (selectedCaso === 'MesaEspecial' && mesaGuardarSinCobrar) {
@@ -1676,6 +1695,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (domNombre) domNombre.value = '';
     if (domTel) domTel.value = '';
     if (domDir) domDir.value = '';
+    step2CrucesValue = '';
+    lastAutoLookupDigits = '';
+    syncDomTelMask?.();
+    syncStep2TelMask?.();
+    if (step2DomTel) step2DomTel.value = '';
+    if (step2DomNombre) step2DomNombre.value = '';
+    if (step2DomDir) step2DomDir.value = '';
+    if (step2DomCruces) step2DomCruces.value = '';
     if (domicilioPagaConInput) domicilioPagaConInput.value = '';
     if (esProgramadoCheck) esProgramadoCheck.checked = false;
     if (requiereFacturaCheck) requiereFacturaCheck.checked = false;
@@ -1752,7 +1779,101 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   }
 
-  function openConfirmarVentaModal() {
+  let step2CrucesValue = '';
+  let lastAutoLookupDigits = '';
+  const syncDomTelMask = attachTenDigitPhoneMask(domTel, domTelHint);
+  const syncStep2TelMask = attachTenDigitPhoneMask(step2DomTel, step2DomTelHint, (digits) => {
+    if (digits.length === 10 && digits !== lastAutoLookupDigits) {
+      lastAutoLookupDigits = digits;
+      void lookupClientByTenDigits(digits);
+    } else if (digits.length < 10) {
+      lastAutoLookupDigits = '';
+    }
+  });
+
+  async function lookupClientByTenDigits(digits) {
+    const matchDigits = (tel) => {
+      const clean = String(tel || '').replace(/\D/g, '');
+      return clean === digits || (clean.length > 10 && clean.endsWith(digits));
+    };
+    let found = clientes.find((c) => matchDigits(c.telefono));
+    if (!found && navigator.onLine) {
+      try {
+        const remote = await fetchClientes(digits, false);
+        if (Array.isArray(remote)) {
+          found = remote.find((c) => matchDigits(c.telefono));
+          if (found && !clientes.some((x) => x.id === found.id)) {
+            clientes.push(found);
+          }
+        }
+      } catch {
+        // Fallback to local cache offline
+      }
+    }
+
+    if (found) {
+      selectCliente(found);
+      setCaso('Domicilio', { preserveCliente: true, fromReset: true });
+      if (step2DomNombre) step2DomNombre.value = found.nombre || '';
+      if (step2DomDir) step2DomDir.value = found.direccion || '';
+      if (step2DomCruces) step2DomCruces.value = found.referenciasEntrega || found.notas || '';
+      if (step2ClientReglaBadge) {
+        const parts = [`Cliente registrado: ${found.tipoCliente || 'General'}`];
+        if (Number(found.porcentajeDescuento || 0) > 0) parts.push(`Desc: ${Number(found.porcentajeDescuento)}%`);
+        if (found.usaPrecioEspecial) parts.push('Precio Especial');
+        step2ClientReglaBadge.textContent = parts.join(' · ');
+        step2ClientReglaBadge.classList.remove('hidden');
+      }
+      showToast(`Cliente encontrado: ${found.nombre}`, 'success');
+    } else {
+      selectedClienteObj = null;
+      selectedClienteId = null;
+      if (step2ClientReglaBadge) {
+        step2ClientReglaBadge.textContent = 'Teléfono nuevo · Se guardará al confirmar la venta';
+        step2ClientReglaBadge.classList.remove('hidden');
+      }
+      renderCart();
+    }
+  }
+
+  function syncStep1CondicionesPill() {
+    if (!checkoutStep1CondicionesPill) return;
+    const parts = [];
+    if (selectedCaso !== 'Mostrador' && selectedCaso !== 'Domicilio') parts.push(selectedCaso);
+    if (selectedClienteObj?.nombre) parts.push(selectedClienteObj.nombre);
+    if (esProgramadoCheck?.checked) parts.push('Programado');
+    if (requiereFacturaCheck?.checked) parts.push('Factura');
+    if (Number(discountPct || 0) > 0) parts.push(`Desc ${discountPct}%`);
+    if (parts.length) {
+      checkoutStep1CondicionesPill.textContent = parts.join(' · ');
+      checkoutStep1CondicionesPill.classList.remove('hidden');
+    } else {
+      checkoutStep1CondicionesPill.textContent = '';
+      checkoutStep1CondicionesPill.classList.add('hidden');
+    }
+  }
+
+  function setCheckoutStep(step) {
+    checkoutStep1?.classList.toggle('hidden', step !== 1);
+    checkoutStep2?.classList.toggle('hidden', step !== 2);
+    checkoutStep3?.classList.toggle('hidden', step !== 3);
+
+    if (step === 1) {
+      if (confirmVentaModalTitle) confirmVentaModalTitle.textContent = 'Cobrar Orden';
+      if (confirmVentaModalSubtitle) confirmVentaModalSubtitle.textContent = 'Paso 1 de 3 · Selecciona el tipo de entrega';
+      syncStep1CondicionesPill();
+    } else if (step === 2) {
+      if (confirmVentaModalTitle) confirmVentaModalTitle.textContent = 'Datos de Entrega (Domicilio)';
+      if (confirmVentaModalSubtitle) confirmVentaModalSubtitle.textContent = 'Paso 2 de 3 · Captura teléfono, nombre, dirección y cruces';
+      requestAnimationFrame(() => step2DomTel?.focus());
+    } else if (step === 3) {
+      if (confirmVentaModalTitle) confirmVentaModalTitle.textContent = 'Confirmar Compra y Cobro';
+      if (confirmVentaModalSubtitle) confirmVentaModalSubtitle.textContent = 'Verifica los productos con el cliente antes de cobrar e imprimir';
+      populateConfirmVentaStep3();
+    }
+  }
+
+  function populateConfirmVentaStep3() {
     if (!confirmarVentaModal) return;
     const { rawSubtotal, pct, descuentoMonto, netTotal } = getDiscountedTotals();
     const totalPiezas = cart.items.reduce((sum, i) => sum + Number(i.cantidad || 0), 0);
@@ -1848,9 +1969,6 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     syncConfirmButtonLabel();
     syncTransferBoxVisibility();
     updateTotals();
-    if (!confirmarVentaModal.open) {
-      confirmarVentaModal.showModal();
-    }
     requestAnimationFrame(() => {
       if (selectedCaso === 'Domicilio' && domicilioContraEntrega) {
         domicilioPagaConInput?.focus();
@@ -1859,6 +1977,114 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       }
     });
   }
+
+  function validateSpecialConditionsBeforeStep3() {
+    if (selectedCaso === 'MesaEspecial' && !(numeroMesaInput?.value || '').trim()) {
+      showToast('Captura el Número de Mesa en Condiciones especiales.', 'error');
+      openClientePedidoModal('condiciones');
+      return false;
+    }
+    const esProgramado = Boolean(esProgramadoCheck?.checked) || selectedCaso === 'PasteleriaEspecial';
+    if ((selectedCaso === 'PasteleriaEspecial' || esProgramado) && !fechaEntregaInput?.value) {
+      showToast('Captura la fecha y hora de entrega.', 'error');
+      openClientePedidoModal('fecha');
+      return false;
+    }
+    if (selectedCaso === 'Consumos' && !authDiscountUser) {
+      showToast('Consumos / Nómina requiere autorización con PIN de usuario autorizado.', 'error');
+      openAuthDescuentoModal({ requirePct: false });
+      return false;
+    }
+    const { pct } = getDiscountedTotals();
+    if (pct > 0 && !authDiscountUser && selectedClienteObj?.porcentajeDescuento !== pct && !(selectedCaso === 'Mayorista' && pct <= 20)) {
+      showToast('Descuento manual requiere PIN de usuario autorizado.', 'error');
+      openAuthDescuentoModal({ requirePct: true });
+      return false;
+    }
+    return true;
+  }
+
+  function openConfirmarVentaModal() {
+    if (!confirmarVentaModal) return;
+    setCheckoutStep(1);
+    if (!confirmarVentaModal.open) {
+      confirmarVentaModal.showModal();
+    }
+  }
+
+  btnStep1Mostrador?.addEventListener('click', () => {
+    const keepSpecialCase = ['Mayorista', 'Consumos', 'MesaEspecial', 'PasteleriaEspecial'].includes(selectedCaso);
+    if (!keepSpecialCase) {
+      setCaso('Mostrador', { preserveCliente: true, fromReset: true });
+    } else {
+      selectedCanal = 'Mostrador';
+    }
+    if (!validateSpecialConditionsBeforeStep3()) return;
+    setCheckoutStep(3);
+  });
+
+  btnStep1Domicilio?.addEventListener('click', () => {
+    setCaso('Domicilio', { preserveCliente: true, fromReset: true });
+    if (step2DomTel) step2DomTel.value = domTel?.value || '';
+    if (step2DomNombre) step2DomNombre.value = domNombre?.value || '';
+    if (step2DomDir) step2DomDir.value = domDir?.value || '';
+    if (step2DomCruces) step2DomCruces.value = step2CrucesValue || selectedClienteObj?.referenciasEntrega || '';
+    if (step2ClientReglaBadge) {
+      step2ClientReglaBadge.textContent = '';
+      step2ClientReglaBadge.classList.add('hidden');
+    }
+    syncStep2TelMask();
+    setCheckoutStep(2);
+  });
+
+  btnStep1Condiciones?.addEventListener('click', () => {
+    openClientePedidoModal('condiciones');
+  });
+
+  btnStep2Back?.addEventListener('click', () => setCheckoutStep(1));
+
+  btnStep2Next?.addEventListener('click', () => {
+    const digits = syncStep2TelMask();
+    const nombre = (step2DomNombre?.value || '').trim();
+    const dir = (step2DomDir?.value || '').trim();
+    const cruces = (step2DomCruces?.value || '').trim();
+
+    if (digits.length !== 10) {
+      showToast('Captura un número de teléfono válido de 10 dígitos exactos.', 'error');
+      step2DomTel?.focus();
+      return;
+    }
+    if (!nombre) {
+      showToast('Captura el nombre del cliente.', 'error');
+      step2DomNombre?.focus();
+      return;
+    }
+    if (!dir) {
+      showToast('Captura la dirección (calle y número).', 'error');
+      step2DomDir?.focus();
+      return;
+    }
+    if (!cruces) {
+      showToast('Captura los cruces o referencias de entrega.', 'error');
+      step2DomCruces?.focus();
+      return;
+    }
+
+    step2CrucesValue = cruces;
+    if (domTel) {
+      domTel.value = digits;
+      syncDomTelMask();
+    }
+    if (domNombre) domNombre.value = nombre;
+    if (domDir) domDir.value = `${dir} (Cruces: ${cruces})`;
+
+    if (!validateSpecialConditionsBeforeStep3()) return;
+    setCheckoutStep(3);
+  });
+
+  btnStep3Back?.addEventListener('click', () => {
+    setCheckoutStep(selectedCaso === 'Domicilio' ? 2 : 1);
+  });
 
   btnCloseConfirmVentaModal?.addEventListener('click', () => confirmarVentaModal?.close());
   btnCancelConfirmVenta?.addEventListener('click', () => confirmarVentaModal?.close());
@@ -1869,33 +2095,6 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   btnConfirmFolio?.addEventListener('click', () => {
     if (!cart.items.length) {
       showToast('Agrega al menos un artículo a la comanda.', 'error');
-      return;
-    }
-    if (selectedCaso === 'Domicilio' && (!domNombre.value.trim() || !domDir.value.trim())) {
-      showToast('En Domicilio debes capturar Nombre y Dirección del cliente.', 'error');
-      openClientePedidoModal('search');
-      return;
-    }
-    if (selectedCaso === 'MesaEspecial' && !(numeroMesaInput?.value || '').trim()) {
-      showToast('Captura el Número de Mesa en Condiciones.', 'error');
-      openClientePedidoModal('condiciones');
-      return;
-    }
-    const esProgramado = Boolean(esProgramadoCheck?.checked) || selectedCaso === 'PasteleriaEspecial';
-    if ((selectedCaso === 'PasteleriaEspecial' || esProgramado) && !fechaEntregaInput?.value) {
-      showToast('Captura la fecha y hora de entrega.', 'error');
-      openClientePedidoModal('fecha');
-      return;
-    }
-    if (selectedCaso === 'Consumos' && !authDiscountUser) {
-      showToast('Consumos / Nómina requiere autorización con PIN de usuario autorizado.', 'error');
-      openAuthDescuentoModal({ requirePct: false });
-      return;
-    }
-    const { pct } = getDiscountedTotals();
-    if (pct > 0 && !authDiscountUser && selectedClienteObj?.porcentajeDescuento !== pct && !(selectedCaso === 'Mayorista' && pct <= 20)) {
-      showToast('Descuento manual requiere PIN de usuario autorizado.', 'error');
-      openAuthDescuentoModal({ requirePct: true });
       return;
     }
     openConfirmarVentaModal();
@@ -2037,6 +2236,51 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const clienteUuid = createLocalUuid();
     const clientRequestId = clienteUuid;
     const hasClientData = Boolean(selectedClienteId || domNombre.value.trim() || domTel.value.trim() || domDir.value.trim());
+
+    if (selectedCaso === 'Domicilio' && navigator.onLine) {
+      const telClean = (domTel.value || '').replace(/\D/g, '').slice(0, 10);
+      const cliNom = domNombre.value.trim();
+      const rawDirOnly = (step2DomDir?.value || domDir.value || '').trim();
+      const rawCruces = (step2CrucesValue || step2DomCruces?.value || '').trim();
+      if (telClean.length === 10 && cliNom) {
+        try {
+          if (!selectedClienteId) {
+            const createdCli = await createCliente({
+              nombre: cliNom,
+              telefono: telClean,
+              direccion: rawDirOnly || null,
+              referenciasEntrega: rawCruces || null,
+              activo: true
+            });
+            if (createdCli?.id) {
+              selectedClienteId = createdCli.id;
+              selectedClienteObj = createdCli;
+              clientes.push(createdCli);
+            }
+          } else if (selectedClienteObj) {
+            const dirChanged = rawDirOnly && rawDirOnly !== (selectedClienteObj.direccion || '');
+            const refChanged = rawCruces && rawCruces !== (selectedClienteObj.referenciasEntrega || '');
+            if (dirChanged || refChanged) {
+              const updatedCli = await updateCliente(selectedClienteId, {
+                nombre: cliNom,
+                telefono: telClean,
+                direccion: rawDirOnly || selectedClienteObj.direccion || null,
+                referenciasEntrega: rawCruces || selectedClienteObj.referenciasEntrega || null,
+                email: selectedClienteObj.email || null,
+                rfc: selectedClienteObj.rfc || null,
+                notas: selectedClienteObj.notas || null,
+                activo: true
+              });
+              if (updatedCli?.id) {
+                selectedClienteObj = updatedCli;
+              }
+            }
+          }
+        } catch {
+          // Do not block sale if client upsert encounters conflict or transient error
+        }
+      }
+    }
     const payload = {
       clienteUuid,
       clientRequestId,

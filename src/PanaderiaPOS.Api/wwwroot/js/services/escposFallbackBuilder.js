@@ -289,9 +289,6 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     if (folio?.bancoTransferencia) {
       pushLine(`BANCO: ${folio.bancoTransferencia}`);
     }
-    if (folio?.referenciaTransferencia) {
-      pushLine(`COMPROBANTE: ${folio.referenciaTransferencia}`);
-    }
   }
   if (folio?.efectivoRecibido !== null && folio?.efectivoRecibido !== undefined) {
     pushLine(formatTotal('EFECTIVO RECIBIDO:', formatMxn(folio.efectivoRecibido)));

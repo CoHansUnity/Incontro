@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=71';
-import { showToast } from '../ui/toast.js?v=71';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=72';
+import { showToast } from '../ui/toast.js?v=72';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -511,7 +511,6 @@ export function openTicketPreviewModal(folioData, options = {}) {
     if (Number.isFinite(montoTrans)) addPayRow('MONTO TRANSFERIDO:', formatMxn(montoTrans));
     if (Number.isFinite(propinaTrans) && propinaTrans > 0) addPayRow('PROPINA REPARTIDOR:', formatMxn(propinaTrans), true);
     if (folio.bancoTransferencia) addPayRow('BANCO:', folio.bancoTransferencia);
-    if (folio.referenciaTransferencia) addPayRow('COMPROBANTE:', folio.referenciaTransferencia);
   }
   if (folio.pagoConEfectivo !== null && folio.pagoConEfectivo !== undefined) {
     addPayRow('PAGA CON (DOMICILIO):', formatMxn(folio.pagoConEfectivo));
@@ -599,10 +598,18 @@ export function openTicketPreviewModal(folioData, options = {}) {
       const cItems = document.createElement('div');
       cItems.className = 'ticket-80mm-comanda-items';
       for (const item of grp.items) {
+        const rawDesc = item.descripcionLibre || item.productoNombre || 'Artículo';
+        const parts = rawDesc.split(' | ').map((s) => s.trim()).filter(Boolean);
         const line = document.createElement('div');
         line.className = 'ticket-80mm-comanda-item';
-        line.textContent = `${Number(item.cantidad)} ${item.productoNombre}`;
+        line.textContent = `${Number(item.cantidad)} ${parts[0] || rawDesc}`;
         cItems.appendChild(line);
+        for (let i = 1; i < parts.length; i++) {
+          const modNote = document.createElement('div');
+          modNote.className = 'ticket-80mm-item-note';
+          modNote.textContent = `  > ${parts[i]}`;
+          cItems.appendChild(modNote);
+        }
         if (item.notas) {
           const note = document.createElement('div');
           note.className = 'ticket-80mm-item-note';

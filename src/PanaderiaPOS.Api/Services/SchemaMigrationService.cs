@@ -370,6 +370,9 @@ public sealed class SchemaMigrationService
                     WHERE p.[Codigo] = s.Codigo OR UPPER(p.[Nombre]) = UPPER(s.Nombre)
                 );
             END
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_pos_Clientes_Telefono' AND object_id = OBJECT_ID(N'pos.Clientes'))
+                CREATE NONCLUSTERED INDEX [IX_pos_Clientes_Telefono] ON [pos].[Clientes]([Telefono]) INCLUDE ([Nombre], [Direccion], [Activo]);
             """;
 
         var defaultSecret = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));

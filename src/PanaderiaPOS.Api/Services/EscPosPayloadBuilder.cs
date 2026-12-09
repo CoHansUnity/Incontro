@@ -193,8 +193,6 @@ public static class EscPosPayloadBuilder
             }
             if (!string.IsNullOrWhiteSpace(folio.BancoTransferencia))
                 WriteLine($"BANCO: {folio.BancoTransferencia}");
-            if (!string.IsNullOrWhiteSpace(folio.ReferenciaTransferencia))
-                WriteLine($"COMPROBANTE: {folio.ReferenciaTransferencia}");
             if (!folio.TransferenciaVerificada)
                 WriteLine("*** PENDIENTE DE VALIDAR ***");
         }

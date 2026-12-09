@@ -174,7 +174,8 @@ public static class EscPosTicketBuilder
         {
             if (!string.IsNullOrWhiteSpace(req.BancoTransferencia))
                 WriteLine($"BANCO: {req.BancoTransferencia}");
-            if (!string.IsNullOrWhiteSpace(req.ReferenciaTransferencia))
+            if (!string.IsNullOrWhiteSpace(req.ReferenciaTransferencia) &&
+                !string.Equals(req.ReferenciaTransferencia.Trim(), "WhatsApp Verificado", StringComparison.OrdinalIgnoreCase))
                 WriteLine($"REF./RASTREO: {req.ReferenciaTransferencia}");
             if (!req.TransferenciaVerificada)
                 WriteLine("*** PENDIENTE DE VALIDAR ***");

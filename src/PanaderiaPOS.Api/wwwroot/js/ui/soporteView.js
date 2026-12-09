@@ -4,8 +4,8 @@ import {
   marcarTicketVista,
   responderTicketSoporte,
   sincronizarTicketsHub
-} from '../api/soporteApi.js?v=71';
-import { showToast } from './toast.js?v=71';
+} from '../api/soporteApi.js?v=72';
+import { showToast } from './toast.js?v=72';
 
 const MODULOS_INCONTRO = [
   'Caja POS',

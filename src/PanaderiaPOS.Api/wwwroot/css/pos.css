@@ -2067,6 +2067,23 @@ dialog.modal-confirmar-venta {
   margin-top: 0.12rem;
 }
 
+.step2-client-lookup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+}
+
+.step2-client-found-text {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #15803d;
+}
+
 
 
 

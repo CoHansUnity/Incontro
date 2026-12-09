@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=71';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=71';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=71';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=71';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=71';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=71';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=71';
-import { sqliteClient } from '../offline/sqliteClient.js?v=71';
-import { syncQueue } from '../offline/syncQueue.js?v=71';
-import { CartManager } from './cartManager.js?v=71';
-import { mountPosCortesPanel } from './cortesView.js?v=71';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=71';
-import { createOpenPriceNumpadController } from './numpadController.js?v=71';
-import { mountSoporteView } from './soporteView.js?v=71';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=71';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=71';
-import { showToast } from './toast.js?v=71';
-import { uiModal } from './uiModal.js?v=71';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=71';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=72';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=72';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=72';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=72';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=72';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=72';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=72';
+import { sqliteClient } from '../offline/sqliteClient.js?v=72';
+import { syncQueue } from '../offline/syncQueue.js?v=72';
+import { CartManager } from './cartManager.js?v=72';
+import { mountPosCortesPanel } from './cortesView.js?v=72';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=72';
+import { createOpenPriceNumpadController } from './numpadController.js?v=72';
+import { mountSoporteView } from './soporteView.js?v=72';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=72';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=72';
+import { showToast } from './toast.js?v=72';
+import { uiModal } from './uiModal.js?v=72';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=72';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=71';
+} from '../utils/ticketPreview.js?v=72';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=71');
+  const response = await fetch('/views/pos.html?v=72');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -383,6 +383,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const checkoutStep1CondicionesPill = document.getElementById('checkout-step1-condiciones-pill');
   const step2DomTel = document.getElementById('step2-dom-telefono');
   const step2DomTelHint = document.getElementById('step2-dom-telefono-hint');
+  const step2ClientLookupBar = document.getElementById('step2-client-lookup-bar');
+  const step2ClientFoundText = document.getElementById('step2-client-found-text');
+  const btnStep2ClearClient = document.getElementById('btn-step2-clear-client');
   const step2ClientReglaBadge = document.getElementById('step2-client-regla-badge');
   const step2DomNombre = document.getElementById('step2-dom-nombre');
   const step2DomDir = document.getElementById('step2-dom-direccion');
@@ -846,6 +849,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (e.target === clientePedidoModal) clientePedidoModal.close();
   });
   btnAplicarClientePedido?.addEventListener('click', () => {
+    explicitSpecialClientAssigned = Boolean(
+      selectedClienteObj ||
+      (selectedCaso !== 'Mostrador' && selectedCaso !== 'Domicilio')
+    );
     renderComandaClientePill();
     syncConfirmButtonLabel();
     updateTotals();
@@ -1898,14 +1905,21 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (domNombre) domNombre.value = '';
     if (domTel) domTel.value = '';
     if (domDir) domDir.value = '';
+    step2DirOnlyValue = '';
     step2CrucesValue = '';
     lastAutoLookupDigits = '';
+    explicitSpecialClientAssigned = false;
     syncDomTelMask?.();
     syncStep2TelMask?.();
     if (step2DomTel) step2DomTel.value = '';
     if (step2DomNombre) step2DomNombre.value = '';
     if (step2DomDir) step2DomDir.value = '';
     if (step2DomCruces) step2DomCruces.value = '';
+    step2ClientLookupBar?.classList.add('hidden');
+    if (step2ClientReglaBadge) {
+      step2ClientReglaBadge.textContent = '';
+      step2ClientReglaBadge.classList.add('hidden');
+    }
     if (domicilioPagaConInput) domicilioPagaConInput.value = '';
     if (esProgramadoCheck) esProgramadoCheck.checked = false;
     if (requiereFacturaCheck) requiereFacturaCheck.checked = false;
@@ -1982,8 +1996,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
   }
 
+  let step2DirOnlyValue = '';
   let step2CrucesValue = '';
   let lastAutoLookupDigits = '';
+  let explicitSpecialClientAssigned = false;
   const syncDomTelMask = attachTenDigitPhoneMask(domTel, domTelHint);
   const syncStep2TelMask = attachTenDigitPhoneMask(step2DomTel, step2DomTelHint, (digits) => {
     if (digits.length === 10 && digits !== lastAutoLookupDigits) {
@@ -1991,7 +2007,65 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       void lookupClientByTenDigits(digits);
     } else if (digits.length < 10) {
       lastAutoLookupDigits = '';
+      step2ClientLookupBar?.classList.add('hidden');
     }
+  });
+
+  function splitAddressAndCruces(rawAddr, rawRefs) {
+    const addr = String(rawAddr || '').trim();
+    const refs = String(rawRefs || '').trim();
+    const match = addr.match(/^(.*?)\s*\(Cruces:\s*(.+?)\)\s*$/i);
+    if (match) {
+      return {
+        dir: match[1].trim(),
+        cruces: refs || match[2].trim()
+      };
+    }
+    return { dir: addr, cruces: refs };
+  }
+
+  function clearDeliveryClientState({ keepPhoneInput = false } = {}) {
+    selectedClienteObj = null;
+    selectedClienteId = null;
+    explicitSpecialClientAssigned = false;
+    if (domNombre) domNombre.value = '';
+    if (domTel) domTel.value = keepPhoneInput ? (step2DomTel?.value || '') : '';
+    if (domDir) domDir.value = '';
+    step2DirOnlyValue = '';
+    step2CrucesValue = '';
+    if (!keepPhoneInput) {
+      lastAutoLookupDigits = '';
+      if (step2DomTel) step2DomTel.value = '';
+      syncStep2TelMask();
+    }
+    if (step2DomNombre) step2DomNombre.value = '';
+    if (step2DomDir) step2DomDir.value = '';
+    if (step2DomCruces) step2DomCruces.value = '';
+    step2ClientLookupBar?.classList.add('hidden');
+    if (step2ClientFoundText) step2ClientFoundText.textContent = '';
+    if (step2ClientReglaBadge) {
+      step2ClientReglaBadge.textContent = '';
+      step2ClientReglaBadge.classList.add('hidden');
+    }
+    if (domReferenciasHint) {
+      domReferenciasHint.textContent = '';
+      domReferenciasHint.classList.add('hidden');
+    }
+    if (clienteReglaBadge) {
+      clienteReglaBadge.textContent = '';
+      clienteReglaBadge.classList.add('hidden');
+    }
+    if (!authDiscountUser) {
+      discountPct = 0;
+    }
+    updateClientDebtAlert(null);
+    syncDomTelMask();
+    renderCart();
+  }
+
+  btnStep2ClearClient?.addEventListener('click', () => {
+    clearDeliveryClientState({ keepPhoneInput: true });
+    step2DomNombre?.focus();
   });
 
   async function lookupClientByTenDigits(digits) {
@@ -2000,13 +2074,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       return clean === digits || (clean.length > 10 && clean.endsWith(digits));
     };
     let found = clientes.find((c) => matchDigits(c.telefono));
-    if (!found && navigator.onLine) {
+    if (navigator.onLine) {
       try {
         const remote = await fetchClientes(digits, false);
         if (Array.isArray(remote)) {
-          found = remote.find((c) => matchDigits(c.telefono));
-          if (found && !clientes.some((x) => x.id === found.id)) {
-            clientes.push(found);
+          const remoteFound = remote.find((c) => matchDigits(c.telefono));
+          if (remoteFound) {
+            found = remoteFound;
+            const existingIdx = clientes.findIndex((x) => x.id === remoteFound.id);
+            if (existingIdx >= 0) clientes[existingIdx] = remoteFound;
+            else clientes.push(remoteFound);
+            void sqliteClient.saveLocalCliente(remoteFound).catch(() => {});
           }
         }
       } catch {
@@ -2017,22 +2095,34 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (found) {
       selectCliente(found);
       setCaso('Domicilio', { preserveCliente: true, fromReset: true });
+      const parsed = splitAddressAndCruces(found.direccion, found.referenciasEntrega || found.notas);
+      step2DirOnlyValue = parsed.dir;
+      step2CrucesValue = parsed.cruces;
       if (step2DomNombre) step2DomNombre.value = found.nombre || '';
-      if (step2DomDir) step2DomDir.value = found.direccion || '';
-      if (step2DomCruces) step2DomCruces.value = found.referenciasEntrega || found.notas || '';
+      if (step2DomDir) step2DomDir.value = parsed.dir;
+      if (step2DomCruces) step2DomCruces.value = parsed.cruces;
+      if (step2ClientFoundText) {
+        step2ClientFoundText.textContent = `✓ Cliente registrado encontrado: ${found.nombre}`;
+      }
+      step2ClientLookupBar?.classList.remove('hidden');
       if (step2ClientReglaBadge) {
-        const parts = [`Cliente registrado: ${found.tipoCliente || 'General'}`];
+        const parts = [`Tipo: ${found.tipoCliente || 'General'}`];
         if (Number(found.porcentajeDescuento || 0) > 0) parts.push(`Desc: ${Number(found.porcentajeDescuento)}%`);
         if (found.usaPrecioEspecial) parts.push('Precio Especial');
-        step2ClientReglaBadge.textContent = parts.join(' · ');
-        step2ClientReglaBadge.classList.remove('hidden');
+        if (parts.length > 1) {
+          step2ClientReglaBadge.textContent = parts.join(' · ');
+          step2ClientReglaBadge.classList.remove('hidden');
+        } else {
+          step2ClientReglaBadge.classList.add('hidden');
+        }
       }
-      showToast(`Cliente encontrado: ${found.nombre}`, 'success');
     } else {
       selectedClienteObj = null;
       selectedClienteId = null;
+      step2ClientLookupBar?.classList.add('hidden');
+      if (step2ClientFoundText) step2ClientFoundText.textContent = '';
       if (step2ClientReglaBadge) {
-        step2ClientReglaBadge.textContent = 'Teléfono nuevo · Se guardará al confirmar la venta';
+        step2ClientReglaBadge.textContent = 'Teléfono nuevo · Se guardará automáticamente al confirmar';
         step2ClientReglaBadge.classList.remove('hidden');
       }
       renderCart();
@@ -2217,7 +2307,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   btnStep1Mostrador?.addEventListener('click', () => {
     const keepSpecialCase = ['Mayorista', 'Consumos', 'MesaEspecial', 'PasteleriaEspecial'].includes(selectedCaso);
-    if (!keepSpecialCase) {
+    if (!explicitSpecialClientAssigned && !keepSpecialCase) {
+      clearDeliveryClientState({ keepPhoneInput: false });
+      setCaso('Mostrador', { preserveCliente: false, fromReset: true });
+    } else if (!keepSpecialCase) {
       setCaso('Mostrador', { preserveCliente: true, fromReset: true });
     } else {
       selectedCanal = 'Mostrador';
@@ -2228,10 +2321,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   btnStep1Domicilio?.addEventListener('click', () => {
     setCaso('Domicilio', { preserveCliente: true, fromReset: true });
+    const parsed = splitAddressAndCruces(step2DirOnlyValue || domDir?.value || '', step2CrucesValue || selectedClienteObj?.referenciasEntrega || '');
     if (step2DomTel) step2DomTel.value = domTel?.value || '';
     if (step2DomNombre) step2DomNombre.value = domNombre?.value || '';
-    if (step2DomDir) step2DomDir.value = domDir?.value || '';
-    if (step2DomCruces) step2DomCruces.value = step2CrucesValue || selectedClienteObj?.referenciasEntrega || '';
+    if (step2DomDir) step2DomDir.value = parsed.dir;
+    if (step2DomCruces) step2DomCruces.value = parsed.cruces;
+    if (selectedClienteObj?.nombre && step2ClientFoundText) {
+      step2ClientFoundText.textContent = `✓ Cliente registrado encontrado: ${selectedClienteObj.nombre}`;
+      step2ClientLookupBar?.classList.remove('hidden');
+    } else {
+      step2ClientLookupBar?.classList.add('hidden');
+    }
     if (step2ClientReglaBadge) {
       step2ClientReglaBadge.textContent = '';
       step2ClientReglaBadge.classList.add('hidden');
@@ -2273,6 +2373,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       return;
     }
 
+    step2DirOnlyValue = dir;
     step2CrucesValue = cruces;
     if (domTel) {
       domTel.value = digits;
@@ -2289,10 +2390,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     setCheckoutStep(selectedCaso === 'Domicilio' ? 2 : 1);
   });
 
-  btnCloseConfirmVentaModal?.addEventListener('click', () => confirmarVentaModal?.close());
-  btnCancelConfirmVenta?.addEventListener('click', () => confirmarVentaModal?.close());
+  function closeAndResetTransientCheckout() {
+    if (!explicitSpecialClientAssigned && selectedCaso === 'Domicilio') {
+      clearDeliveryClientState({ keepPhoneInput: false });
+      setCaso('Mostrador', { preserveCliente: false, fromReset: true });
+    }
+    confirmarVentaModal?.close();
+  }
+
+  btnCloseConfirmVentaModal?.addEventListener('click', closeAndResetTransientCheckout);
+  btnCancelConfirmVenta?.addEventListener('click', closeAndResetTransientCheckout);
   confirmarVentaModal?.addEventListener('click', (e) => {
-    if (e.target === confirmarVentaModal && !isSubmittingSale) confirmarVentaModal.close();
+    if (e.target === confirmarVentaModal && !isSubmittingSale) closeAndResetTransientCheckout();
   });
 
   btnConfirmFolio?.addEventListener('click', () => {
@@ -2440,47 +2549,66 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const clientRequestId = clienteUuid;
     const hasClientData = Boolean(selectedClienteId || domNombre.value.trim() || domTel.value.trim() || domDir.value.trim());
 
-    if (selectedCaso === 'Domicilio' && navigator.onLine) {
+    if (selectedCaso === 'Domicilio') {
       const telClean = (domTel.value || '').replace(/\D/g, '').slice(0, 10);
       const cliNom = domNombre.value.trim();
-      const rawDirOnly = (step2DomDir?.value || domDir.value || '').trim();
+      const rawDirOnly = (step2DirOnlyValue || step2DomDir?.value || domDir.value || '').trim();
       const rawCruces = (step2CrucesValue || step2DomCruces?.value || '').trim();
       if (telClean.length === 10 && cliNom) {
-        try {
-          if (!selectedClienteId) {
-            const createdCli = await createCliente({
-              nombre: cliNom,
-              telefono: telClean,
-              direccion: rawDirOnly || null,
-              referenciasEntrega: rawCruces || null,
-              activo: true
-            });
-            if (createdCli?.id) {
-              selectedClienteId = createdCli.id;
-              selectedClienteObj = createdCli;
-              clientes.push(createdCli);
-            }
-          } else if (selectedClienteObj) {
-            const dirChanged = rawDirOnly && rawDirOnly !== (selectedClienteObj.direccion || '');
-            const refChanged = rawCruces && rawCruces !== (selectedClienteObj.referenciasEntrega || '');
-            if (dirChanged || refChanged) {
-              const updatedCli = await updateCliente(selectedClienteId, {
+        if (navigator.onLine) {
+          try {
+            if (!selectedClienteId) {
+              const createdCli = await createCliente({
                 nombre: cliNom,
                 telefono: telClean,
-                direccion: rawDirOnly || selectedClienteObj.direccion || null,
-                referenciasEntrega: rawCruces || selectedClienteObj.referenciasEntrega || null,
-                email: selectedClienteObj.email || null,
-                rfc: selectedClienteObj.rfc || null,
-                notas: selectedClienteObj.notas || null,
+                direccion: rawDirOnly || null,
+                referenciasEntrega: rawCruces || null,
                 activo: true
               });
-              if (updatedCli?.id) {
-                selectedClienteObj = updatedCli;
+              if (createdCli?.id) {
+                selectedClienteId = createdCli.id;
+                selectedClienteObj = createdCli;
+                clientes.push(createdCli);
+                void sqliteClient.saveLocalCliente(createdCli).catch(() => {});
+              }
+            } else if (selectedClienteObj) {
+              const dirChanged = rawDirOnly && rawDirOnly !== (selectedClienteObj.direccion || '');
+              const refChanged = rawCruces && rawCruces !== (selectedClienteObj.referenciasEntrega || '');
+              const nameChanged = cliNom !== (selectedClienteObj.nombre || '');
+              if (dirChanged || refChanged || nameChanged) {
+                const updatedCli = await updateCliente(selectedClienteId, {
+                  nombre: cliNom,
+                  telefono: telClean,
+                  direccion: rawDirOnly || selectedClienteObj.direccion || null,
+                  referenciasEntrega: rawCruces || selectedClienteObj.referenciasEntrega || null,
+                  email: selectedClienteObj.email || null,
+                  rfc: selectedClienteObj.rfc || null,
+                  notas: selectedClienteObj.notas || null,
+                  activo: true
+                });
+                if (updatedCli?.id) {
+                  selectedClienteObj = updatedCli;
+                  const idxCli = clientes.findIndex((x) => x.id === updatedCli.id);
+                  if (idxCli >= 0) clientes[idxCli] = updatedCli;
+                  void sqliteClient.saveLocalCliente(updatedCli).catch(() => {});
+                }
               }
             }
+          } catch {
+            // Do not block sale if client upsert encounters conflict or transient error
           }
-        } catch {
-          // Do not block sale if client upsert encounters conflict or transient error
+        } else if (!selectedClienteId) {
+          const offlineCliPayload = {
+            nombre: cliNom,
+            telefono: telClean,
+            direccion: rawDirOnly || null,
+            referenciasEntrega: rawCruces || null,
+            activo: true
+          };
+          const localCliRecord = { id: -Date.now(), ...offlineCliPayload };
+          clientes.push(localCliRecord);
+          void sqliteClient.saveLocalCliente(localCliRecord).catch(() => {});
+          void syncQueue.enqueue('Cliente', telClean, 'CREATE', offlineCliPayload).catch(() => {});
         }
       }
     }

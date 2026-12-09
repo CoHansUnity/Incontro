@@ -124,7 +124,14 @@ public sealed class ImpresoraService
                    f.[EstadoPago], f.[FechaLiquidacion], f.[MetodoPagoLiquidacion],
                    f.[BancoLiquidacion], f.[ReferenciaLiquidacion], f.[UsuarioLiquidacion],
                    f.[EfectivoRecibido], f.[Cambio], f.[ClientRequestId], f.[Notas],
-                   ISNULL(u.[Nombre], N'Cajera') AS CajeraNombre
+                   ISNULL(u.[Nombre], N'Cajera') AS CajeraNombre,
+                   ISNULL(f.[CasoOperativo], N'Mostrador'), ISNULL(f.[OrigenPedido], N'Mostrador'),
+                   ISNULL(f.[EsProgramado], 0), f.[FechaHoraEntrega], f.[NumeroMesa],
+                   f.[PagoConEfectivo], f.[VueltoDomicilio], ISNULL(f.[RequiereFactura], 0),
+                   f.[CondicionPago], f.[DetallesPastelJson], f.[AutorizadoPorUsuarioId],
+                   f.[AutorizadoPorNombre], f.[TomadoPorUsuarioId], f.[TomadoPorNombre],
+                   ISNULL(f.[Entregado], 0), f.[FechaHoraConfirmacionEntrega],
+                   f.[EntregadoPorUsuarioId], f.[EntregadoPorNombre]
             FROM [pos].[Folios] f
             LEFT JOIN [pos].[Usuarios] u ON u.[Id] = f.[CajeraId]
             WHERE f.[Id] = @Id;
@@ -170,7 +177,25 @@ public sealed class ImpresoraService
                 r.IsDBNull(26) ? null : r.GetDecimal(26),
                 r.IsDBNull(27) ? null : r.GetDecimal(27),
                 r.IsDBNull(28) ? null : r.GetString(28),
-                r.IsDBNull(29) ? null : r.GetString(29));
+                r.IsDBNull(29) ? null : r.GetString(29),
+                r.GetString(31),
+                r.GetString(32),
+                r.GetBoolean(33),
+                r.IsDBNull(34) ? null : r.GetDateTime(34),
+                r.IsDBNull(35) ? null : r.GetString(35),
+                r.IsDBNull(36) ? null : r.GetDecimal(36),
+                r.IsDBNull(37) ? null : r.GetDecimal(37),
+                r.GetBoolean(38),
+                r.IsDBNull(39) ? null : r.GetString(39),
+                r.IsDBNull(40) ? null : r.GetString(40),
+                r.IsDBNull(41) ? null : r.GetInt32(41),
+                r.IsDBNull(42) ? null : r.GetString(42),
+                r.IsDBNull(43) ? null : r.GetInt32(43),
+                r.IsDBNull(44) ? null : r.GetString(44),
+                r.GetBoolean(45),
+                r.IsDBNull(46) ? null : r.GetDateTime(46),
+                r.IsDBNull(47) ? null : r.GetInt32(47),
+                r.IsDBNull(48) ? null : r.GetString(48));
         }
 
         const string detSql = """

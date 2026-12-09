@@ -1,21 +1,21 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=68';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=68';
-import { createCliente } from '../api/clientesApi.js?v=68';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=68';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=68';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=68';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=68';
-import { sqliteClient } from '../offline/sqliteClient.js?v=68';
-import { syncQueue } from '../offline/syncQueue.js?v=68';
-import { CartManager } from './cartManager.js?v=68';
-import { mountPosCortesPanel } from './cortesView.js?v=68';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=68';
-import { createOpenPriceNumpadController } from './numpadController.js?v=68';
-import { mountSoporteView } from './soporteView.js?v=68';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=68';
-import { showToast } from './toast.js?v=68';
-import { uiModal } from './uiModal.js?v=68';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=68';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=69';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=69';
+import { createCliente } from '../api/clientesApi.js?v=69';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=69';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=69';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=69';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=69';
+import { sqliteClient } from '../offline/sqliteClient.js?v=69';
+import { syncQueue } from '../offline/syncQueue.js?v=69';
+import { CartManager } from './cartManager.js?v=69';
+import { mountPosCortesPanel } from './cortesView.js?v=69';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=69';
+import { createOpenPriceNumpadController } from './numpadController.js?v=69';
+import { mountSoporteView } from './soporteView.js?v=69';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=69';
+import { showToast } from './toast.js?v=69';
+import { uiModal } from './uiModal.js?v=69';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=69';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -25,7 +25,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=68';
+} from '../utils/ticketPreview.js?v=69';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -66,7 +66,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=68');
+  const response = await fetch('/views/pos.html?v=69');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -407,12 +407,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const authDescErrorEl = document.getElementById('auth-desc-error');
 
   const transferBox = document.getElementById('transfer-capture-box');
-  const posBankChipsEl = document.getElementById('pos-bank-chips');
-  const posBankOtherInput = document.getElementById('pos-bank-other-input');
-  const transferRefInput = document.getElementById('transfer-ref-input');
-  const transferTitularInput = document.getElementById('transfer-titular-input');
-  const btnTransferVerified = document.getElementById('btn-transfer-verified');
-  const btnTransferPending = document.getElementById('btn-transfer-pending');
+  const transferWhatsappCheck = document.getElementById('transfer-whatsapp-verified');
+  const transferAmountInput = document.getElementById('transfer-amount-input');
+  const transferTipBox = document.getElementById('transfer-tip-box');
 
   const BANCOS_CACHE_KEY = 'incontro_bancos_cache';
   const DEFAULT_BANCOS = ['BBVA', 'Banorte', 'Banamex', 'Santander', 'Mercado Pago'];
@@ -457,7 +454,6 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   let bancosCatalog = readCachedBancos();
-  let selectedBanco = bancosCatalog[0] || 'BBVA';
   let transferenciaVerificada = true;
 
   function renderBankChips(container, currentSelected, otherInput, onSelect) {
@@ -493,9 +489,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   function renderPosBankChips() {
-    renderBankChips(posBankChipsEl, selectedBanco, posBankOtherInput, (val) => {
-      selectedBanco = val;
-    });
+    // Selector de bancos eliminado del modal de cobro; se mantiene helper para liquidación en Por Cobrar.
   }
 
   function rememberBankLocally(rawName) {
@@ -518,9 +512,6 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         if (names.length) {
           bancosCatalog = names;
           writeCachedBancos(bancosCatalog);
-          if (selectedBanco !== 'Otro' && !bancosCatalog.includes(selectedBanco)) {
-            selectedBanco = bancosCatalog[0] || 'BBVA';
-          }
         }
       }
     } catch {
@@ -822,6 +813,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     btnDomPagadoAnticipado?.classList.toggle('btn-primary', !domicilioContraEntrega);
     btnDomPagadoAnticipado?.classList.toggle('btn-auto', !domicilioContraEntrega);
     btnDomPagadoAnticipado?.classList.toggle('btn-secondary', domicilioContraEntrega);
+    if (transferWhatsappCheck) transferWhatsappCheck.checked = false;
+    if (transferAmountInput) transferAmountInput.value = getAmountToChargeNow().toFixed(2);
+    updateTransferTipDisplay();
     syncConfirmButtonLabel();
     syncTransferBoxVisibility();
     updateTotals();
@@ -835,6 +829,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     btnMesaCobrarAhora?.classList.toggle('btn-primary', !mesaGuardarSinCobrar);
     btnMesaCobrarAhora?.classList.toggle('btn-auto', !mesaGuardarSinCobrar);
     btnMesaCobrarAhora?.classList.toggle('btn-secondary', mesaGuardarSinCobrar);
+    if (transferWhatsappCheck) transferWhatsappCheck.checked = false;
+    if (transferAmountInput) transferAmountInput.value = getAmountToChargeNow().toFixed(2);
+    updateTransferTipDisplay();
     syncConfirmButtonLabel();
     syncTransferBoxVisibility();
     updateTotals();
@@ -944,30 +941,53 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     });
   }
 
+  function updateTransferTipDisplay() {
+    if (!transferTipBox || !transferAmountInput) return;
+    const due = getAmountToChargeNow();
+    const raw = (transferAmountInput.value || '').trim();
+    if (!raw) {
+      transferTipBox.classList.add('hidden');
+      transferTipBox.classList.remove('is-ready', 'is-short');
+      return;
+    }
+    const received = Number(raw);
+    if (!Number.isFinite(received) || received < due) {
+      const missing = Math.max(0, due - (Number.isFinite(received) ? received : 0));
+      transferTipBox.classList.remove('hidden', 'is-ready');
+      transferTipBox.classList.add('is-short');
+      transferTipBox.textContent = `Falta por cubrir: ${formatMxn(missing)}`;
+      return;
+    }
+    const tip = Number((received - due).toFixed(2));
+    if (tip > 0) {
+      transferTipBox.classList.remove('hidden', 'is-short');
+      transferTipBox.classList.add('is-ready');
+      transferTipBox.textContent = `Propina repartidor: ${formatMxn(tip)}`;
+    } else {
+      transferTipBox.classList.add('hidden');
+      transferTipBox.classList.remove('is-ready', 'is-short');
+    }
+  }
+
   function syncTransferBoxVisibility() {
     if (!transferBox) return;
     const isTransfer = selectedMetodoPago === 'Transferencia';
     const hasPaymentNow = paymentMode === 'anticipo'
       ? Number(anticipoInput.value || 0) > 0
       : !(selectedCaso === 'Domicilio' && domicilioContraEntrega);
-    transferBox.classList.toggle('hidden', !(isTransfer && hasPaymentNow));
+    const visible = isTransfer && hasPaymentNow;
+    transferBox.classList.toggle('hidden', !visible);
+    if (visible && transferAmountInput) {
+      const due = getAmountToChargeNow();
+      if (!transferAmountInput.value || Number(transferAmountInput.value) < due) {
+        transferAmountInput.value = due.toFixed(2);
+      }
+      updateTransferTipDisplay();
+    }
     syncCashBoxVisibility();
   }
 
-  renderPosBankChips();
-
-  function setTransferVerified(val) {
-    transferenciaVerificada = val;
-    btnTransferVerified?.classList.toggle('btn-primary', val);
-    btnTransferVerified?.classList.toggle('btn-auto', val);
-    btnTransferVerified?.classList.toggle('btn-secondary', !val);
-    btnTransferPending?.classList.toggle('btn-primary', !val);
-    btnTransferPending?.classList.toggle('btn-auto', !val);
-    btnTransferPending?.classList.toggle('btn-secondary', val);
-  }
-
-  btnTransferVerified?.addEventListener('click', () => setTransferVerified(true));
-  btnTransferPending?.addEventListener('click', () => setTransferVerified(false));
+  transferAmountInput?.addEventListener('input', updateTransferTipDisplay);
 
   function selectMetodoPagoBtn(method) {
     selectedMetodoPago = method;
@@ -1669,9 +1689,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (pastelTematicaInput) pastelTematicaInput.value = '';
     updateClientDebtAlert(null);
     if (cashReceivedInput) cashReceivedInput.value = '';
-    if (transferRefInput) transferRefInput.value = '';
-    if (transferTitularInput) transferTitularInput.value = '';
-    setTransferVerified(true);
+    if (transferWhatsappCheck) transferWhatsappCheck.checked = false;
+    if (transferAmountInput) transferAmountInput.value = '';
+    updateTransferTipDisplay();
+    transferenciaVerificada = true;
     selectMetodoPagoBtn('Efectivo');
     setPaymentMode('contado');
     setCaso('Mostrador', { fromReset: true });
@@ -1821,6 +1842,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       selectMetodoPagoBtn('Efectivo');
     }
 
+    if (transferWhatsappCheck) transferWhatsappCheck.checked = false;
+    if (transferAmountInput) transferAmountInput.value = getAmountToChargeNow().toFixed(2);
+    updateTransferTipDisplay();
     syncConfirmButtonLabel();
     syncTransferBoxVisibility();
     updateTotals();
@@ -1968,33 +1992,36 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const hasImmediatePayment = anticipo > 0 || (!(selectedCaso === 'Domicilio' && domicilioContraEntrega) && selectedMetodoPago !== 'Crédito' && selectedMetodoPago !== 'Cargo a Nómina');
     const isTransferPayment = selectedMetodoPago === 'Transferencia' && hasImmediatePayment;
     const isCashPayment = selectedMetodoPago === 'Efectivo' && hasImmediatePayment;
-    const transferRef = (transferRefInput?.value || '').trim();
-    const transferTitular = (transferTitularInput?.value || '').trim();
+    const montoACobrar = anticipo > 0 ? anticipo : netTotal;
 
-    if (isTransferPayment && transferRef.length < 4) {
-      showToast('Captura el Folio / Clave de rastreo de la transferencia (mín. 4 caracteres).', 'error');
-      transferRefInput?.focus();
-      return;
-    }
-
-    let resolvedBanco = selectedBanco;
-    if (isTransferPayment && selectedBanco === 'Otro') {
-      const customBank = rememberBankLocally(posBankOtherInput?.value || '');
-      if (!customBank) {
-        showToast('Ingresa el nombre del banco.', 'error');
-        posBankOtherInput?.focus();
+    let montoTransferido = null;
+    let propinaRepartidor = 0;
+    let transferNotes = null;
+    if (isTransferPayment) {
+      if (!transferWhatsappCheck?.checked) {
+        showToast('Debes confirmar que el comprobante fue recibido y verificado en WhatsApp.', 'error');
+        transferWhatsappCheck?.focus();
         return;
       }
-      resolvedBanco = customBank;
-      selectedBanco = customBank;
-      if (posBankOtherInput) posBankOtherInput.value = '';
-      renderPosBankChips();
+      const rawTransfer = (transferAmountInput?.value || '').trim();
+      const parsedTransfer = rawTransfer === '' ? NaN : Number(rawTransfer);
+      if (!Number.isFinite(parsedTransfer) || parsedTransfer < montoACobrar) {
+        showToast('El monto total transferido debe ser igual o mayor al monto a cobrar.', 'error');
+        transferAmountInput?.focus();
+        transferAmountInput?.select?.();
+        return;
+      }
+      montoTransferido = Number(parsedTransfer.toFixed(2));
+      propinaRepartidor = Number(Math.max(0, montoTransferido - montoACobrar).toFixed(2));
+      transferNotes = propinaRepartidor > 0
+        ? `Transferencia: ${formatMxn(montoTransferido)} | Propina repartidor: ${formatMxn(propinaRepartidor)}`
+        : `Transferencia: ${formatMxn(montoTransferido)}`;
+      transferenciaVerificada = true;
     }
 
     let efectivoRecibido = null;
     let cambio = null;
     if (isCashPayment) {
-      const montoACobrar = anticipo > 0 ? anticipo : netTotal;
       const rawCash = (cashReceivedInput?.value || '').trim();
       const parsedCash = rawCash === '' ? NaN : Number(rawCash);
       if (!Number.isFinite(parsedCash) || parsedCash < montoACobrar) {
@@ -2034,10 +2061,11 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       clienteNombre: hasClientData ? (domNombre.value.trim() || null) : null,
       clienteTelefono: hasClientData ? (domTel.value.trim() || null) : null,
       clienteDireccion: hasClientData ? (domDir.value.trim() || null) : null,
-      bancoTransferencia: isTransferPayment ? resolvedBanco : null,
-      referenciaTransferencia: isTransferPayment ? transferRef : null,
-      titularTransferencia: isTransferPayment && transferTitular ? transferTitular : null,
-      transferenciaVerificada: isTransferPayment ? transferenciaVerificada : true,
+      bancoTransferencia: null,
+      referenciaTransferencia: isTransferPayment ? 'WhatsApp Verificado' : null,
+      titularTransferencia: null,
+      transferenciaVerificada: true,
+      notas: transferNotes,
       efectivoRecibido,
       cambio,
       detalles: cart.items.map((i) => ({
@@ -2114,6 +2142,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         referenciaTransferencia: payload.referenciaTransferencia,
         titularTransferencia: payload.titularTransferencia,
         transferenciaVerificada: payload.transferenciaVerificada,
+        notas: payload.notas,
+        montoTransferido,
+        propinaRepartidor,
         fechaCreacion: new Date().toISOString(),
         clienteNombre: payload.clienteNombre,
         clienteTelefono: payload.clienteTelefono,

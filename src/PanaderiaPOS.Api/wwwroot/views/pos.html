@@ -621,14 +621,15 @@
         </div>
 
         <div id="transfer-capture-box" class="transfer-box hidden" aria-label="Datos de Transferencia">
-          <div id="pos-bank-chips" class="bank-chips-grid" role="group" aria-label="Banco de origen"></div>
-          <input id="pos-bank-other-input" type="text" class="input-compact hidden" placeholder="Escribe el nombre del banco (ej. HSBC, Scotiabank)..." maxlength="60" autocomplete="off" />
-          <input id="transfer-ref-input" type="text" autocapitalize="characters" autocomplete="off" class="input-compact" placeholder="Folio / Clave rastreo (mín. 4) *" maxlength="60" />
-          <input id="transfer-titular-input" type="text" class="input-compact" placeholder="Remitente / Titular (opcional)" maxlength="120" />
-          <div class="transfer-verify-row" role="group" aria-label="Validación en cuenta">
-            <button id="btn-transfer-verified" type="button" class="btn btn-sm btn-primary btn-auto">Confirmada en cuenta</button>
-            <button id="btn-transfer-pending" type="button" class="btn btn-sm btn-secondary">Pendiente de validar</button>
+          <label class="checkbox-inline transfer-whatsapp-check" for="transfer-whatsapp-verified">
+            <input id="transfer-whatsapp-verified" type="checkbox" />
+            <span>Comprobante recibido y verificado en WhatsApp</span>
+          </label>
+          <div class="pos-cash-input-row">
+            <label for="transfer-amount-input" class="pos-cash-label">Monto total transferido ($)</label>
+            <input id="transfer-amount-input" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact pos-cash-input" placeholder="0.00" />
           </div>
+          <div id="transfer-tip-box" class="pos-cash-change-box hidden" aria-live="polite">Propina repartidor: $0.00</div>
         </div>
 
         <div id="pos-cash-box" class="pos-cash-box" aria-label="Cobro en Efectivo">

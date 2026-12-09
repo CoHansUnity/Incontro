@@ -112,6 +112,28 @@ function isTakeout(canal) {
   return c === 'para llevar' || c === 'domicilio';
 }
 
+function parseTransferNotes(folio) {
+  let monto = folio?.montoTransferido !== null && folio?.montoTransferido !== undefined
+    ? Number(folio.montoTransferido)
+    : null;
+  let propina = folio?.propinaRepartidor !== null && folio?.propinaRepartidor !== undefined
+    ? Number(folio.propinaRepartidor)
+    : null;
+  const notas = String(folio?.notas || '');
+  if ((monto === null || Number.isNaN(monto)) && notas) {
+    const m = notas.match(/Transferencia:\s*\$?(\d+(?:\.\d{1,2})?)/i);
+    if (m) monto = Number(m[1]);
+  }
+  if ((propina === null || Number.isNaN(propina)) && notas) {
+    const p = notas.match(/Propina(?:\s+repartidor)?:\s*\$?(\d+(?:\.\d{1,2})?)/i);
+    if (p) propina = Number(p[1]);
+  }
+  return {
+    monto: Number.isFinite(monto) ? monto : null,
+    propina: Number.isFinite(propina) ? propina : null
+  };
+}
+
 function bytesToBase64(bytes) {
   let binary = '';
   const chunk = 0x8000;
@@ -165,7 +187,30 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
   pushLine(`FECHA: ${fechaStr}`);
   pushLine(`CAJERO: ${cajero}`);
 
-  if (takeout) {
+  const isDomicilio = String(folio?.casoOperativo || '').toLowerCase() === 'domicilio' ||
+    String(canal || '').trim().toLowerCase() === 'domicilio';
+  if (isDomicilio) {
+    pushBytes(ALIGN_CENTER);
+    pushBytes(BOLD_ON);
+    pushLine(Number(folio?.saldoPendiente || 0) > 0 ? '*** POR COBRAR AL ENTREGAR ***' : '*** ENVIO A DOMICILIO ***');
+    pushBytes(BOLD_OFF);
+    pushBytes(ALIGN_LEFT);
+
+    pushBytes(BOLD_ON);
+    pushBytes(DOUBLE_SIZE_ON);
+    const largeWidth = Math.max(16, Math.floor(LINE_WIDTH / 2));
+    if (folio?.clienteNombre) {
+      for (const ln of wrapText(`CLIENTE: ${folio.clienteNombre}`, largeWidth)) pushLine(ln);
+    }
+    if (folio?.clienteTelefono) {
+      for (const ln of wrapText(`TEL: ${folio.clienteTelefono}`, largeWidth)) pushLine(ln);
+    }
+    if (folio?.clienteDireccion) {
+      for (const ln of wrapText(`DIR: ${folio.clienteDireccion}`, largeWidth)) pushLine(ln);
+    }
+    pushBytes(NORMAL_SIZE);
+    pushBytes(BOLD_OFF);
+  } else if (takeout) {
     pushBytes(ALIGN_CENTER);
     pushBytes(BOLD_ON);
     pushLine('*** PARA LLEVAR ***');
@@ -217,10 +262,28 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
   }
 
   pushLine('-'.repeat(LINE_WIDTH));
-  const metodo = String(folio?.metodoPago || 'Efectivo').toUpperCase();
-  pushLine(`FORMA DE PAGO: ${metodo}`);
-  if (metodo === 'TRANSFERENCIA' && folio?.bancoTransferencia) {
-    pushLine(`BANCO: ${folio.bancoTransferencia}`);
+  const rawMetodo = Number(folio?.saldoPendiente || 0) <= 0 && folio?.metodoPagoLiquidacion
+    ? folio.metodoPagoLiquidacion
+    : (folio?.metodoPago || 'Efectivo');
+  const isTransferMethod = String(rawMetodo).trim().toLowerCase() === 'transferencia';
+  const metodoDisplay = isTransferMethod ? 'Transferencia' : String(rawMetodo).toUpperCase();
+  pushLine(`FORMA DE PAGO: ${metodoDisplay}`);
+  if (isTransferMethod) {
+    const { monto, propina } = parseTransferNotes(folio);
+    if (monto !== null) {
+      pushLine(formatTotal('MONTO TRANSFERIDO:', formatMxn(monto)));
+    }
+    if (propina !== null && propina > 0) {
+      pushBytes(BOLD_ON);
+      pushLine(formatTotal('PROPINA REPARTIDOR:', formatMxn(propina)));
+      pushBytes(BOLD_OFF);
+    }
+    if (folio?.bancoTransferencia) {
+      pushLine(`BANCO: ${folio.bancoTransferencia}`);
+    }
+    if (folio?.referenciaTransferencia) {
+      pushLine(`COMPROBANTE: ${folio.referenciaTransferencia}`);
+    }
   }
   if (folio?.efectivoRecibido !== null && folio?.efectivoRecibido !== undefined) {
     pushLine(formatTotal('EFECTIVO RECIBIDO:', formatMxn(folio.efectivoRecibido)));
@@ -263,7 +326,7 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
       pushLine('*** PARA LLEVAR ***');
       pushBytes(NORMAL_SIZE);
     } else {
-      pushLine('== MOSTRADOR ==');
+      pushLine('Para llevar en mostrador');
     }
     pushBytes(BOLD_OFF);
 

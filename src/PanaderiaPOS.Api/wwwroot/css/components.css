@@ -481,6 +481,14 @@
   gap: 0.1rem;
 }
 
+.ticket-80mm-domicilio-big {
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0.12rem 0;
+  word-break: break-word;
+}
+
 .ticket-80mm-sep {
   border-top: 1px dashed #6b6157;
   margin: 0.5rem 0;

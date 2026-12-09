@@ -72,15 +72,37 @@ public static class EscPosTicketBuilder
 
         if (isParaLlevar)
         {
+            bool isDomicilio = string.Equals(req.TipoCanal, "Domicilio", StringComparison.OrdinalIgnoreCase);
             WriteBytes(AlignCenter);
             WriteBytes(BoldOn);
-            WriteLine("*** PARA LLEVAR ***");
+            WriteLine(isDomicilio ? "*** ENVIO A DOMICILIO ***" : "*** PARA LLEVAR ***");
             WriteBytes(BoldOff);
             WriteBytes(AlignLeft);
-            if (!string.IsNullOrWhiteSpace(req.ClienteNombre))
-                WriteLine($"CLIENTE: {req.ClienteNombre}");
-            if (!string.IsNullOrWhiteSpace(req.ClienteTelefono))
-                WriteLine($"TEL: {req.ClienteTelefono}");
+            if (isDomicilio)
+            {
+                WriteBytes(BoldOn);
+                WriteBytes(DoubleSizeOn);
+                int largeWidth = Math.Max(16, LineWidth / 2);
+                if (!string.IsNullOrWhiteSpace(req.ClienteNombre))
+                {
+                    foreach (string ln in WrapText($"CLIENTE: {req.ClienteNombre}", largeWidth))
+                        WriteLine(ln);
+                }
+                if (!string.IsNullOrWhiteSpace(req.ClienteTelefono))
+                {
+                    foreach (string ln in WrapText($"TEL: {req.ClienteTelefono}", largeWidth))
+                        WriteLine(ln);
+                }
+                WriteBytes(NormalSize);
+                WriteBytes(BoldOff);
+            }
+            else
+            {
+                if (!string.IsNullOrWhiteSpace(req.ClienteNombre))
+                    WriteLine($"CLIENTE: {req.ClienteNombre}");
+                if (!string.IsNullOrWhiteSpace(req.ClienteTelefono))
+                    WriteLine($"TEL: {req.ClienteTelefono}");
+            }
         }
         else
         {
@@ -135,7 +157,10 @@ public static class EscPosTicketBuilder
 
         WriteLine(new string('-', LineWidth));
         string metodo = string.IsNullOrWhiteSpace(req.MetodoPago) ? "Efectivo" : req.MetodoPago.Trim();
-        WriteLine($"FORMA DE PAGO: {metodo.ToUpperInvariant()}");
+        string metodoDisplay = string.Equals(metodo, "Transferencia", StringComparison.OrdinalIgnoreCase)
+            ? "Transferencia"
+            : metodo.ToUpperInvariant();
+        WriteLine($"FORMA DE PAGO: {metodoDisplay}");
 
         if (string.Equals(metodo, "Transferencia", StringComparison.OrdinalIgnoreCase))
         {
@@ -211,7 +236,7 @@ public static class EscPosTicketBuilder
             }
             else
             {
-                WriteLine("== MOSTRADOR ==");
+                WriteLine("Para llevar en mostrador");
             }
             WriteBytes(BoldOff);
 

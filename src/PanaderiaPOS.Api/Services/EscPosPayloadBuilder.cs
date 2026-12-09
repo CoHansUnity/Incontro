@@ -71,20 +71,38 @@ public static class EscPosPayloadBuilder
         if (!string.IsNullOrWhiteSpace(folio.TomadoPorNombre))
             WriteLine($"ATENDIO: {folio.TomadoPorNombre}");
 
-        bool isDomicilioPorCobrar = string.Equals(folio.CasoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) && folio.SaldoPendiente > 0m;
-        if (isDomicilioPorCobrar)
+        bool isDomicilio = string.Equals(folio.CasoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(folio.TipoCanal, "Domicilio", StringComparison.OrdinalIgnoreCase);
+        bool isDomicilioPorCobrar = isDomicilio && folio.SaldoPendiente > 0m;
+        if (isDomicilio)
         {
             WriteBytes(AlignCenter);
             WriteBytes(BoldOn);
-            WriteLine("*** POR COBRAR AL ENTREGAR ***");
+            WriteLine(isDomicilioPorCobrar ? "*** POR COBRAR AL ENTREGAR ***" : "*** ENVIO A DOMICILIO ***");
             WriteBytes(BoldOff);
             WriteBytes(AlignLeft);
+
+            // Bloque grande (doble ancho/alto) para contacto y direccion del repartidor
+            WriteBytes(BoldOn);
+            WriteBytes(DoubleSizeOn);
+            int largeWidth = Math.Max(16, LineWidth / 2);
             if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
-                WriteLine($"CLIENTE: {folio.ClienteNombre}");
+            {
+                foreach (string ln in WrapText($"CLIENTE: {folio.ClienteNombre}", largeWidth))
+                    WriteLine(ln);
+            }
             if (!string.IsNullOrWhiteSpace(folio.ClienteTelefono))
-                WriteLine($"TEL: {folio.ClienteTelefono}");
+            {
+                foreach (string ln in WrapText($"TEL: {folio.ClienteTelefono}", largeWidth))
+                    WriteLine(ln);
+            }
             if (!string.IsNullOrWhiteSpace(folio.ClienteDireccion))
-                WriteLine($"DIR: {folio.ClienteDireccion}");
+            {
+                foreach (string ln in WrapText($"DIR: {folio.ClienteDireccion}", largeWidth))
+                    WriteLine(ln);
+            }
+            WriteBytes(NormalSize);
+            WriteBytes(BoldOff);
         }
         else if (isParaLlevar)
         {
@@ -145,15 +163,30 @@ public static class EscPosPayloadBuilder
             WriteLine(line);
 
         WriteLine(new string('-', LineWidth));
-        string metodo = string.IsNullOrWhiteSpace(folio.MetodoPago) ? "Efectivo" : folio.MetodoPago.Trim();
-        WriteLine($"FORMA DE PAGO: {metodo.ToUpperInvariant()}");
+        string? rawMetodo = folio.SaldoPendiente <= 0m && !string.IsNullOrWhiteSpace(folio.MetodoPagoLiquidacion)
+            ? folio.MetodoPagoLiquidacion
+            : folio.MetodoPago;
+        string metodo = string.IsNullOrWhiteSpace(rawMetodo) ? "Efectivo" : rawMetodo.Trim();
+        string metodoDisplay = string.Equals(metodo, "Transferencia", StringComparison.OrdinalIgnoreCase)
+            ? "Transferencia"
+            : metodo.ToUpperInvariant();
+        WriteLine($"FORMA DE PAGO: {metodoDisplay}");
 
         if (string.Equals(metodo, "Transferencia", StringComparison.OrdinalIgnoreCase))
         {
+            var (montoTransferido, propinaRepartidor) = ParseTransferNotes(folio.Notas);
+            if (montoTransferido.HasValue)
+                WriteLine(FormatTotal("MONTO TRANSFERIDO:", $"${montoTransferido.Value:0.00}"));
+            if (propinaRepartidor.HasValue && propinaRepartidor.Value > 0m)
+            {
+                WriteBytes(BoldOn);
+                WriteLine(FormatTotal("PROPINA REPARTIDOR:", $"${propinaRepartidor.Value:0.00}"));
+                WriteBytes(BoldOff);
+            }
             if (!string.IsNullOrWhiteSpace(folio.BancoTransferencia))
                 WriteLine($"BANCO: {folio.BancoTransferencia}");
             if (!string.IsNullOrWhiteSpace(folio.ReferenciaTransferencia))
-                WriteLine($"REF./RASTREO: {folio.ReferenciaTransferencia}");
+                WriteLine($"COMPROBANTE: {folio.ReferenciaTransferencia}");
             if (!folio.TransferenciaVerificada)
                 WriteLine("*** PENDIENTE DE VALIDAR ***");
         }
@@ -282,7 +315,7 @@ public static class EscPosPayloadBuilder
             }
             else
             {
-                WriteLine("== MOSTRADOR ==");
+                WriteLine("Para llevar en mostrador");
             }
             WriteBytes(BoldOff);
 
@@ -674,5 +707,30 @@ public static class EscPosPayloadBuilder
             }
         }
         return string.Join(' ', parts);
+    }
+
+    private static (decimal? MontoTransferido, decimal? PropinaRepartidor) ParseTransferNotes(string? notas)
+    {
+        if (string.IsNullOrWhiteSpace(notas))
+            return (null, null);
+
+        decimal? monto = null;
+        decimal? propina = null;
+
+        var mTransfer = System.Text.RegularExpressions.Regex.Match(
+            notas,
+            @"Transferencia:\s*\$?(\d+(?:\.\d{1,2})?)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (mTransfer.Success && decimal.TryParse(mTransfer.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal tVal))
+            monto = tVal;
+
+        var mTip = System.Text.RegularExpressions.Regex.Match(
+            notas,
+            @"Propina(?:\s+repartidor)?:\s*\$?(\d+(?:\.\d{1,2})?)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (mTip.Success && decimal.TryParse(mTip.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal pVal))
+            propina = pVal;
+
+        return (monto, propina);
     }
 }

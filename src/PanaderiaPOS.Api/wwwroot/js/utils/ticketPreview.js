@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=68';
-import { showToast } from '../ui/toast.js?v=68';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=69';
+import { showToast } from '../ui/toast.js?v=69';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -120,8 +120,12 @@ export function normalizeFolioForTicket(raw) {
     estado: raw?.estado || 'Pagada',
     estadoPago: raw?.estadoPago || (saldoPendiente > 0 ? 'Anticipo' : 'Pagado'),
     metodoPago: raw?.metodoPago || 'Efectivo',
+    metodoPagoLiquidacion: raw?.metodoPagoLiquidacion ?? null,
     bancoTransferencia: raw?.bancoTransferencia ?? raw?.banco ?? null,
     referenciaTransferencia: raw?.referenciaTransferencia ?? null,
+    notas: raw?.notas ?? null,
+    montoTransferido: raw?.montoTransferido ?? null,
+    propinaRepartidor: raw?.propinaRepartidor ?? null,
     subtotal,
     total,
     anticipo,
@@ -373,15 +377,17 @@ export function openTicketPreviewModal(folioData, options = {}) {
   if (folio.clienteNombre || folio.clienteTelefono || folio.clienteDireccion || folio.origenPedido || folio.fechaHoraEntrega || folio.detallesPastelJson) {
     const cliMeta = document.createElement('div');
     cliMeta.className = 'ticket-80mm-meta';
-    const appendMeta = (text) => {
+    const isDomicilioTicket = opCase === 'Domicilio' || folio.canal === 'Domicilio';
+    const appendMeta = (text, isLargeDomicilio = false) => {
       const d = document.createElement('div');
+      if (isLargeDomicilio) d.className = 'ticket-80mm-domicilio-big';
       d.textContent = text;
       cliMeta.appendChild(d);
     };
     if (folio.origenPedido && folio.origenPedido !== 'Mostrador') appendMeta(`ORIGEN: ${folio.origenPedido.toUpperCase()}`);
-    if (folio.clienteNombre) appendMeta(`CLIENTE: ${folio.clienteNombre}`);
-    if (folio.clienteTelefono) appendMeta(`TEL: ${folio.clienteTelefono}`);
-    if (folio.clienteDireccion) appendMeta(`DIR: ${folio.clienteDireccion}`);
+    if (folio.clienteNombre) appendMeta(`CLIENTE: ${folio.clienteNombre}`, isDomicilioTicket);
+    if (folio.clienteTelefono) appendMeta(`TEL: ${folio.clienteTelefono}`, isDomicilioTicket);
+    if (folio.clienteDireccion) appendMeta(`DIR: ${folio.clienteDireccion}`, isDomicilioTicket);
     if (folio.fechaHoraEntrega) appendMeta(`ENTREGA: ${formatTicketDateTime(folio.fechaHoraEntrega)}`);
     if (folio.detallesPastelJson) {
       try {
@@ -473,7 +479,11 @@ export function openTicketPreviewModal(folioData, options = {}) {
     payBox.appendChild(r);
   };
 
-  addPayRow('FORMA DE PAGO:', (folio.metodoPago || 'Efectivo').toUpperCase());
+  const rawMetodoPay = folio.saldoPendiente <= 0 && folio.metodoPagoLiquidacion
+    ? folio.metodoPagoLiquidacion
+    : (folio.metodoPago || 'Efectivo');
+  const isTransferPay = String(rawMetodoPay).trim().toLowerCase() === 'transferencia';
+  addPayRow('FORMA DE PAGO:', isTransferPay ? 'Transferencia' : String(rawMetodoPay).toUpperCase());
   if (folio.condicionPago && folio.condicionPago !== 'Contado') {
     addPayRow('CONDICION:', String(folio.condicionPago).toUpperCase());
   }
@@ -483,8 +493,16 @@ export function openTicketPreviewModal(folioData, options = {}) {
   if (folio.autorizadoPorNombre) {
     addPayRow('AUTORIZADO POR:', folio.autorizadoPorNombre);
   }
-  if (String(folio.metodoPago || '').toLowerCase() === 'transferencia' && folio.bancoTransferencia) {
-    addPayRow('BANCO:', folio.bancoTransferencia);
+  if (isTransferPay) {
+    const notasStr = String(folio.notas || '');
+    const mTrans = notasStr.match(/Transferencia:\s*\$?(\d+(?:\.\d{1,2})?)/i);
+    const mTip = notasStr.match(/Propina(?:\s+repartidor)?:\s*\$?(\d+(?:\.\d{1,2})?)/i);
+    const montoTrans = folio.montoTransferido !== null ? Number(folio.montoTransferido) : (mTrans ? Number(mTrans[1]) : null);
+    const propinaTrans = folio.propinaRepartidor !== null ? Number(folio.propinaRepartidor) : (mTip ? Number(mTip[1]) : null);
+    if (Number.isFinite(montoTrans)) addPayRow('MONTO TRANSFERIDO:', formatMxn(montoTrans));
+    if (Number.isFinite(propinaTrans) && propinaTrans > 0) addPayRow('PROPINA REPARTIDOR:', formatMxn(propinaTrans), true);
+    if (folio.bancoTransferencia) addPayRow('BANCO:', folio.bancoTransferencia);
+    if (folio.referenciaTransferencia) addPayRow('COMPROBANTE:', folio.referenciaTransferencia);
   }
   if (folio.pagoConEfectivo !== null && folio.pagoConEfectivo !== undefined) {
     addPayRow('PAGA CON (DOMICILIO):', formatMxn(folio.pagoConEfectivo));
@@ -544,7 +562,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
       } else if (opCase === 'Domicilio' || folio.canal === 'Domicilio') {
         banner.textContent = '*** DOMICILIO ***';
       } else {
-        banner.textContent = isTakeout ? '*** PARA LLEVAR ***' : '== MOSTRADOR ==';
+        banner.textContent = isTakeout ? '*** PARA LLEVAR ***' : 'Para llevar en mostrador';
       }
       comandaBox.appendChild(banner);
 

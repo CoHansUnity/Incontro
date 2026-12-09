@@ -3,8 +3,11 @@ export class CartManager {
     this.items = [];
   }
 
-  addCatalogProduct(prod) {
-    const existing = this.items.find((i) => i.productoId === prod.id && !i.esPrecioAbierto);
+  addCatalogProduct(prod, options = {}) {
+    const customDesc = options?.descripcionLibre ? String(options.descripcionLibre).trim().slice(0, 200) : null;
+    const existing = this.items.find(
+      (i) => i.productoId === prod.id && !i.esPrecioAbierto && (i.descripcionLibre || '') === (customDesc || '')
+    );
     if (existing) {
       existing.cantidad += 1;
       existing.importe = Number((existing.cantidad * existing.precioUnitario).toFixed(2));
@@ -14,7 +17,9 @@ export class CartManager {
     this.items.push({
       productoId: prod.id,
       productoNombre: prod.nombre,
-      descripcionLibre: null,
+      descripcionLibre: customDesc,
+      saborLabel: options?.saborLabel || null,
+      notaCocina: options?.notaCocina || null,
       destinoImpresion: prod.destinoImpresion || 'Cocina',
       cantidad: 1,
       precioUnitario: Number(prod.precio),

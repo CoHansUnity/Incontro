@@ -343,6 +343,33 @@ public sealed class SchemaMigrationService
                 IF COL_LENGTH('admin.TicketsSoporte', 'SincronizadoHub') IS NULL
                     EXEC(N'ALTER TABLE [admin].[TicketsSoporte] ADD [SincronizadoHub] BIT NOT NULL CONSTRAINT [DF_TicketsSoporte_SincronizadoHub] DEFAULT (0);');
             END
+
+            DECLARE @CatIngId INT = (SELECT TOP 1 [Id] FROM [pos].[Categorias] WHERE [Nombre] = N'INGREDIENTES');
+            IF @CatIngId IS NOT NULL
+            BEGIN
+                DECLARE @SaboresPizza TABLE (Codigo NVARCHAR(30), Nombre NVARCHAR(120));
+                INSERT INTO @SaboresPizza (Codigo, Nombre) VALUES
+                    (N'08004',  N'ALDEANA'),
+                    (N'11003',  N'ARIANA'),
+                    (N'11004',  N'CARNES FRIAS'),
+                    (N'11005',  N'CLASICA'),
+                    (N'11006',  N'ESPAÑOLA'),
+                    (N'11007',  N'HAWAIANA'),
+                    (N'11008',  N'ITALIANISIMA'),
+                    (N'11009',  N'MEXICANA'),
+                    (N'11010',  N'TONNO'),
+                    (N'11011',  N'VEGETARIANA'),
+                    (N'11012',  N'PEPERONI'),
+                    (N'118005', N'ALEMANA');
+
+                INSERT INTO [pos].[Productos] ([Codigo], [Nombre], [Precio], [CategoriaId], [EsPrecioAbierto], [Activo])
+                SELECT s.Codigo, s.Nombre, 0.00, @CatIngId, 0, 1
+                FROM @SaboresPizza s
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM [pos].[Productos] p
+                    WHERE p.[Codigo] = s.Codigo OR UPPER(p.[Nombre]) = UPPER(s.Nombre)
+                );
+            END
             """;
 
         var defaultSecret = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));

@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=70';
-import { showToast } from '../ui/toast.js?v=70';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=71';
+import { showToast } from '../ui/toast.js?v=71';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -421,16 +421,25 @@ export function openTicketPreviewModal(folioData, options = {}) {
   itemsWrap.appendChild(itemsHead);
 
   for (const d of folio.detalles) {
+    const rawDesc = d.descripcionLibre || d.productoNombre || 'Artículo';
+    const parts = rawDesc.split(' | ').map((s) => s.trim()).filter(Boolean);
     const row = document.createElement('div');
     row.className = 'ticket-80mm-item-row';
     const c = document.createElement('span');
     c.textContent = `${Number(d.cantidad)}`;
     const p = document.createElement('span');
-    p.textContent = d.productoNombre;
+    p.textContent = parts[0] || rawDesc;
     const imp = document.createElement('span');
     imp.textContent = formatMxn(d.importe);
     row.append(c, p, imp);
     itemsWrap.appendChild(row);
+
+    for (let i = 1; i < parts.length; i++) {
+      const modRow = document.createElement('div');
+      modRow.className = 'ticket-80mm-item-note';
+      modRow.textContent = parts[i];
+      itemsWrap.appendChild(modRow);
+    }
 
     if (d.notas) {
       const noteRow = document.createElement('div');

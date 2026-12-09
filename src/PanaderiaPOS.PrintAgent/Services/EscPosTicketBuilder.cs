@@ -123,7 +123,9 @@ public static class EscPosTicketBuilder
             string qtyCol = qty.PadRight(5);
             string priceCol = $"${item.Importe:0.00}";
             int descWidth = LineWidth - 6 - priceCol.Length;
-            string name = (item.Nombre ?? "Articulo").Trim();
+            string rawName = (item.Nombre ?? "Articulo").Trim();
+            string[] nameParts = rawName.Split(" | ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string name = nameParts.Length > 0 ? nameParts[0] : rawName;
 
             if (name.Length <= descWidth)
             {
@@ -139,6 +141,12 @@ public static class EscPosTicketBuilder
                     WriteLine($"      {rest[..take]}");
                     rest = rest[take..].TrimStart();
                 }
+            }
+
+            for (int pIdx = 1; pIdx < nameParts.Length; pIdx++)
+            {
+                foreach (string ln in WrapText(nameParts[pIdx], LineWidth - 6))
+                    WriteLine($"      {ln}");
             }
 
             if (!string.IsNullOrWhiteSpace(item.Notas))
@@ -254,9 +262,17 @@ public static class EscPosTicketBuilder
                     ? ((int)item.Cantidad).ToString(CultureInfo.InvariantCulture)
                     : item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture);
 
+                string rawName = (item.Nombre ?? "Articulo").Trim();
+                string[] nameParts = rawName.Split(" | ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                string baseName = nameParts.Length > 0 ? nameParts[0] : rawName;
+
                 WriteBytes(BoldOn);
                 WriteBytes(DoubleHeightOn);
-                WriteLine($"{qty} {item.Nombre}");
+                WriteLine($"{qty} {baseName}");
+                for (int pIdx = 1; pIdx < nameParts.Length; pIdx++)
+                {
+                    WriteLine($"  > {nameParts[pIdx]}");
+                }
                 WriteBytes(NormalSize);
                 WriteBytes(BoldOff);
 

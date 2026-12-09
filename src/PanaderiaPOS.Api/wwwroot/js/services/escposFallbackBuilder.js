@@ -235,7 +235,9 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     const importe = Number(d.importe ?? d.subtotal ?? (qtyNum * Number(d.precioUnitario ?? 0)));
     const priceCol = formatMxn(importe);
     const descWidth = LINE_WIDTH - 6 - priceCol.length;
-    const name = sanitizeAscii(d.descripcionLibre || d.productoNombre || 'Articulo').trim();
+    const rawName = sanitizeAscii(d.descripcionLibre || d.productoNombre || 'Articulo').trim();
+    const nameParts = rawName.split(' | ').map((s) => s.trim()).filter(Boolean);
+    const name = nameParts[0] || rawName;
 
     if (name.length <= descWidth) {
       pushLine(`${qtyCol} ${name.padEnd(descWidth, ' ')} ${priceCol}`);
@@ -245,6 +247,12 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
       while (rest.length > 0) {
         pushLine(`      ${rest.slice(0, descWidth)}`);
         rest = rest.slice(descWidth).trimStart();
+      }
+    }
+
+    for (let pIdx = 1; pIdx < nameParts.length; pIdx++) {
+      for (const ln of wrapText(nameParts[pIdx], LINE_WIDTH - 6)) {
+        pushLine(`      ${ln}`);
       }
     }
 
@@ -340,10 +348,15 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     for (const item of grp.items) {
       const qtyNum = Number(item.cantidad ?? 1);
       const qty = Number.isInteger(qtyNum) ? String(qtyNum) : qtyNum.toFixed(2);
-      const name = sanitizeAscii(item.descripcionLibre || item.productoNombre || 'Articulo').trim();
+      const rawName = sanitizeAscii(item.descripcionLibre || item.productoNombre || 'Articulo').trim();
+      const nameParts = rawName.split(' | ').map((s) => s.trim()).filter(Boolean);
+      const baseName = nameParts[0] || rawName;
       pushBytes(BOLD_ON);
       pushBytes(DOUBLE_HEIGHT_ON);
-      pushLine(`${qty} ${name}`);
+      pushLine(`${qty} ${baseName}`);
+      for (let pIdx = 1; pIdx < nameParts.length; pIdx++) {
+        pushLine(`  > ${nameParts[pIdx]}`);
+      }
       pushBytes(NORMAL_SIZE);
       pushBytes(BOLD_OFF);
       if (item.notas) pushLine(`  > ${item.notas}`);

@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=70';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=70';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=70';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=70';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=70';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=70';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=70';
-import { sqliteClient } from '../offline/sqliteClient.js?v=70';
-import { syncQueue } from '../offline/syncQueue.js?v=70';
-import { CartManager } from './cartManager.js?v=70';
-import { mountPosCortesPanel } from './cortesView.js?v=70';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=70';
-import { createOpenPriceNumpadController } from './numpadController.js?v=70';
-import { mountSoporteView } from './soporteView.js?v=70';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=70';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=70';
-import { showToast } from './toast.js?v=70';
-import { uiModal } from './uiModal.js?v=70';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=70';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=71';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=71';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=71';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=71';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=71';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=71';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=71';
+import { sqliteClient } from '../offline/sqliteClient.js?v=71';
+import { syncQueue } from '../offline/syncQueue.js?v=71';
+import { CartManager } from './cartManager.js?v=71';
+import { mountPosCortesPanel } from './cortesView.js?v=71';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=71';
+import { createOpenPriceNumpadController } from './numpadController.js?v=71';
+import { mountSoporteView } from './soporteView.js?v=71';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=71';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=71';
+import { showToast } from './toast.js?v=71';
+import { uiModal } from './uiModal.js?v=71';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=71';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=70';
+} from '../utils/ticketPreview.js?v=71';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=70');
+  const response = await fetch('/views/pos.html?v=71');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -556,6 +556,195 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const openPriceNumpad = createOpenPriceNumpadController(openPriceModal, (desc, monto) => {
     cart.addOpenPriceItem(desc, monto);
     renderCart();
+  });
+
+  const pizzaModal = document.getElementById('pizza-modifier-modal');
+  const pizzaSizeGrid = document.getElementById('pizza-size-grid');
+  const pizzaFlavorGrid = document.getElementById('pizza-flavor-grid');
+  const pizzaFlavorHint = document.getElementById('pizza-flavor-hint');
+  const pizzaKitchenNote = document.getElementById('pizza-kitchen-note');
+  const pizzaSelectionSummary = document.getElementById('pizza-selection-summary');
+  const btnPizzaModeSingle = document.getElementById('btn-pizza-mode-single');
+  const btnPizzaModeHalf = document.getElementById('btn-pizza-mode-half');
+  const btnAddPizzaToCart = document.getElementById('btn-add-pizza-to-cart');
+
+  let pizzaSelectedSizeProd = null;
+  let pizzaMode = 'single';
+  let pizzaSelectedFlavors = [];
+
+  function isPizzaModifierProduct(prod) {
+    if (!prod || prod.esPrecioAbierto) return false;
+    const upper = String(prod.nombre || '').trim().toUpperCase();
+    return /^PIZZA\s+(CH|MED|GDE)\b/.test(upper);
+  }
+
+  function getPizzaSizeProducts() {
+    const order = { CH: 1, MED: 2, GDE: 3 };
+    return productos
+      .filter((p) => p.activo !== false && isPizzaModifierProduct(p))
+      .sort((a, b) => {
+        const ka = Object.keys(order).find((k) => a.nombre.toUpperCase().includes(k)) || '';
+        const kb = Object.keys(order).find((k) => b.nombre.toUpperCase().includes(k)) || '';
+        return (order[ka] || 99) - (order[kb] || 99);
+      });
+  }
+
+  function formatPizzaSizeLabel(nombre) {
+    const up = String(nombre || '').toUpperCase();
+    if (up.includes('CH')) return 'Chica';
+    if (up.includes('MED')) return 'Mediana';
+    if (up.includes('GDE')) return 'Grande';
+    return nombre;
+  }
+
+  function getPizzaFlavors() {
+    const ingCat = categorias.find((c) => String(c.nombre || '').trim().toUpperCase() === 'INGREDIENTES');
+    if (!ingCat) return [];
+    return productos
+      .filter((p) => {
+        if (p.activo === false || p.categoriaId !== ingCat.id) return false;
+        if (Number(p.precio || 0) !== 0) return false;
+        const up = String(p.nombre || '').trim().toUpperCase();
+        if (!up || up.startsWith('EXTRA') || up.endsWith(':')) return false;
+        return true;
+      })
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }
+
+  function updatePizzaSummaryAndBtn() {
+    const reqCount = pizzaMode === 'half' ? 2 : 1;
+    const ready = Boolean(pizzaSelectedSizeProd) && pizzaSelectedFlavors.length === reqCount;
+    if (btnAddPizzaToCart) btnAddPizzaToCart.disabled = !ready;
+
+    if (pizzaFlavorHint) {
+      pizzaFlavorHint.textContent = pizzaMode === 'half'
+        ? `Selecciona 2 sabores para Mitad y Mitad (${pizzaSelectedFlavors.length}/2):`
+        : 'Selecciona 1 sabor de la lista:';
+    }
+
+    if (!pizzaSelectionSummary) return;
+    if (!pizzaSelectedSizeProd) {
+      pizzaSelectionSummary.textContent = 'Selecciona un tamaño de pizza';
+      return;
+    }
+    if (!ready) {
+      pizzaSelectionSummary.textContent = `${pizzaSelectedSizeProd.nombre} (${formatMxn(pizzaSelectedSizeProd.precio)}) · Falta elegir sabor`;
+      return;
+    }
+    const flavorText = pizzaMode === 'half'
+      ? `1/2 ${pizzaSelectedFlavors[0]} / 1/2 ${pizzaSelectedFlavors[1]}`
+      : pizzaSelectedFlavors[0];
+    const note = (pizzaKitchenNote?.value || '').trim();
+    pizzaSelectionSummary.textContent = `${pizzaSelectedSizeProd.nombre} (${formatMxn(pizzaSelectedSizeProd.precio)}) · Sabor: ${flavorText}${note ? ` · Nota: ${note}` : ''}`;
+  }
+
+  function renderPizzaSizeButtons() {
+    if (!pizzaSizeGrid) return;
+    pizzaSizeGrid.innerHTML = '';
+    for (const sp of getPizzaSizeProducts()) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `pizza-size-btn ${pizzaSelectedSizeProd?.id === sp.id ? 'active' : ''}`;
+      btn.innerHTML = `<span>${formatPizzaSizeLabel(sp.nombre)}</span><span class="pizza-size-price">${formatMxn(sp.precio)}</span>`;
+      btn.addEventListener('click', () => {
+        pizzaSelectedSizeProd = sp;
+        renderPizzaSizeButtons();
+        updatePizzaSummaryAndBtn();
+      });
+      pizzaSizeGrid.appendChild(btn);
+    }
+  }
+
+  function renderPizzaFlavorButtons() {
+    if (!pizzaFlavorGrid) return;
+    pizzaFlavorGrid.innerHTML = '';
+    const flavors = getPizzaFlavors();
+    if (!flavors.length) {
+      const p = document.createElement('p');
+      p.className = 'card-subtitle';
+      p.textContent = 'No hay sabores activos en la categoría INGREDIENTES.';
+      pizzaFlavorGrid.appendChild(p);
+      return;
+    }
+    for (const fl of flavors) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `pizza-flavor-btn ${pizzaSelectedFlavors.includes(fl.nombre) ? 'active' : ''}`;
+      btn.textContent = fl.nombre;
+      btn.addEventListener('click', () => {
+        if (pizzaMode === 'single') {
+          pizzaSelectedFlavors = [fl.nombre];
+        } else {
+          if (pizzaSelectedFlavors.includes(fl.nombre)) {
+            pizzaSelectedFlavors = pizzaSelectedFlavors.filter((x) => x !== fl.nombre);
+          } else if (pizzaSelectedFlavors.length < 2) {
+            pizzaSelectedFlavors = [...pizzaSelectedFlavors, fl.nombre];
+          } else {
+            pizzaSelectedFlavors = [pizzaSelectedFlavors[1], fl.nombre];
+          }
+        }
+        renderPizzaFlavorButtons();
+        updatePizzaSummaryAndBtn();
+      });
+      pizzaFlavorGrid.appendChild(btn);
+    }
+  }
+
+  function setPizzaMode(mode) {
+    pizzaMode = mode;
+    if (mode === 'single' && pizzaSelectedFlavors.length > 1) {
+      pizzaSelectedFlavors = [pizzaSelectedFlavors[0]];
+    }
+    btnPizzaModeSingle?.classList.toggle('btn-primary', mode === 'single');
+    btnPizzaModeSingle?.classList.toggle('btn-auto', mode === 'single');
+    btnPizzaModeSingle?.classList.toggle('btn-secondary', mode !== 'single');
+    btnPizzaModeHalf?.classList.toggle('btn-primary', mode === 'half');
+    btnPizzaModeHalf?.classList.toggle('btn-auto', mode === 'half');
+    btnPizzaModeHalf?.classList.toggle('btn-secondary', mode !== 'half');
+    renderPizzaFlavorButtons();
+    updatePizzaSummaryAndBtn();
+  }
+
+  function openPizzaModifierModal(prod) {
+    if (!pizzaModal) return;
+    pizzaSelectedSizeProd = prod;
+    pizzaSelectedFlavors = [];
+    if (pizzaKitchenNote) pizzaKitchenNote.value = '';
+    setPizzaMode('single');
+    renderPizzaSizeButtons();
+    renderPizzaFlavorButtons();
+    updatePizzaSummaryAndBtn();
+    if (!pizzaModal.open) pizzaModal.showModal();
+  }
+
+  btnPizzaModeSingle?.addEventListener('click', () => setPizzaMode('single'));
+  btnPizzaModeHalf?.addEventListener('click', () => setPizzaMode('half'));
+  pizzaKitchenNote?.addEventListener('input', updatePizzaSummaryAndBtn);
+  document.getElementById('btn-close-pizza-modal')?.addEventListener('click', () => pizzaModal?.close());
+  document.getElementById('btn-cancel-pizza-modal')?.addEventListener('click', () => pizzaModal?.close());
+  pizzaModal?.addEventListener('click', (e) => {
+    if (e.target === pizzaModal) pizzaModal.close();
+  });
+
+  btnAddPizzaToCart?.addEventListener('click', () => {
+    if (!pizzaSelectedSizeProd) return;
+    const reqCount = pizzaMode === 'half' ? 2 : 1;
+    if (pizzaSelectedFlavors.length !== reqCount) return;
+    const flavorText = pizzaMode === 'half'
+      ? `1/2 ${pizzaSelectedFlavors[0]} / 1/2 ${pizzaSelectedFlavors[1]}`
+      : pizzaSelectedFlavors[0];
+    const note = (pizzaKitchenNote?.value || '').trim();
+    const descripcionLibre = note
+      ? `${pizzaSelectedSizeProd.nombre} | Sabor: ${flavorText} | Nota: ${note}`
+      : `${pizzaSelectedSizeProd.nombre} | Sabor: ${flavorText}`;
+
+    cart.addCatalogProduct(pizzaSelectedSizeProd, {
+      descripcionLibre,
+      saborLabel: flavorText,
+      notaCocina: note || null
+    });
+    renderCart();
+    pizzaModal?.close();
   });
   const motivoModal = document.getElementById('folio-motivo-modal');
   const foliosBody = document.getElementById('pos-folios-body');
@@ -1497,6 +1686,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           openPriceNumpad.open(prod.nombre);
           return;
         }
+        if (isPizzaModifierProduct(prod)) {
+          openPizzaModifierModal(prod);
+          return;
+        }
         cart.addCatalogProduct(prod);
         card.classList.add('just-added');
         setTimeout(() => card.classList.remove('just-added'), 160);
@@ -1589,7 +1782,15 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       const title = document.createElement('div');
       title.className = 'pos-cart-row-title';
-      title.textContent = item.descripcionLibre || item.productoNombre;
+      const rawDesc = item.descripcionLibre || item.productoNombre || '';
+      const descParts = rawDesc.split(' | ');
+      title.textContent = descParts[0];
+
+      const flavorSub = descParts.length > 1 ? document.createElement('div') : null;
+      if (flavorSub) {
+        flavorSub.className = 'pos-cart-row-sub';
+        flavorSub.textContent = descParts.slice(1).join(' · ');
+      }
 
       const amountEl = document.createElement('span');
       amountEl.className = 'cart-row-amount';
@@ -1611,12 +1812,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
             updateTotals();
           }
         });
-        info.append(title, priceInput);
+        if (flavorSub) info.append(title, flavorSub, priceInput);
+        else info.append(title, priceInput);
       } else {
         const sub = document.createElement('div');
         sub.className = 'pos-cart-row-sub';
         sub.textContent = `${formatMxn(item.precioUnitario)} c/u`;
-        info.append(title, sub);
+        if (flavorSub) info.append(title, flavorSub, sub);
+        else info.append(title, sub);
       }
 
       const controls = document.createElement('div');

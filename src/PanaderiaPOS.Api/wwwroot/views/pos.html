@@ -719,6 +719,46 @@
   </div>
 </dialog>
 
+<dialog id="pizza-modifier-modal" class="pos-dialog modal-wide">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>🍕 Personalizar Pizza</h3>
+      <p class="modal-subtitle">1. Tamaño de pizza → 2. Sabor de pizza → 3. Agregar a cuenta</p>
+    </div>
+    <button id="btn-close-pizza-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+
+  <div class="pizza-modal-body">
+    <!-- Paso 1: Tamaño -->
+    <div class="op-panel">
+      <div class="op-panel-title">1. Tamaño de pizza</div>
+      <div id="pizza-size-grid" class="pizza-size-grid" role="group" aria-label="Tamaño de pizza"></div>
+    </div>
+
+    <!-- Paso 2: Sabor -->
+    <div class="op-panel">
+      <div class="pizza-flavor-header">
+        <div class="op-panel-title">2. Sabor de pizza</div>
+        <div class="pay-mode-toggle" role="group" aria-label="Modalidad de sabor">
+          <button id="btn-pizza-mode-single" type="button" class="btn btn-xs btn-primary btn-auto">1 Sabor</button>
+          <button id="btn-pizza-mode-half" type="button" class="btn btn-xs btn-secondary">Mitad y Mitad</button>
+        </div>
+      </div>
+      <div id="pizza-flavor-hint" class="card-subtitle">Selecciona 1 sabor de la lista:</div>
+      <div id="pizza-flavor-grid" class="pizza-flavor-grid" role="group" aria-label="Sabores de pizza"></div>
+      <input id="pizza-kitchen-note" type="text" maxlength="60" class="input-compact" placeholder="Nota breve para cocina (opcional, ej. sin piña, bien dorada)..." />
+    </div>
+
+    <!-- Resumen Paso 3 -->
+    <div id="pizza-selection-summary" class="pizza-selection-summary">Selecciona un sabor para continuar</div>
+  </div>
+
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-cancel-pizza-modal" type="button" class="btn btn-secondary">Cancelar</button>
+    <button id="btn-add-pizza-to-cart" type="button" class="btn btn-primary btn-auto" disabled>Agregar a cuenta</button>
+  </div>
+</dialog>
+
 
 
 

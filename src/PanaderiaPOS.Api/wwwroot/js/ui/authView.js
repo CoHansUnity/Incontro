@@ -4,12 +4,19 @@ import {
   loginRemoto,
   loginWithPin,
   vincularTerminal
-} from '../api/authApi.js?v=72';
-import { checkServerHealth } from '../api/syncApi.js?v=72';
-import { showToast } from './toast.js?v=72';
+} from '../api/authApi.js?v=73';
+import { checkServerHealth } from '../api/syncApi.js?v=73';
+import { showToast } from './toast.js?v=73';
 
 const MIN_PIN_LENGTH = 6;
 const MAX_PIN_LENGTH = 8;
+const AUTH_SLIDES = [
+  '/img/auth/slide-1-panaderia.webp',
+  '/img/auth/slide-2-pasteleria.webp',
+  '/img/auth/slide-3-cafeteria.webp',
+  '/img/auth/slide-4-pizzeria.webp'
+];
+const AUTH_CAROUSEL_INTERVAL_MS = 7000;
 
 export async function renderAuthView(container, onAuthenticated) {
   const appShell = container.closest('.app-shell');
@@ -18,6 +25,51 @@ export async function renderAuthView(container, onAuthenticated) {
 
   const response = await fetch('/views/login.html');
   container.innerHTML = await response.text();
+
+  // Precarga diferida de Slides 2-4 y rotación suave cada 7s (pausada al autenticar)
+  const carouselEl = document.getElementById('auth-hero-carousel');
+  let carouselTimerId = null;
+  if (carouselEl) {
+    const slideElements = Array.from(carouselEl.querySelectorAll('.auth-hero-slide'));
+    let activeSlideIdx = 0;
+
+    const preloadAndAppendSlides = () => {
+      for (let i = 1; i < AUTH_SLIDES.length; i++) {
+        const src = AUTH_SLIDES[i];
+        const preloader = new Image();
+        preloader.decoding = 'async';
+        preloader.onload = () => {
+          if (!carouselEl.isConnected) return;
+          const slideImg = document.createElement('img');
+          slideImg.className = 'auth-hero-slide';
+          slideImg.src = src;
+          slideImg.alt = '';
+          slideImg.decoding = 'async';
+          carouselEl.appendChild(slideImg);
+          slideElements.push(slideImg);
+        };
+        preloader.src = src;
+      }
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(preloadAndAppendSlides, { timeout: 1200 });
+    } else {
+      setTimeout(preloadAndAppendSlides, 120);
+    }
+
+    carouselTimerId = setInterval(() => {
+      if (!carouselEl.isConnected) {
+        clearInterval(carouselTimerId);
+        carouselTimerId = null;
+        return;
+      }
+      if (slideElements.length < 2) return;
+      slideElements[activeSlideIdx]?.classList.remove('is-active');
+      activeSlideIdx = (activeSlideIdx + 1) % slideElements.length;
+      slideElements[activeSlideIdx]?.classList.add('is-active');
+    }, AUTH_CAROUSEL_INTERVAL_MS);
+  }
 
   const welcomeBlock = document.getElementById('auth-welcome-block');
   const pinCard = document.getElementById('auth-pin-card');
@@ -199,6 +251,10 @@ export async function renderAuthView(container, onAuthenticated) {
   }
 
   function completeAuth(session) {
+    if (carouselTimerId) {
+      clearInterval(carouselTimerId);
+      carouselTimerId = null;
+    }
     document.removeEventListener('keydown', handleKeyDown);
     appShell?.classList.remove('auth-mode');
     container.classList.remove('app-main-auth');

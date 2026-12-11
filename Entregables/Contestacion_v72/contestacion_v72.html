@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Contestación Oficial de Mejoras — Incontro POS v72</title>
+  <style>
+    @page {
+      size: letter;
+      margin: 14mm 14mm 16mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #2b2118;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+      font-size: 10.5pt;
+      line-height: 1.45;
+    }
+    .cover-header {
+      background: linear-gradient(135deg, #4b2308 0%, #8b4513 100%);
+      color: #fffcf7;
+      padding: 22px 26px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .cover-kicker {
+      font-size: 9pt;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      opacity: 0.9;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .cover-title {
+      font-size: 20pt;
+      font-weight: 800;
+      margin: 0 0 6px 0;
+    }
+    .cover-subtitle {
+      font-size: 11pt;
+      margin: 0;
+      opacity: 0.95;
+    }
+    .meta-strip {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      background: #f8f2ea;
+      border: 1px solid #e2d4c3;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 9.5pt;
+    }
+    .meta-strip strong { color: #5c2b09; }
+    h2 {
+      color: #5c2b09;
+      font-size: 13.5pt;
+      border-bottom: 2px solid #d9c3aa;
+      padding-bottom: 4px;
+      margin: 18px 0 10px 0;
+      page-break-after: avoid;
+    }
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 9.3pt;
+      page-break-inside: avoid;
+    }
+    table.summary-table th {
+      background: #5c2b09;
+      color: #fffcf7;
+      text-align: left;
+      padding: 7px 9px;
+      font-weight: 700;
+    }
+    table.summary-table td {
+      border: 1px solid #e2d4c3;
+      padding: 6px 9px;
+      vertical-align: top;
+    }
+    table.summary-table tr:nth-child(even) td {
+      background: #fcf8f3;
+    }
+    .badge-ok {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 8.2pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .point-card {
+      border: 1px solid #e2d4c3;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      background: #fffdf9;
+      page-break-inside: avoid;
+    }
+    .point-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .point-title {
+      font-size: 11.5pt;
+      font-weight: 800;
+      color: #5c2b09;
+      margin: 0;
+    }
+    .point-req {
+      background: #f5efe6;
+      border-left: 3px solid #8b4513;
+      padding: 6px 10px;
+      font-size: 9.5pt;
+      margin-bottom: 8px;
+    }
+    .point-sol {
+      margin: 0 0 10px 0;
+      font-size: 9.8pt;
+    }
+    .figure-wrap {
+      text-align: center;
+      background: #f4efe8;
+      border: 1px solid #dfd2c3;
+      border-radius: 8px;
+      padding: 10px;
+      page-break-inside: avoid;
+    }
+    .figure-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .figure-wrap img {
+      max-width: 100%;
+      max-height: 370px;
+      width: auto;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid #d5c7b8;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .figure-tall img {
+      max-height: 460px;
+    }
+    .figure-caption {
+      font-size: 8.5pt;
+      color: #6b5b4b;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid #e2d4c3;
+      font-size: 8.8pt;
+      color: #6b5b4b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="cover-header">
+    <div class="cover-kicker">Plataforma POS Incontro · Entrega Oficial</div>
+    <h1 class="cover-title">Contestación a Solicitud de Mejoras (v72)</h1>
+    <p class="cover-subtitle">Resumen ejecutivo, validación funcional y evidencia en pantalla de los 8 puntos solicitados + Directorio Inteligente por Teléfono.</p>
+  </header>
+
+  <div class="meta-strip">
+    <div><strong>Cliente:</strong> Panadería y Pizzería Incontro</div>
+    <div><strong>Versión Desplegada:</strong> v72 (Alta Disponibilidad Nodo A + Nodo B)</div>
+    <div><strong>Fecha:</strong> 09 de diciembre de 2026</div>
+    <div><strong>Cumplimiento:</strong> 8 / 8 + Mejora v72</div>
+  </div>
+
+  <h2>1. Resumen Ejecutivo de Cumplimiento</h2>
+  <p>Todas las observaciones y mejoras operativas reportadas para Caja POS, modificadores de pizzas, cobro por transferencia y formatos de tickets térmicos (80 mm) han sido implementadas, desplegadas en producción y verificadas con capturas reales del sistema.</p>
+
+  <table class="summary-table">
+    <thead>
+      <tr>
+        <th style="width: 7%;">Punto</th>
+        <th style="width: 31%;">Requerimiento Solicitado</th>
+        <th style="width: 44%;">Solución Implementada</th>
+        <th style="width: 18%;">Estatus</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1</strong></td>
+        <td>Máscara de teléfono a 10 dígitos con conteo de faltantes</td>
+        <td>Filtro numérico estricto a 10 dígitos en Caja y Administración con indicador en vivo (<code>Faltan X dígitos (Y/10)</code> / <code>✓ Teléfono completo</code>).</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>2</strong></td>
+        <td>Modificadores de pizza (Tamaño → Sabor → Agregar)</td>
+        <td>Modal táctil <code>Personalizar Pizza</code> con 3 tamaños, los 12 sabores oficiales de catálogo, modo <code>1 Sabor</code> o <code>Mitad y Mitad</code> y líneas independientes en Comanda.</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>3</strong></td>
+        <td>Simplificar transferencia y calcular propina</td>
+        <td>Se eliminaron bancos y rastreos; queda solo casilla obligatoria de WhatsApp y monto transferido con cálculo automático de <code>Propina repartidor</code>.</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>4</strong></td>
+        <td>Corregir método de pago impreso en ticket</td>
+        <td>Imprime exactamente <code>FORMA DE PAGO: Transferencia</code>, <code>MONTO TRANSFERIDO</code> y <code>PROPINA REPARTIDOR</code>, sin imprimir línea de comprobante WhatsApp.</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>5</strong></td>
+        <td>Datos de entrega claros (Domicilio)</td>
+        <td>Captura guiada de Teléfono, Nombre, Dirección y Cruces en orden, integrados en ticket de reparto y visor de orden.</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>6</strong></td>
+        <td>Comanda limpia y flujo guiado al cobrar</td>
+        <td>Se limpiaron botones superiores de Comanda dejando <code>Cobrar →</code> y un modal secuencial en 3 pasos (Canal → Entrega → Pago).</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>7</strong></td>
+        <td>Letra grande en contacto y dirección para reparto</td>
+        <td>Comandos ESC/POS doble ancho/alto (<code>GS !</code>) para Cliente, Teléfono y Dirección con cruces en tickets de Domicilio, sin afectar Cocina ni Barra.</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>8</strong></td>
+        <td>Leyenda en comandas internas de Mostrador</td>
+        <td>Comandas de Cocina y Barra muestran <code>Para llevar en mostrador</code> junto con el sabor de cada pizza debajo del producto.</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+      <tr>
+        <td><strong>Extra v72</strong></td>
+        <td>Directorio inteligente + indicador Por Cobrar</td>
+        <td>Auto-aprendizaje de clientes nuevos en Domicilio, autocompletado instantáneo al 10.º dígito con botón <code>Limpiar datos</code>, e indicador <code>Por Cobrar: X tickets ($XX.XX)</code>.</td>
+        <td><span class="badge-ok">Completado</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Detalle y Evidencia en Pantalla (Puntos 1 al 8)</h2>
+
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Punto 6 — Cabecera de Comanda Limpia y Flujo Secuencial al Cobrar</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <div class="point-req"><strong>Solicitud:</strong> Simplificar la toma de productos retirando botones innecesarios de la Comanda y guiar al cajero paso a paso al presionar Cobrar.</div>
+    <p class="point-sol"><strong>Solución:</strong> Se limpió la cabecera de la Comanda dejando únicamente el botón principal <strong>Cobrar →</strong>, que abre el asistente en 3 pasos: <em>Paso 1 (Mostrador vs Domicilio)</em>, <em>Paso 2 (Datos de Entrega si es Domicilio)</em> y <em>Paso 3 (Forma de Pago)</em>, conservando un acceso discreto a condiciones especiales (Mayorista, Programado, Factura).</p>
+    <div class="figure-wrap">
+      <img src="capturas/01_comanda_limpia_y_paso1.png" alt="Paso 1 de Cobro" />
+      <div class="figure-caption">Evidencia 01 — Modal Paso 1 de 3 (Mostrador vs Domicilio) y acceso discreto a Condiciones Especiales.</div>
+    </div>
+  </div>
+
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Punto 1 — Máscara y Señalética de 10 Dígitos en Teléfono</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <div class="point-req"><strong>Solicitud:</strong> Evitar números incompletos o con letras validando exactamente 10 dígitos e indicando cuántos faltan.</div>
+    <p class="point-sol"><strong>Solución:</strong> Se implementó una máscara numérica estricta (<code>maxlength="10"</code>, filtrado en tiempo real al teclear o pegar) tanto en el <strong>Paso 2 de Cobro</strong> como en <strong>Administración → Clientes</strong>, mostrando en vivo <code>Faltan X dígitos (Y/10)</code> en ámbar y <code>✓ Teléfono completo (10/10)</code> en verde.</p>
+    <div class="figure-wrap">
+      <img src="capturas/02_mascara_telefono_10_digitos.png" alt="Máscara de teléfono 10 dígitos" />
+      <div class="figure-caption">Evidencia 02 — Paso 2 de 3 mostrando validación en vivo de dígitos faltantes (4/10).</div>
+    </div>
+  </div>
+
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Punto 2 — Modificadores de Pizza (Tamaño → Sabor → Agregar a cuenta)</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <div class="point-req"><strong>Solicitud:</strong> Al seleccionar una pizza, elegir tamaño y sabor a partir de los sabores ya existentes en el sistema sin agrupar pizzas de distinto sabor.</div>
+    <p class="point-sol"><strong>Solución:</strong> Se habilitaron los <strong>12 sabores oficiales</strong> del catálogo bajo la categoría <code>INGREDIENTES</code> y se creó el modal táctil <strong>Personalizar Pizza</strong> con cambio de tamaño (Chica, Mediana, Grande), modo <strong>1 Sabor</strong> o <strong>Mitad y Mitad</strong>, nota opcional para cocina y renglones independientes en la Comanda.</p>
+    <div class="figure-grid-2">
+      <div class="figure-wrap figure-tall">
+        <img src="capturas/03_sabores_pizza_modal.png" alt="Modal Personalizar Pizza" />
+        <div class="figure-caption">Evidencia 03 — Modal con tamaños, los 12 sabores oficiales y modo Mitad y Mitad.</div>
+      </div>
+      <div class="figure-wrap figure-tall">
+        <img src="capturas/04_sabores_pizza_comanda.png" alt="Comanda con pizzas independientes" />
+        <div class="figure-caption">Evidencia 04 — Pizzas de distinto sabor listadas por separado en Comanda.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Punto 3 — Cobro por Transferencia Simplificado y Propina Repartidor</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <div class="point-req"><strong>Solicitud:</strong> Quitar listas de bancos y claves de rastreo largas; validar comprobante por WhatsApp y calcular automáticamente propina si transfieren de más.</div>
+    <p class="point-sol"><strong>Solución:</strong> En el Paso 3 al elegir <strong>Transferencia</strong>, se muestra únicamente la casilla obligatoria <strong>Comprobante recibido y verificado en WhatsApp</strong> y el campo <strong>Monto total transferido ($)</strong>. Cualquier excedente sobre el total se calcula y guarda automáticamente como <strong>Propina repartidor</strong>.</p>
+    <div class="figure-wrap">
+      <img src="capturas/05_transferencia_whatsapp_propina.png" alt="Cobro Transferencia WhatsApp y Propina" />
+      <div class="figure-caption">Evidencia 05 — Verificación por WhatsApp y cálculo automático de Propina repartidor ($25.00).</div>
+    </div>
+  </div>
+
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Punto 4 — Corrección de Método de Pago y Monto en Ticket</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <div class="point-req"><strong>Solicitud:</strong> Imprimir correctamente <code>Transferencia</code> en el ticket del cliente junto con el monto y propina, sin mostrar texto de comprobante WhatsApp.</div>
+    <p class="point-sol"><strong>Solución:</strong> Se actualizaron los cuatro generadores de tickets (API ESC/POS, respaldo offline, PrintAgent y vista previa) para imprimir <code>FORMA DE PAGO: Transferencia</code>, <code>MONTO TRANSFERIDO</code> y <code>PROPINA REPARTIDOR</code>, omitiendo la línea de comprobante WhatsApp.</p>
+    <div class="figure-wrap figure-tall">
+      <img src="capturas/06_ticket_transferencia.png" alt="Ticket de Transferencia" />
+      <div class="figure-caption">Evidencia 06 — Ticket de Cliente con Transferencia, monto transferido, propina y sabores de pizza.</div>
+    </div>
+  </div>
+
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Punto 8 — Leyenda "Para llevar en mostrador" en Comandas Internas</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <div class="point-req"><strong>Solicitud:</strong> En los tickets internos de Cocina y Barra de mostrador, cambiar la leyenda a <code>Para llevar en mostrador</code> y mostrar el sabor de las pizzas.</div>
+    <p class="point-sol"><strong>Solución:</strong> Las comandas internas de <strong>BARRA</strong> y <strong>COCINA</strong> reemplazan la etiqueta anterior por <strong>Para llevar en mostrador</strong> e imprimen debajo de cada pizza su sabor y notas para preparación en fuente destacada.</p>
+    <div class="figure-wrap figure-tall">
+      <img src="capturas/07_comanda_interna_mostrador.png" alt="Comanda interna Mostrador" />
+      <div class="figure-caption">Evidencia 07 — Comandas internas de Barra y Cocina con leyenda "Para llevar en mostrador" y sabores.</div>
+    </div>
+  </div>
+
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Puntos 5 y 7 — Datos Grandes de Contacto y Dirección en Ticket de Reparto</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <div class="point-req"><strong>Solicitud:</strong> Capturar teléfono, nombre, dirección y cruces en orden e imprimirlos en letra grande en el ticket de Domicilio para el repartidor.</div>
+    <p class="point-sol"><strong>Solución:</strong> En los envíos a <strong>Domicilio</strong>, el bloque de <code>CLIENTE</code>, <code>TEL</code> y <code>DIR (con cruces)</code> se imprime con comandos ESC/POS de doble ancho y alto en negrita (<code>GS !</code>), junto con el cálculo de vuelto al entregar, manteniendo normal el tamaño de las comandas internas.</p>
+    <div class="figure-grid-2">
+      <div class="figure-wrap">
+        <img src="capturas/08a_domicilio_contra_entrega.png" alt="Domicilio Contra Entrega" />
+        <div class="figure-caption">Evidencia 08a — Confirmación Domicilio Contra Entrega con vuelto calculado.</div>
+      </div>
+      <div class="figure-wrap figure-tall">
+        <img src="capturas/08_ticket_domicilio_letra_grande.png" alt="Ticket Domicilio letra grande" />
+        <div class="figure-caption">Evidencia 08b — Ticket de reparto con Cliente, Teléfono y Dirección/Cruces en letra grande.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>3. Mejora Adicional v72 — Directorio Inteligente por Teléfono</h2>
+  <div class="point-card">
+    <div class="point-header">
+      <h3 class="point-title">Auto-Aprendizaje de Clientes, Autocompletado a 10 Dígitos y Limpieza Total</h3>
+      <span class="badge-ok">Completado y Verificado</span>
+    </div>
+    <p class="point-sol"><strong>Funcionamiento:</strong> Cada vez que se confirma un pedido a <strong>Domicilio</strong>, el sistema guarda o actualiza automáticamente en la base de datos (y caché local) el teléfono a 10 dígitos junto con el Nombre, Dirección y Cruces. En pedidos futuros, al escribir el décimo dígito se autocompletan los datos con el aviso verde <strong>✓ Cliente registrado encontrado</strong> y un botón <strong>Limpiar datos</strong>. Al finalizar o cancelar cada venta, el formulario vuelve a quedar en blanco para evitar confusiones entre clientes.</p>
+    <div class="figure-wrap">
+      <img src="capturas/09_autocompletado_telefono_inteligente.png" alt="Autocompletado inteligente 10 dígitos" />
+      <div class="figure-caption">Evidencia 09 — Autocompletado automático tras completar los 10 dígitos del teléfono guardado.</div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Documento generado automáticamente sobre la versión productiva <strong>Incontro POS v72</strong> · Todos los cambios replicados en Nodo A y Nodo B.
+  </div>
+</body>
+</html>

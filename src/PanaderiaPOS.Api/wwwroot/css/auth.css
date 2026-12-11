@@ -1,6 +1,7 @@
 /* Pantalla Editorial Corporativa & Auth Mobile-First — Incontro */
 
 .auth-editorial {
+  position: relative;
   min-height: 100dvh;
   width: 100%;
   background-color: var(--brand-cream);
@@ -9,21 +10,45 @@
   overflow-x: hidden;
 }
 
-/* Móvil (< 768px): Franja superior 220px con encuadre derecho + degradado */
-.auth-mobile-hero {
+/* Móvil (< 768px): Franja superior 220px con carrusel GPU + degradado */
+.auth-hero-carousel {
+  position: relative;
   width: 100%;
   height: 220px;
   flex-shrink: 0;
+  overflow: hidden;
   background-color: var(--brand-cream);
-  background-image:
-    linear-gradient(to bottom, rgba(243, 237, 224, 0) 55%, var(--brand-cream) 100%),
-    url('/assets/incontro-hero-bg.jpg');
-  background-position: center top, 82% center;
-  background-size: cover, cover;
-  background-repeat: no-repeat;
+}
+
+.auth-hero-carousel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(243, 237, 224, 0) 55%, var(--brand-cream) 100%);
+}
+
+.auth-hero-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 82% center;
+  opacity: 0;
+  transition: opacity 1.5s ease-in-out;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.auth-hero-slide.is-active {
+  opacity: 1;
 }
 
 .auth-left-column {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
@@ -58,10 +83,12 @@
 }
 
 .auth-eyebrow {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.45rem;
   font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-transform: uppercase;
   color: var(--brand-olive-sage);
 }
 
@@ -377,23 +404,34 @@
   font-weight: 600;
 }
 
-/* Tablet y Escritorio (>= 768px): Fondo panorámico anclado a la derecha */
+/* Tablet y Escritorio (>= 768px): Fondo panorámico con carrusel cross-fade */
 @media (min-width: 768px) {
   .auth-editorial {
     height: 100dvh;
     overflow: hidden;
     background-color: #F3EDE0;
-    background-image:
-      linear-gradient(to right, rgba(243, 237, 224, 0.94) 0%, rgba(243, 237, 224, 0.86) 36%, rgba(243, 237, 224, 0.15) 62%, rgba(243, 237, 224, 0) 100%),
-      url('/assets/incontro-hero-bg.jpg');
-    background-position: left top, right center;
-    background-size: cover, cover;
-    background-repeat: no-repeat;
     justify-content: center;
   }
 
-  .auth-mobile-hero {
-    display: none;
+  .auth-hero-carousel {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    z-index: 0;
+  }
+
+  .auth-hero-carousel::after {
+    background: linear-gradient(
+      to right,
+      rgba(243, 237, 224, 0.94) 0%,
+      rgba(243, 237, 224, 0.86) 36%,
+      rgba(243, 237, 224, 0.15) 62%,
+      rgba(243, 237, 224, 0) 100%
+    );
+  }
+
+  .auth-hero-slide {
+    object-position: right center;
   }
 
   .auth-left-column {

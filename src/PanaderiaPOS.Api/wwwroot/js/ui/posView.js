@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=73';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=73';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=73';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=73';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=73';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=73';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=73';
-import { sqliteClient } from '../offline/sqliteClient.js?v=73';
-import { syncQueue } from '../offline/syncQueue.js?v=73';
-import { CartManager } from './cartManager.js?v=73';
-import { mountPosCortesPanel } from './cortesView.js?v=73';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=73';
-import { createOpenPriceNumpadController } from './numpadController.js?v=73';
-import { mountSoporteView } from './soporteView.js?v=73';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=73';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=73';
-import { showToast } from './toast.js?v=73';
-import { uiModal } from './uiModal.js?v=73';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=73';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=74';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=74';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=74';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=74';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=74';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=74';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=74';
+import { sqliteClient } from '../offline/sqliteClient.js?v=74';
+import { syncQueue } from '../offline/syncQueue.js?v=74';
+import { CartManager } from './cartManager.js?v=74';
+import { mountPosCortesPanel } from './cortesView.js?v=74';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=74';
+import { createOpenPriceNumpadController } from './numpadController.js?v=74';
+import { mountSoporteView } from './soporteView.js?v=74';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=74';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=74';
+import { showToast } from './toast.js?v=74';
+import { uiModal } from './uiModal.js?v=74';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=74';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=73';
+} from '../utils/ticketPreview.js?v=74';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=73');
+  const response = await fetch('/views/pos.html?v=74');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -2150,6 +2150,15 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     checkoutStep1?.classList.toggle('hidden', step !== 1);
     checkoutStep2?.classList.toggle('hidden', step !== 2);
     checkoutStep3?.classList.toggle('hidden', step !== 3);
+
+    const stepper = document.getElementById('checkout-stepper');
+    if (stepper) {
+      for (const pill of stepper.querySelectorAll('.checkout-step-pill')) {
+        const pillStep = Number(pill.dataset.checkoutStep || 0);
+        pill.classList.toggle('is-active', pillStep === step);
+        pill.classList.toggle('is-done', pillStep > 0 && pillStep < step);
+      }
+    }
 
     if (step === 1) {
       if (confirmVentaModalTitle) confirmVentaModalTitle.textContent = 'Cobrar Orden';

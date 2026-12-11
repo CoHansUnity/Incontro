@@ -521,32 +521,76 @@
 </dialog>
 
 <dialog id="confirmar-venta-modal" class="pos-dialog modal-confirmar-venta">
-  <div class="modal-header cliente-pedido-modal-header">
-    <div>
+  <div class="modal-header cliente-pedido-modal-header confirm-venta-header">
+    <div class="confirm-venta-header-main">
       <h3 id="confirm-venta-modal-title">Cobrar Orden</h3>
       <p id="confirm-venta-modal-subtitle" class="modal-subtitle">Paso 1 de 3 · Selecciona el tipo de entrega</p>
+      <div id="checkout-stepper" class="checkout-stepper" aria-label="Progreso de cobro">
+        <span class="checkout-step-pill is-active" data-checkout-step="1">1. Entrega</span>
+        <span class="checkout-step-pill" data-checkout-step="2">2. Datos</span>
+        <span class="checkout-step-pill" data-checkout-step="3">3. Pago</span>
+      </div>
     </div>
-    <button id="btn-close-confirm-venta-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+    <button id="btn-close-confirm-venta-modal" type="button" class="btn btn-secondary btn-sm modal-close-x confirm-venta-close-btn" aria-label="Cerrar">×</button>
   </div>
 
   <!-- Paso 1: Selección de Canal -->
   <div id="checkout-step-1" class="checkout-step-panel">
     <div class="checkout-step1-grid" role="group" aria-label="Seleccionar canal de venta">
       <button id="btn-step1-mostrador" type="button" class="checkout-channel-card">
-        <span class="checkout-channel-icon" aria-hidden="true">🏪</span>
-        <span class="checkout-channel-label">Mostrador</span>
-        <span class="checkout-channel-desc">Ir directo a forma de pago</span>
+        <span class="checkout-channel-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l1-4h16l1 4" />
+            <path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9" />
+            <path d="M9 20v-6h6v6" />
+            <path d="M3 9a3 3 0 0 0 6 0a3 3 0 0 0 6 0a3 3 0 0 0 6 0" />
+          </svg>
+        </span>
+        <span class="checkout-channel-text">
+          <span class="checkout-channel-label">Mostrador</span>
+          <span class="checkout-channel-desc">Ir directo a forma de pago</span>
+        </span>
+        <span class="checkout-channel-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="M13 6l6 6-6 6" />
+          </svg>
+        </span>
       </button>
       <button id="btn-step1-domicilio" type="button" class="checkout-channel-card">
-        <span class="checkout-channel-icon" aria-hidden="true">🛵</span>
-        <span class="checkout-channel-label">Domicilio</span>
-        <span class="checkout-channel-desc">Capturar teléfono y dirección de entrega</span>
+        <span class="checkout-channel-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6.5" cy="17.5" r="2.5" />
+            <circle cx="17.5" cy="17.5" r="2.5" />
+            <path d="M9 17.5h5.5l2-6.5H13l-1.5-3H8" />
+            <path d="M5 12h5l1.5 3.5" />
+            <path d="M15 6h3v3" />
+          </svg>
+        </span>
+        <span class="checkout-channel-text">
+          <span class="checkout-channel-label">Domicilio</span>
+          <span class="checkout-channel-desc">Capturar teléfono y dirección de entrega</span>
+        </span>
+        <span class="checkout-channel-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="M13 6l6 6-6 6" />
+          </svg>
+        </span>
       </button>
     </div>
 
     <div class="checkout-step1-footer">
-      <button id="btn-step1-condiciones" type="button" class="btn-link-subtle">
-        + Condiciones especiales (Mayorista, Programado, Factura)
+      <button id="btn-step1-condiciones" type="button" class="btn-specials-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h10" />
+          <path d="M18 7h2" />
+          <circle cx="16" cy="7" r="2" />
+          <path d="M4 17h2" />
+          <path d="M10 17h10" />
+          <circle cx="8" cy="17" r="2" />
+        </svg>
+        <span>Condiciones especiales (Mayorista, Programado, Factura)</span>
       </button>
       <span id="checkout-step1-condiciones-pill" class="checkout-specials-summary hidden"></span>
     </div>

@@ -164,6 +164,10 @@ public sealed class FolioService
                 }
             }
 
+            TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, tx, ct);
+            if (openTurno is null)
+                throw new TurnoNoAbiertoException();
+
             if (!string.IsNullOrWhiteSpace(req.ClienteUuid))
             {
                 FolioDto? existing = await FindByClienteUuidAsync(conn, tx, req.ClienteUuid.Trim(), ct);
@@ -615,6 +619,10 @@ public sealed class FolioService
 
         try
         {
+            TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, tx, ct);
+            if (openTurno is null)
+                throw new TurnoNoAbiertoException();
+
             FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
                 ?? throw new KeyNotFoundException("Folio no encontrado.");
 

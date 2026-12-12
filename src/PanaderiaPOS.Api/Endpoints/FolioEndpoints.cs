@@ -27,6 +27,10 @@ public static class FolioEndpoints
                     ? Results.Ok(new { folio, deduplicated = true })
                     : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (ArgumentException ex)
             {
                 return Results.BadRequest(new { message = ex.Message });
@@ -61,6 +65,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.SolicitarFacturaAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (KeyNotFoundException ex)
             {
                 return Results.NotFound(new { message = ex.Message });
@@ -83,6 +91,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.MarcarFacturaEmitidaAsync(id, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
             }
             catch (KeyNotFoundException ex)
             {
@@ -111,6 +123,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.DarAnticipoAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (KeyNotFoundException ex)
             {
                 return Results.NotFound(new { message = ex.Message });
@@ -134,6 +150,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.AgregarPartidasPedidoAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
             }
             catch (KeyNotFoundException ex)
             {
@@ -180,6 +200,10 @@ public static class FolioEndpoints
                 ConfirmarEntregaResponse result = await folioService.ConfirmarEntregaPorNumeroAsync(numeroFolio, usuarioId, operatorName, ct);
                 return Results.Ok(result);
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (KeyNotFoundException ex)
             {
                 return Results.NotFound(new { message = ex.Message });
@@ -203,6 +227,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.AgregarPartidasMesaAsync(id, detalles, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
             }
             catch (KeyNotFoundException ex)
             {
@@ -243,6 +271,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.LiquidarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (KeyNotFoundException ex)
             {
                 return Results.NotFound(new { message = ex.Message });
@@ -269,6 +301,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.EditarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (KeyNotFoundException ex)
             {
                 return Results.NotFound(new { message = ex.Message });
@@ -292,6 +328,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.CancelarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
             }
             catch (KeyNotFoundException ex)
             {
@@ -345,6 +385,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.VerifyTransferAsync(id, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (KeyNotFoundException ex)
             {
                 return Results.NotFound(new { message = ex.Message });
@@ -371,6 +415,10 @@ public static class FolioEndpoints
                     ? Results.Ok(new { folio, deduplicated = true })
                     : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
             }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
             catch (ArgumentException ex)
             {
                 return Results.BadRequest(new { message = ex.Message });
@@ -389,6 +437,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.VerifyTransferAsync(id, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
             }
             catch (KeyNotFoundException ex)
             {

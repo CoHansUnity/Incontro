@@ -3328,3 +3328,13 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
 
 
 
+
+.caja-apertura-fondo-badge {
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  background: #fdf6e9;
+  border: 1px solid rgba(196, 128, 43, 0.35);
+  color: #7a4b14;
+  font-size: 0.86rem;
+  font-weight: 700;
+}

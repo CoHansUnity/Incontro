@@ -36,7 +36,17 @@ public sealed record TurnoActualResponse(
     decimal TotalEntradas,
     decimal TotalSalidas,
     decimal VentasEfectivo,
-    decimal EfectivoEsperado);
+    decimal EfectivoEsperado,
+    decimal? FondoSugeridoCorteAnterior = null,
+    int? UltimoCorteZId = null);
+
+public sealed class TurnoNoAbiertoException : InvalidOperationException
+{
+    public TurnoNoAbiertoException(string message = "Debes realizar el arqueo inicial de caja antes de registrar ventas.")
+        : base(message)
+    {
+    }
+}
 
 public sealed record AbrirTurnoRequest(
     decimal FondoInicial,

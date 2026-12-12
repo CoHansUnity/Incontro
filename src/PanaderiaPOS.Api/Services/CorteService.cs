@@ -114,23 +114,6 @@ public sealed class CorteService
             closeCmd.Parameters.AddWithValue("@CorteZId", id);
             closeCmd.Parameters.AddWithValue("@TurnoId", summary.TurnoId.Value);
             await closeCmd.ExecuteNonQueryAsync(ct);
-
-            if (req.MantenerFondoSiguienteTurno && (fondoContado ?? 0m) >= 0m)
-            {
-                const string nextShiftSql = """
-                    INSERT INTO [pos].[TurnosCaja] (
-                        [CajeroId], [CajeroNombre], [FondoInicial], [NotaApertura], [Estado]
-                    )
-                    VALUES (
-                        1, @CajeroNombre, @FondoInicial, @NotaApertura, N'Abierto'
-                    );
-                    """;
-                await using var nextCmd = new SqlCommand(nextShiftSql, conn);
-                nextCmd.Parameters.AddWithValue("@CajeroNombre", usuario);
-                nextCmd.Parameters.AddWithValue("@FondoInicial", fondoContado ?? 0m);
-                nextCmd.Parameters.AddWithValue("@NotaApertura", $"Fondo heredado del Corte Z #{id}");
-                await nextCmd.ExecuteNonQueryAsync(ct);
-            }
         }
 
         CorteResumenDto saved = summary with

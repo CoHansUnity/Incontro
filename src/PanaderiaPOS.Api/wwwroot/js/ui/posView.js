@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=84';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=84';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=84';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=84';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=84';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=84';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=84';
-import { sqliteClient } from '../offline/sqliteClient.js?v=84';
-import { syncQueue } from '../offline/syncQueue.js?v=84';
-import { CartManager } from './cartManager.js?v=84';
-import { mountPosCortesPanel } from './cortesView.js?v=84';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=84';
-import { createOpenPriceNumpadController } from './numpadController.js?v=84';
-import { mountSoporteView } from './soporteView.js?v=84';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=84';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=84';
-import { showToast } from './toast.js?v=84';
-import { uiModal } from './uiModal.js?v=84';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=84';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=85';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=85';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=85';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=85';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=85';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=85';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=85';
+import { sqliteClient } from '../offline/sqliteClient.js?v=85';
+import { syncQueue } from '../offline/syncQueue.js?v=85';
+import { CartManager } from './cartManager.js?v=85';
+import { mountPosCortesPanel } from './cortesView.js?v=85';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=85';
+import { createOpenPriceNumpadController } from './numpadController.js?v=85';
+import { mountSoporteView } from './soporteView.js?v=85';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=85';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=85';
+import { showToast } from './toast.js?v=85';
+import { uiModal } from './uiModal.js?v=85';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=85';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=84';
+} from '../utils/ticketPreview.js?v=85';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=84');
+  const response = await fetch('/views/pos.html?v=85');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -1992,6 +1992,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
             cancelText: 'Cancelar'
           });
           if (!metodo) return;
+          const okTurno = await ensureTurnoAbiertoOrPrompt();
+          if (!okTurno) return;
           try {
             const res = await liquidarFolio(m.id, {
               monto: m.saldoPendiente,
@@ -3401,11 +3403,13 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (e.target === confirmarVentaModal && !isSubmittingSale) closeAndResetTransientCheckout();
   });
 
-  btnConfirmFolio?.addEventListener('click', () => {
+  btnConfirmFolio?.addEventListener('click', async () => {
     if (!cart.items.length) {
       showToast('Agrega al menos un artículo a la comanda.', 'error');
       return;
     }
+    const okTurno = await ensureTurnoAbiertoOrPrompt();
+    if (!okTurno) return;
     openConfirmarVentaModal();
   });
 
@@ -3737,7 +3741,13 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         }))
       });
       showToast(`Folio #${folioForPrint.numeroFolioConsecutivo} (${folioForPrint.estado}) creado.`, 'success');
-    } catch {
+    } catch (err) {
+      if (err?.status === 409 && err?.payload?.code === 'TURNO_NO_ABIERTO') {
+        showToast(err.message || 'Debes realizar el arqueo inicial de caja antes de registrar ventas.', 'error');
+        confirmarVentaModal?.close();
+        openMandatoryAperturaModal(turnoActualCache);
+        return;
+      }
       savedOffline = true;
       const localId = `OFF-${String(Date.now()).slice(-4)}`;
       const saldoPendiente = Number((netTotal - anticipo).toFixed(2));
@@ -4330,6 +4340,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     let okCount = 0;
     let failCount = 0;
     try {
+      const okTurno = await ensureTurnoAbiertoOrPrompt();
+      if (!okTurno) return;
       for (const f of pendings) {
         const due = Number(f.saldoPendiente || 0);
         try {
@@ -4589,6 +4601,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     btnExecCpmModal.disabled = true;
     try {
+      const okTurno = await ensureTurnoAbiertoOrPrompt();
+      if (!okTurno) return;
       const updated = await liquidarFolio(cpmFolio.id, payload);
       cpmModal?.close();
       await refreshPendingBalances();
@@ -4831,6 +4845,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
         confirmLiqBtn.disabled = true;
         try {
+          const okTurno = await ensureTurnoAbiertoOrPrompt();
+          if (!okTurno) return;
           await liquidarFolio(f.id, {
             metodoPago: metodo,
             banco: metodo === 'Transferencia' ? banco : null,
@@ -6356,6 +6372,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const btnCloseApertura = document.getElementById('btn-close-caja-apertura');
   const aperturaForm = document.getElementById('caja-apertura-form');
   const aperturaDenomWrap = document.getElementById('caja-apertura-denom-wrap');
+  const aperturaFondoPrevioEl = document.getElementById('caja-apertura-fondo-previo');
   const aperturaNotaInput = document.getElementById('caja-apertura-nota');
 
   const movModal = document.getElementById('caja-movimientos-modal');
@@ -6380,6 +6397,73 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   let activeMovTipo = 'Entrada';
   let lastMovEscPosBase64 = '';
   let turnoActualCache = null;
+  let isMandatoryApertura = false;
+
+  function getSavedLocalTurno() {
+    try {
+      const raw = localStorage.getItem('incontro_turno_local');
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  function saveLocalTurno(turnoObj, ultimoCorteZId = null) {
+    try {
+      localStorage.setItem('incontro_turno_local', JSON.stringify({
+        turno: turnoObj,
+        fecha: new Date().toISOString().slice(0, 10),
+        ultimoCorteZId: ultimoCorteZId ?? turnoActualCache?.ultimoCorteZId ?? null
+      }));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function isTurnoAbiertoActual() {
+    if (turnoActualCache?.tieneTurnoAbierto) return true;
+    if (!navigator.onLine) {
+      const saved = getSavedLocalTurno();
+      if (!saved?.turno) return false;
+      const knownZ = turnoActualCache?.ultimoCorteZId ?? null;
+      if (knownZ !== null && saved.ultimoCorteZId !== undefined && saved.ultimoCorteZId !== knownZ) {
+        return false;
+      }
+      return Boolean(saved.turno.offline || saved.fecha === new Date().toISOString().slice(0, 10));
+    }
+    return false;
+  }
+
+  function openMandatoryAperturaModal(data = turnoActualCache) {
+    isMandatoryApertura = true;
+    btnCloseApertura?.classList.add('hidden');
+    if (aperturaFondoPrevioEl) {
+      const sugerido = data?.fondoSugeridoCorteAnterior;
+      if (sugerido !== null && sugerido !== undefined && Number.isFinite(Number(sugerido))) {
+        aperturaFondoPrevioEl.textContent = `Fondo dejado en Corte Z anterior: ${formatMxn(Number(sugerido))}`;
+        aperturaFondoPrevioEl.classList.remove('hidden');
+      } else {
+        aperturaFondoPrevioEl.classList.add('hidden');
+      }
+    }
+    aperturaCounter?.reset(0);
+    if (aperturaNotaInput) aperturaNotaInput.value = '';
+    if (aperturaModal && !aperturaModal.open) {
+      aperturaModal.showModal?.();
+    }
+  }
+
+  async function ensureTurnoAbiertoOrPrompt() {
+    if (isTurnoAbiertoActual()) return true;
+    if (navigator.onLine) {
+      await refreshTurnoActualState(false);
+      if (isTurnoAbiertoActual()) return true;
+    }
+    showToast('Debes realizar el arqueo inicial de caja antes de cobrar.', 'warning');
+    openMandatoryAperturaModal(turnoActualCache);
+    return false;
+  }
 
   function renderMovimientosRows(movs = []) {
     if (!movTbody) return;
@@ -6414,33 +6498,43 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const data = await fetchTurnoActual();
       turnoActualCache = data;
       if (data?.tieneTurnoAbierto && data.turno) {
-        localStorage.setItem('incontro_turno_local', JSON.stringify({
-          turno: data.turno,
-          fecha: new Date().toISOString().slice(0, 10)
-        }));
+        isMandatoryApertura = false;
+        btnCloseApertura?.classList.remove('hidden');
+        saveLocalTurno(data.turno, data.ultimoCorteZId ?? null);
+      } else {
+        const saved = getSavedLocalTurno();
+        if (saved && (data?.ultimoCorteZId ?? null) !== null && saved.ultimoCorteZId !== data.ultimoCorteZId) {
+          try { localStorage.removeItem('incontro_turno_local'); } catch {}
+        }
       }
       if (movSubtitle && data) {
         const fi = formatMxn(data.turno?.fondoInicial ?? 0);
         const esp = formatMxn(data.efectivoEsperado ?? 0);
         movSubtitle.textContent = data.tieneTurnoAbierto
           ? `Fondo inicial: ${fi} · Efectivo esperado en gaveta: ${esp}`
-          : 'Sin turno abierto en servidor (puedes abrir turno o registrar movimiento).';
+          : 'Sin turno abierto en servidor (debes realizar el arqueo inicial de caja).';
       }
       renderMovimientosRows(data?.movimientos || []);
       if (promptIfClosed && !data?.tieneTurnoAbierto) {
-        aperturaCounter?.reset(0);
-        aperturaModal?.showModal?.();
+        openMandatoryAperturaModal(data);
       }
     } catch {
-      const savedLocal = localStorage.getItem('incontro_turno_local');
-      if (promptIfClosed && !savedLocal) {
-        aperturaCounter?.reset(0);
-        aperturaModal?.showModal?.();
+      if (promptIfClosed && !isTurnoAbiertoActual()) {
+        openMandatoryAperturaModal(turnoActualCache);
       }
     }
   }
 
-  btnCloseApertura?.addEventListener('click', () => aperturaModal?.close?.());
+  aperturaModal?.addEventListener('cancel', (event) => {
+    if (isMandatoryApertura) {
+      event.preventDefault();
+    }
+  });
+
+  btnCloseApertura?.addEventListener('click', () => {
+    if (isMandatoryApertura) return;
+    aperturaModal?.close?.();
+  });
 
   aperturaForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -6460,23 +6554,23 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       if (navigator.onLine) {
         const res = await abrirTurnoCaja(payload);
         turnoActualCache = res;
-        localStorage.setItem('incontro_turno_local', JSON.stringify({
-          turno: res.turno || payload,
-          fecha: new Date().toISOString().slice(0, 10)
-        }));
+        saveLocalTurno(res.turno || payload, res.ultimoCorteZId ?? turnoActualCache?.ultimoCorteZId ?? null);
         showToast(`Turno abierto con fondo inicial de ${formatMxn(fondoInicial)}.`, 'success');
       } else {
-        localStorage.setItem('incontro_turno_local', JSON.stringify({
-          turno: { ...payload, fondoInicial, offline: true },
-          fecha: new Date().toISOString().slice(0, 10)
-        }));
+        const offlineTurno = { ...payload, fondoInicial, offline: true };
+        saveLocalTurno(offlineTurno, turnoActualCache?.ultimoCorteZId ?? null);
         await syncQueue.enqueue('/api/caja/abrir', 'POST', payload);
         showToast(`Turno guardado localmente (${formatMxn(fondoInicial)}) — se subirá al volver la conexión.`, 'info');
       }
+      isMandatoryApertura = false;
+      btnCloseApertura?.classList.remove('hidden');
       aperturaModal?.close?.();
     } catch (err) {
       if (err?.status === 409) {
+        isMandatoryApertura = false;
+        btnCloseApertura?.classList.remove('hidden');
         showToast('Ya existe un turno abierto en caja.', 'info');
+        await refreshTurnoActualState(false);
         aperturaModal?.close?.();
       } else {
         showToast(err.message || 'No se pudo abrir el turno.', 'error');

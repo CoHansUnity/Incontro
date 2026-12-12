@@ -158,7 +158,10 @@ public sealed class CajaService
         return new CrearMovimientoCajaResponse(saved, escposBase64, turnoState.EfectivoEsperado);
     }
 
-    internal static async Task<TurnoCajaDto?> GetOpenTurnoAsync(SqlConnection conn, CancellationToken ct)
+    internal static Task<TurnoCajaDto?> GetOpenTurnoAsync(SqlConnection conn, CancellationToken ct)
+        => GetOpenTurnoAsync(conn, null, ct);
+
+    internal static async Task<TurnoCajaDto?> GetOpenTurnoAsync(SqlConnection conn, SqlTransaction? tx, CancellationToken ct)
     {
         const string sql = """
             SELECT TOP 1
@@ -171,7 +174,7 @@ public sealed class CajaService
             ORDER BY [Id] DESC;
             """;
 
-        await using var cmd = new SqlCommand(sql, conn);
+        await using var cmd = new SqlCommand(sql, conn, tx);
         await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) return null;
 
@@ -249,6 +252,27 @@ public sealed class CajaService
         decimal fondoInicial = turno?.FondoInicial ?? 0m;
         decimal efectivoEsperado = fondoInicial + ventasEfectivo + totalEntradas - totalSalidas;
 
+        int? ultimoCorteZId = null;
+        decimal? fondoSugeridoCorteAnterior = null;
+        const string lastZSql = """
+            SELECT TOP 1 [Id], [FondoSalidaContado]
+            FROM [pos].[CortesCaja]
+            WHERE [TipoCorte] = 'Z'
+            ORDER BY [FechaCorte] DESC, [Id] DESC;
+            """;
+        await using (var zCmd = new SqlCommand(lastZSql, conn))
+        await using (SqlDataReader zr = await zCmd.ExecuteReaderAsync(ct))
+        {
+            if (await zr.ReadAsync(ct))
+            {
+                ultimoCorteZId = zr.GetInt32(0);
+                if (turno is null && !zr.IsDBNull(1))
+                {
+                    fondoSugeridoCorteAnterior = zr.GetDecimal(1);
+                }
+            }
+        }
+
         return new TurnoActualResponse(
             turno is not null,
             turno,
@@ -256,7 +280,9 @@ public sealed class CajaService
             totalEntradas,
             totalSalidas,
             ventasEfectivo,
-            efectivoEsperado);
+            efectivoEsperado,
+            fondoSugeridoCorteAnterior,
+            ultimoCorteZId);
     }
 
     private static MovimientoCajaDto ReadMovimiento(SqlDataReader r) => new(

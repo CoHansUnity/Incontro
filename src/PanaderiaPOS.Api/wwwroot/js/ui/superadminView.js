@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=84';
-import { checkServerHealth } from '../api/syncApi.js?v=84';
+import { logoutSession } from '../api/authApi.js?v=85';
+import { checkServerHealth } from '../api/syncApi.js?v=85';
 import {
   changeUsuarioAutorizaDescuentos,
   changeUsuarioEstado,
@@ -10,13 +10,13 @@ import {
   fetchUsuarios,
   updateLicenciaPolicy,
   updateUsuario
-} from '../api/usuariosApi.js?v=84';
-import { syncQueue } from '../offline/syncQueue.js?v=84';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=84';
-import { mountImpresorasSection } from './impresorasSection.js?v=84';
-import { mountSoporteView } from './soporteView.js?v=84';
-import { showToast } from './toast.js?v=84';
-import { uiModal } from './uiModal.js?v=84';
+} from '../api/usuariosApi.js?v=85';
+import { syncQueue } from '../offline/syncQueue.js?v=85';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=85';
+import { mountImpresorasSection } from './impresorasSection.js?v=85';
+import { mountSoporteView } from './soporteView.js?v=85';
+import { showToast } from './toast.js?v=85';
+import { uiModal } from './uiModal.js?v=85';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',

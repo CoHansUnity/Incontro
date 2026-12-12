@@ -12,37 +12,30 @@
 # Error details
 
 ```
-Error: Respuestas HTTP 4xx/5xx inesperadas: 500 http://100.127.7.44:5150/api/folios/114/escpos | 500 http://100.127.7.44:5150/api/folios/115/escpos | 400 http://100.127.7.44:5150/api/folios {"message":"MetodoPago inválido."} | 500 http://100.127.7.44:5150/api/folios/116/escpos | 500 http://100.127.7.44:5150/api/folios/117/escpos | 400 http://100.127.7.44:5150/api/folios {"message":"Las características del pastel son obligatorias para Pastelería Especial."} | 500 http://100.127.7.44:5150/api/folios/118/escpos
+Error: Respuestas HTTP 4xx/5xx inesperadas: 500 http://100.127.7.44:5150/api/folios
 
 expect(received).toEqual(expected) // deep equality
 
 - Expected  - 1
-+ Received  + 9
++ Received  + 3
 
 - Array []
 + Array [
-+   "500 http://100.127.7.44:5150/api/folios/114/escpos",
-+   "500 http://100.127.7.44:5150/api/folios/115/escpos",
-+   "400 http://100.127.7.44:5150/api/folios {\"message\":\"MetodoPago inválido.\"}",
-+   "500 http://100.127.7.44:5150/api/folios/116/escpos",
-+   "500 http://100.127.7.44:5150/api/folios/117/escpos",
-+   "400 http://100.127.7.44:5150/api/folios {\"message\":\"Las características del pastel son obligatorias para Pastelería Especial.\"}",
-+   "500 http://100.127.7.44:5150/api/folios/118/escpos",
++   "500 http://100.127.7.44:5150/api/folios",
 + ]
 ```
 
 ```
-Error: Fallos funcionales detectados: Test 3c Mixto POST /api/folios -> HTTP 400 {"message":"MetodoPago inválido."} | Test 5 Pasteles POST /api/folios -> HTTP 400 {"message":"Las características del pastel son obligatorias para Pastelería Especial."}
+Error: Fallos funcionales detectados: Test 3c Mixto POST /api/folios -> HTTP 500 
 
 expect(received).toEqual(expected) // deep equality
 
 - Expected  - 1
-+ Received  + 4
++ Received  + 3
 
 - Array []
 + Array [
-+   "Test 3c Mixto POST /api/folios -> HTTP 400 {\"message\":\"MetodoPago inválido.\"}",
-+   "Test 5 Pasteles POST /api/folios -> HTTP 400 {\"message\":\"Las características del pastel son obligatorias para Pastelería Especial.\"}",
++   "Test 3c Mixto POST /api/folios -> HTTP 500 ",
 + ]
 ```
 
@@ -124,7 +117,7 @@ expect(received).toEqual(expected) // deep equality
   73  |     expect.soft(consoleErrors, `Errores de consola: ${consoleErrors.join(' | ')}`).toEqual([]);
   74  |     expect.soft(serverErrors, `Respuestas HTTP 4xx/5xx inesperadas: ${serverErrors.join(' | ')}`).toEqual([]);
 > 75  |     expect(suiteFailures, `Fallos funcionales detectados: ${suiteFailures.join(' | ')}`).toEqual([]);
-      |                                                                                          ^ Error: Fallos funcionales detectados: Test 3c Mixto POST /api/folios -> HTTP 400 {"message":"MetodoPago inválido."} | Test 5 Pasteles POST /api/folios -> HTTP 400 {"message":"Las características del pastel son obligatorias para Pastelería Especial."}
+      |                                                                                          ^ Error: Fallos funcionales detectados: Test 3c Mixto POST /api/folios -> HTTP 500 
   76  |   });
   77  | 
   78  |   test('1. Autenticación en terminal vinculada y arranque limpio de catálogo', async () => {

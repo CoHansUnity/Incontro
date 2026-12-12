@@ -133,7 +133,7 @@ public sealed class FolioService
         string? metodoPago = guardarEnMesa
             ? null
             : (pagosNormalizados.Count > 1
-                ? string.Join(" / ", pagosNormalizados.Select(p => p.MetodoPago).Distinct(StringComparer.OrdinalIgnoreCase))
+                ? "Mixto"
                 : (pagosNormalizados.Count == 1
                     ? pagosNormalizados[0].MetodoPago
                     : (anticipoFinal > 0 || estado == "Pagada" || isCredit || isNomina || isDomicilio

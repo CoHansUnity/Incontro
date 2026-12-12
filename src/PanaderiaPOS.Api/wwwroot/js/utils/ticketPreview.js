@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=74';
-import { showToast } from '../ui/toast.js?v=74';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=75';
+import { showToast } from '../ui/toast.js?v=75';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -426,7 +426,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
     const row = document.createElement('div');
     row.className = 'ticket-80mm-item-row';
     const c = document.createElement('span');
-    c.textContent = `${Number(d.cantidad)}`;
+    c.textContent = `${Number(Number(d.cantidad ?? 1).toFixed(3))}`;
     const p = document.createElement('span');
     p.textContent = parts[0] || rawDesc;
     const imp = document.createElement('span');
@@ -602,7 +602,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
         const parts = rawDesc.split(' | ').map((s) => s.trim()).filter(Boolean);
         const line = document.createElement('div');
         line.className = 'ticket-80mm-comanda-item';
-        line.textContent = `${Number(item.cantidad)} ${parts[0] || rawDesc}`;
+        line.textContent = `${Number(Number(item.cantidad ?? 1).toFixed(3))} ${parts[0] || rawDesc}`;
         cItems.appendChild(line);
         for (let i = 1; i < parts.length; i++) {
           const modNote = document.createElement('div');

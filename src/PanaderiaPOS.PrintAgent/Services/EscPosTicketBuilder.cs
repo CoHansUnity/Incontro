@@ -119,7 +119,7 @@ public static class EscPosTicketBuilder
         {
             string qty = item.Cantidad % 1m == 0m
                 ? ((int)item.Cantidad).ToString(CultureInfo.InvariantCulture)
-                : item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture);
+                : item.Cantidad.ToString("0.###", CultureInfo.InvariantCulture);
             string qtyCol = qty.PadRight(5);
             string priceCol = $"${item.Importe:0.00}";
             int descWidth = LineWidth - 6 - priceCol.Length;
@@ -261,7 +261,7 @@ public static class EscPosTicketBuilder
             {
                 string qty = item.Cantidad % 1m == 0m
                     ? ((int)item.Cantidad).ToString(CultureInfo.InvariantCulture)
-                    : item.Cantidad.ToString("0.##", CultureInfo.InvariantCulture);
+                    : item.Cantidad.ToString("0.###", CultureInfo.InvariantCulture);
 
                 string rawName = (item.Nombre ?? "Articulo").Trim();
                 string[] nameParts = rawName.Split(" | ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

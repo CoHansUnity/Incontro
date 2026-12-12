@@ -2244,6 +2244,177 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   color: #15803d;
 }
 
+.pizza-extras-section {
+  margin-top: 0.75rem;
+  margin-bottom: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed rgba(44, 34, 30, 0.16);
+}
+
+.pizza-extras-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.extras-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+}
+
+.extra-chip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: 1.5px solid #e5dfd5;
+  background: #ffffff;
+  color: #2c221e;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+.extra-chip-btn:hover {
+  border-color: #c85a32;
+}
+
+.extra-chip-btn.active {
+  background: #fff3ec;
+  border-color: #c85a32;
+  color: #8b3617;
+  font-weight: 700;
+}
+
+.extra-chip-price {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #8b4513;
+  white-space: nowrap;
+}
+
+.peso-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.peso-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.peso-quick-btn {
+  padding: 0.5rem 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+.peso-display-box {
+  background: #faf6f0;
+  border: 1.5px solid #e5dfd5;
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.peso-display-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.peso-display-label {
+  font-size: 0.82rem;
+  color: #6b5e57;
+}
+
+.peso-grams-value {
+  font-size: 1.25rem;
+  color: #2c221e;
+}
+
+.peso-calc-value {
+  font-size: 1rem;
+  color: #8b4513;
+}
+
+.peso-numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.peso-pad-btn {
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid #dfd7cc;
+  background: #ffffff;
+  color: #2c221e;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.peso-pad-btn:active {
+  transform: scale(0.97);
+  background: #f3ece2;
+}
+
+.peso-pad-action {
+  background: #efece6;
+  color: #5c4f47;
+}
+
+.pos-cart-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.22rem;
+  flex-wrap: wrap;
+}
+
+.btn-cart-note {
+  padding: 0.14rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #ddd4c8;
+  background: #faf6f0;
+  color: #6b5e57;
+  cursor: pointer;
+}
+
+.btn-cart-note.has-note {
+  border-color: #c85a32;
+  background: #fff3ec;
+  color: #8b3617;
+}
+
+.btn-edit-weight {
+  padding: 0.18rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1px solid #c85a32;
+  background: #fff3ec;
+  color: #8b3617;
+  cursor: pointer;
+}
+
 
 
 

@@ -230,7 +230,7 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
 
   for (const d of detalles) {
     const qtyNum = Number(d.cantidad ?? 1);
-    const qty = Number.isInteger(qtyNum) ? String(qtyNum) : qtyNum.toFixed(2);
+    const qty = Number.isInteger(qtyNum) ? String(qtyNum) : String(Number(qtyNum.toFixed(3)));
     const qtyCol = qty.padEnd(5, ' ');
     const importe = Number(d.importe ?? d.subtotal ?? (qtyNum * Number(d.precioUnitario ?? 0)));
     const priceCol = formatMxn(importe);
@@ -344,7 +344,7 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
 
     for (const item of grp.items) {
       const qtyNum = Number(item.cantidad ?? 1);
-      const qty = Number.isInteger(qtyNum) ? String(qtyNum) : qtyNum.toFixed(2);
+      const qty = Number.isInteger(qtyNum) ? String(qtyNum) : String(Number(qtyNum.toFixed(3)));
       const rawName = sanitizeAscii(item.descripcionLibre || item.productoNombre || 'Articulo').trim();
       const nameParts = rawName.split(' | ').map((s) => s.trim()).filter(Boolean);
       const baseName = nameParts[0] || rawName;

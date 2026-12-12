@@ -795,7 +795,14 @@
       </div>
       <div id="pizza-flavor-hint" class="card-subtitle">Selecciona 1 sabor de la lista:</div>
       <div id="pizza-flavor-grid" class="pizza-flavor-grid" role="group" aria-label="Sabores de pizza"></div>
-      <input id="pizza-kitchen-note" type="text" maxlength="60" class="input-compact" placeholder="Nota breve para cocina (opcional, ej. sin piña, bien dorada)..." />
+      <div class="pizza-extras-section">
+        <div class="pizza-extras-header">
+          <div class="op-panel-title">Ingredientes Extra (opcional)</div>
+          <span id="pizza-extra-price-hint" class="card-subtitle"></span>
+        </div>
+        <div id="pizza-extras-grid" class="extras-chip-grid" role="group" aria-label="Ingredientes extra para pizza"></div>
+      </div>
+      <input id="pizza-kitchen-note" type="text" maxlength="120" class="input-compact" placeholder="Nota breve para cocina (opcional, ej. sin piña, bien dorada)..." />
     </div>
 
     <!-- Resumen Paso 3 -->
@@ -805,6 +812,134 @@
   <div class="modal-actions cliente-pedido-modal-actions">
     <button id="btn-cancel-pizza-modal" type="button" class="btn btn-secondary">Cancelar</button>
     <button id="btn-add-pizza-to-cart" type="button" class="btn btn-primary btn-auto" disabled>Agregar a cuenta</button>
+  </div>
+</dialog>
+
+<dialog id="refresco-modifier-modal" class="pos-dialog modal-wide">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>🥤 Personalizar Refresco</h3>
+      <p class="modal-subtitle">1. Tamaño de refresco → 2. Sabor de refresco → 3. Agregar a comanda</p>
+    </div>
+    <button id="btn-close-refresco-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+
+  <div class="pizza-modal-body">
+    <div class="op-panel">
+      <div class="op-panel-title">1. Tamaño / Presentación</div>
+      <div id="refresco-size-grid" class="pizza-size-grid" role="group" aria-label="Tamaño de refresco"></div>
+    </div>
+
+    <div class="op-panel">
+      <div class="op-panel-title">2. Sabor de refresco</div>
+      <div id="refresco-flavor-grid" class="pizza-flavor-grid" role="group" aria-label="Sabores de refresco"></div>
+      <input id="refresco-note-input" type="text" maxlength="120" class="input-compact" placeholder="Nota opcional para barra (ej. sin hielo, al tiempo)..." />
+    </div>
+
+    <div id="refresco-selection-summary" class="pizza-selection-summary">Selecciona un sabor para continuar</div>
+  </div>
+
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-cancel-refresco-modal" type="button" class="btn btn-secondary">Cancelar</button>
+    <button id="btn-add-refresco-to-cart" type="button" class="btn btn-primary btn-auto" disabled>Agregar a cuenta</button>
+  </div>
+</dialog>
+
+<dialog id="baguette-modifier-modal" class="pos-dialog modal-wide">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>🥖 Personalizar Baguette</h3>
+      <p class="modal-subtitle">1. Baguette → 2. Ingredientes Extra → 3. Agregar a cuenta</p>
+    </div>
+    <button id="btn-close-baguette-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+
+  <div class="pizza-modal-body">
+    <div class="op-panel">
+      <div class="op-panel-title">1. Tipo de Baguette</div>
+      <div id="baguette-variant-grid" class="pizza-size-grid" role="group" aria-label="Tipo de Baguette"></div>
+    </div>
+
+    <div class="op-panel">
+      <div class="op-panel-title">2. Ingredientes Extra (selección múltiple opcional)</div>
+      <div id="baguette-extras-grid" class="extras-chip-grid" role="group" aria-label="Ingredientes extra para baguette"></div>
+      <input id="baguette-kitchen-note" type="text" maxlength="120" class="input-compact" placeholder="Comentario abierto para cocina (opcional, ej. sin cebolla, bien dorado)..." />
+    </div>
+
+    <div id="baguette-selection-summary" class="pizza-selection-summary">Listo para agregar a comanda</div>
+  </div>
+
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-cancel-baguette-modal" type="button" class="btn btn-secondary">Cancelar</button>
+    <button id="btn-add-baguette-to-cart" type="button" class="btn btn-primary btn-auto">Agregar a cuenta</button>
+  </div>
+</dialog>
+
+<dialog id="peso-gramos-modal" class="pos-dialog">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3 id="peso-modal-title">⚖️ Venta por Gramos</h3>
+      <p id="peso-modal-subtitle" class="modal-subtitle">Captura el gramaje exacto en gramos (g)</p>
+    </div>
+    <button id="btn-close-peso-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+
+  <div class="peso-modal-body">
+    <div class="peso-quick-grid" role="group" aria-label="Gramajes rápidos">
+      <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="250">250 g</button>
+      <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="350">350 g</button>
+      <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="500">500 g</button>
+      <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="750">750 g</button>
+      <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="1000">1000 g (1 kg)</button>
+    </div>
+
+    <div class="peso-display-box">
+      <div class="peso-display-row">
+        <span class="peso-display-label">Gramos:</span>
+        <strong id="peso-grams-display" class="peso-grams-value">0 g</strong>
+      </div>
+      <div class="peso-display-row">
+        <span class="peso-display-label">Equivalente / Importe:</span>
+        <strong id="peso-calc-display" class="peso-calc-value">0.000 kg · $0.00</strong>
+      </div>
+    </div>
+
+    <div id="peso-numpad-grid" class="peso-numpad-grid" role="group" aria-label="Teclado numérico de gramos">
+      <button type="button" class="peso-pad-btn" data-key="1">1</button>
+      <button type="button" class="peso-pad-btn" data-key="2">2</button>
+      <button type="button" class="peso-pad-btn" data-key="3">3</button>
+      <button type="button" class="peso-pad-btn" data-key="4">4</button>
+      <button type="button" class="peso-pad-btn" data-key="5">5</button>
+      <button type="button" class="peso-pad-btn" data-key="6">6</button>
+      <button type="button" class="peso-pad-btn" data-key="7">7</button>
+      <button type="button" class="peso-pad-btn" data-key="8">8</button>
+      <button type="button" class="peso-pad-btn" data-key="9">9</button>
+      <button type="button" class="peso-pad-btn peso-pad-action" data-key="clear">C</button>
+      <button type="button" class="peso-pad-btn" data-key="0">0</button>
+      <button type="button" class="peso-pad-btn peso-pad-action" data-key="back">⌫</button>
+    </div>
+  </div>
+
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-cancel-peso-modal" type="button" class="btn btn-secondary">Cancelar</button>
+    <button id="btn-confirm-peso-modal" type="button" class="btn btn-primary btn-auto" disabled>Agregar a cuenta</button>
+  </div>
+</dialog>
+
+<dialog id="item-note-modal" class="pos-dialog">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>📝 Comentario de Partida</h3>
+      <p id="item-note-modal-subtitle" class="modal-subtitle">Instrucción para cocina o barra</p>
+    </div>
+    <button id="btn-close-item-note-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="op-panel">
+    <textarea id="item-note-textarea" rows="3" maxlength="200" class="input-compact" placeholder="Ej. Sin cebolla, bien dorado, poco hielo, sin azúcar..."></textarea>
+  </div>
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-clear-item-note" type="button" class="btn btn-secondary">Quitar nota</button>
+    <button id="btn-save-item-note" type="button" class="btn btn-primary btn-auto">Guardar nota</button>
   </div>
 </dialog>
 

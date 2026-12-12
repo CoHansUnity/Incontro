@@ -1,23 +1,23 @@
-import { logoutSession } from '../api/authApi.js?v=74';
+import { logoutSession } from '../api/authApi.js?v=75';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile,
   updateCategoriaOrden
-} from '../api/catalogoApi.js?v=74';
-import { apiRequest } from '../api/httpClient.js?v=74';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=74';
-import { mountAdminClientesPanel } from './clientesView.js?v=74';
-import { mountAdminCortesPanel } from './cortesView.js?v=74';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=74';
-import { mountMovimientosView } from './movimientosView.js?v=74';
-import { mountSoporteView } from './soporteView.js?v=74';
-import { mountTerminalesSection } from './terminalesSection.js?v=74';
-import { mountImpresorasSection } from './impresorasSection.js?v=74';
-import { mountReportesAdminPanel } from './reportesView.js?v=74';
-import { showToast } from './toast.js?v=74';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=74';
+} from '../api/catalogoApi.js?v=75';
+import { apiRequest } from '../api/httpClient.js?v=75';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=75';
+import { mountAdminClientesPanel } from './clientesView.js?v=75';
+import { mountAdminCortesPanel } from './cortesView.js?v=75';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=75';
+import { mountMovimientosView } from './movimientosView.js?v=75';
+import { mountSoporteView } from './soporteView.js?v=75';
+import { mountTerminalesSection } from './terminalesSection.js?v=75';
+import { mountImpresorasSection } from './impresorasSection.js?v=75';
+import { mountReportesAdminPanel } from './reportesView.js?v=75';
+import { showToast } from './toast.js?v=75';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=75';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {

@@ -4,12 +4,23 @@ export class CartManager {
   }
 
   addCatalogProduct(prod, options = {}) {
-    const customDesc = options?.descripcionLibre ? String(options.descripcionLibre).trim().slice(0, 200) : null;
-    const existing = this.items.find(
-      (i) => i.productoId === prod.id && !i.esPrecioAbierto && (i.descripcionLibre || '') === (customDesc || '')
-    );
+    const customDesc = options?.descripcionLibre ? String(options.descripcionLibre).trim().slice(0, 500) : null;
+    const unitPrice = options?.precioUnitario != null ? Number(options.precioUnitario) : Number(prod.precio);
+    const qty = options?.cantidad != null ? Number(options.cantidad) : 1;
+    const isWeightItem = Boolean(options?.isWeightItem);
+
+    const existing = isWeightItem
+      ? null
+      : this.items.find(
+          (i) =>
+            i.productoId === prod.id &&
+            !i.esPrecioAbierto &&
+            !i.isWeightItem &&
+            (i.descripcionLibre || '') === (customDesc || '') &&
+            Number(i.precioUnitario) === unitPrice
+        );
     if (existing) {
-      existing.cantidad += 1;
+      existing.cantidad += qty;
       existing.importe = Number((existing.cantidad * existing.precioUnitario).toFixed(2));
       return;
     }
@@ -20,11 +31,14 @@ export class CartManager {
       descripcionLibre: customDesc,
       saborLabel: options?.saborLabel || null,
       notaCocina: options?.notaCocina || null,
+      categoriaNombre: options?.categoriaNombre || prod.categoriaNombre || null,
       destinoImpresion: prod.destinoImpresion || 'Cocina',
-      cantidad: 1,
-      precioUnitario: Number(prod.precio),
-      importe: Number(prod.precio),
+      cantidad: qty,
+      precioUnitario: unitPrice,
+      importe: Number((qty * unitPrice).toFixed(2)),
       esPrecioAbierto: Boolean(prod.esPrecioAbierto),
+      isWeightItem,
+      gramos: options?.gramos || null,
       icono: prod.icono || null
     });
   }
@@ -55,6 +69,41 @@ export class CartManager {
 
     item.cantidad = nextQty;
     item.importe = Number((item.cantidad * item.precioUnitario).toFixed(2));
+  }
+
+  updateWeightGrams(index, gramos) {
+    const item = this.items[index];
+    if (!item) return;
+    const g = Math.max(1, Math.round(Number(gramos) || 0));
+    const kg = Math.round((g / 1000) * 1000) / 1000;
+    item.gramos = g;
+    item.isWeightItem = true;
+    item.cantidad = kg;
+    item.importe = Number((kg * item.precioUnitario).toFixed(2));
+    const baseParts = String(item.descripcionLibre || item.productoNombre || '')
+      .split(' | ')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const baseName = (item.productoNombre || baseParts[0] || 'Producto').replace(/\s*\(\d+\s*g\)$/i, '').trim();
+    const restParts = baseParts.slice(1);
+    item.descripcionLibre = [`${baseName} (${g} g)`, ...restParts].join(' | ').slice(0, 500);
+  }
+
+  updateItemNote(index, noteText) {
+    const item = this.items[index];
+    if (!item) return;
+    const cleanNote = String(noteText || '').replace(/\|/g, ' ').trim();
+    const baseParts = String(item.descripcionLibre || item.productoNombre || '')
+      .split(' | ')
+      .map((s) => s.trim())
+      .filter((s) => s && !/^Nota:\s*/i.test(s));
+    if (cleanNote) {
+      baseParts.push(`Nota: ${cleanNote}`);
+    }
+    item.notaCocina = cleanNote || null;
+    item.descripcionLibre = baseParts.length > 1 || (baseParts.length === 1 && baseParts[0] !== item.productoNombre)
+      ? baseParts.join(' | ').slice(0, 500)
+      : null;
   }
 
   updateUnitPrice(index, newPrice) {

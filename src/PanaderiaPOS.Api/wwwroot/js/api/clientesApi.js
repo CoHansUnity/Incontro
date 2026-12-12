@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=93';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=94';
 
 export async function fetchClientes(q = '', incluirInactivos = false) {
   const qs = new URLSearchParams({

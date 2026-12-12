@@ -6,7 +6,7 @@ export function createFoliosBoards({
   solicitarFacturaFolio,
   fetchFacturasPendientes,
   marcarFacturaEmitidaFolio,
-  refreshFacturasBadge,
+  badgeFacturasEl,
   refreshFoliosTable,
   panelFacturas
 }) {  // === FACTURACIÓN EN TICKETS Y TABLERO FACTURAS PENDIENTES (PUNTO 9) ===
@@ -204,6 +204,7 @@ export function createFoliosBoards({
 
   return {
     openSolicitarFacturaModal,
-    loadFacturasPendientes
+    loadFacturasPendientes,
+    refreshFacturasBadge
   };
 }

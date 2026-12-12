@@ -4,9 +4,9 @@ import {
   loginRemoto,
   loginWithPin,
   vincularTerminal
-} from '../api/authApi.js?v=83';
-import { checkServerHealth } from '../api/syncApi.js?v=83';
-import { showToast } from './toast.js?v=83';
+} from '../api/authApi.js?v=84';
+import { checkServerHealth } from '../api/syncApi.js?v=84';
+import { showToast } from './toast.js?v=84';
 
 const MIN_PIN_LENGTH = 6;
 const MAX_PIN_LENGTH = 8;
@@ -79,8 +79,12 @@ export async function renderAuthView(container, onAuthenticated) {
   const btnPinBack = document.getElementById('btn-pin-back');
   const netPill = document.getElementById('auth-net-pill');
   const statusDot = document.getElementById('auth-status-dot');
-  const statusFooter = netPill?.closest('.auth-status-footer');
+  const statusFooter = document.getElementById('btn-auth-status-pill') || netPill?.closest('.auth-status-footer');
+  const statusPopover = document.getElementById('auth-status-popover');
   const serverStatusEl = document.getElementById('meta-server-status');
+  const dbStatusEl = document.getElementById('meta-db-status');
+  const offlineStatusEl = document.getElementById('meta-offline-status');
+  const terminalStatusEl = document.getElementById('meta-terminal-status');
 
   const dotsContainer = document.getElementById('pin-dots');
   const feedbackEl = document.getElementById('auth-feedback');
@@ -104,16 +108,59 @@ export async function renderAuthView(container, onAuthenticated) {
   let lockoutTimerId = null;
   let hasTerminalToken = Boolean(await getStoredTerminalToken());
 
-  function updateAuthNetwork() {
-    if (!netPill) return;
-    const online = navigator.onLine;
-    const lastNode = localStorage.getItem('incontro_last_node_name') || '';
-    netPill.textContent = online
-      ? (lastNode ? `En línea · ${lastNode}` : 'Conectando con servidor...')
-      : 'Sin conexión';
-    statusDot?.classList.toggle('amber', !online);
-    statusFooter?.classList.toggle('amber', !online);
+  function shortNodeName(rawNode) {
+    const clean = String(rawNode || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+    return clean || 'NODO-A';
   }
+
+  function renderAuthStatus({ online, nodeName = '', database = 'PanaderiaPOS_DB', isBackup = false }) {
+    const terminalPill = hasTerminalToken ? 'Terminal autorizada' : 'Terminal sin vincular';
+    const terminalDetail = hasTerminalToken ? 'Dispositivo Autorizado' : 'Pendiente de vincular';
+    if (terminalStatusEl) terminalStatusEl.textContent = terminalDetail;
+    if (offlineStatusEl) offlineStatusEl.textContent = 'IndexedDB Listo';
+    if (dbStatusEl) dbStatusEl.textContent = database || 'PanaderiaPOS_DB';
+
+    if (online) {
+      const shortNode = shortNodeName(nodeName || localStorage.getItem('incontro_last_node_name') || 'NODO-A');
+      if (netPill) netPill.textContent = `En línea · ${shortNode} · Offline listo · ${terminalPill}`;
+      statusDot?.classList.toggle('amber', isBackup);
+      statusFooter?.classList.toggle('amber', isBackup);
+      if (serverStatusEl) serverStatusEl.textContent = nodeName || shortNode;
+    } else {
+      if (netPill) netPill.textContent = `Sin conexión · Modo Local · Offline listo · ${terminalPill}`;
+      statusDot?.classList.add('amber');
+      statusFooter?.classList.add('amber');
+      if (serverStatusEl) serverStatusEl.textContent = 'Sin conexión (Modo Local)';
+    }
+  }
+
+  function updateAuthNetwork() {
+    const online = navigator.onLine;
+    const lastNode = localStorage.getItem('incontro_last_node_name') || 'NODO-A';
+    const isBackup = /nodo-b|respaldo/i.test(lastNode);
+    renderAuthStatus({ online, nodeName: lastNode, isBackup });
+  }
+
+  function toggleStatusPopover(forceOpen) {
+    if (!statusPopover || !statusFooter) return;
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : statusPopover.classList.contains('hidden');
+    statusPopover.classList.toggle('hidden', !shouldOpen);
+    statusFooter.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+  }
+
+  statusFooter?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleStatusPopover();
+  });
+
+  function handleDocumentClick(e) {
+    if (!statusPopover || statusPopover.classList.contains('hidden')) return;
+    if (!statusPopover.contains(e.target) && !statusFooter?.contains(e.target)) {
+      toggleStatusPopover(false);
+    }
+  }
+
+  document.addEventListener('click', handleDocumentClick);
 
   updateAuthNetwork();
   if (navigator.onLine) {
@@ -122,19 +169,16 @@ export async function renderAuthView(container, onAuthenticated) {
         const nodeName = h.node || localStorage.getItem('incontro_last_node_name') || 'NODO-A (Principal)';
         localStorage.setItem('incontro_last_node_name', nodeName);
         const isBackup = /nodo-b|respaldo/i.test(nodeName);
-        if (netPill) netPill.textContent = `En línea · ${nodeName}`;
-        statusDot?.classList.toggle('amber', isBackup);
-        statusFooter?.classList.toggle('amber', isBackup);
-        if (serverStatusEl) serverStatusEl.textContent = `${nodeName} (${h.database})`;
+        renderAuthStatus({
+          online: true,
+          nodeName,
+          database: h.database || 'PanaderiaPOS_DB',
+          isBackup
+        });
       })
       .catch(() => {
-        if (netPill) netPill.textContent = 'Sin conexión';
-        statusDot?.classList.add('amber');
-        statusFooter?.classList.add('amber');
-        if (serverStatusEl) serverStatusEl.textContent = 'Sin conexión (Modo Local)';
+        renderAuthStatus({ online: false });
       });
-  } else if (serverStatusEl) {
-    serverStatusEl.textContent = 'Sin conexión (Modo Local)';
   }
 
   function showOnly(target) {
@@ -256,6 +300,7 @@ export async function renderAuthView(container, onAuthenticated) {
       carouselTimerId = null;
     }
     document.removeEventListener('keydown', handleKeyDown);
+    document.removeEventListener('click', handleDocumentClick);
     appShell?.classList.remove('auth-mode');
     container.classList.remove('app-main-auth');
     showToast(`Bienvenido, ${session.nombre} (${session.rol})`, 'success');
@@ -285,6 +330,7 @@ export async function renderAuthView(container, onAuthenticated) {
       if (error.status === 403 && error.payload?.code === 'TERMINAL_NO_AUTORIZADA') {
         await clearTerminalToken();
         hasTerminalToken = false;
+        updateAuthNetwork();
         showToast('Terminal no autorizada o revocada. Vincula o ingresa remotamente.', 'error');
         showHybrid('pair');
         setKeypadDisabled(false);
@@ -308,7 +354,15 @@ export async function renderAuthView(container, onAuthenticated) {
   function handleKeyDown(event) {
     if (!document.getElementById('pin-keypad')) {
       document.removeEventListener('keydown', handleKeyDown);
+    document.removeEventListener('click', handleDocumentClick);
       return;
+    }
+    if (event.key === 'Escape') {
+      if (statusPopover && !statusPopover.classList.contains('hidden')) {
+        event.preventDefault();
+        toggleStatusPopover(false);
+        return;
+      }
     }
     if (!hybridCard?.classList.contains('hidden')) return;
 
@@ -364,6 +418,7 @@ export async function renderAuthView(container, onAuthenticated) {
     try {
       const res = await vincularTerminal(codigo, nombreTerminal);
       hasTerminalToken = true;
+      updateAuthNetwork();
       if (window.location.search.includes('pair=')) {
         window.history.replaceState({}, '', window.location.pathname);
       }

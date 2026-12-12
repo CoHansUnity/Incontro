@@ -8,7 +8,7 @@
       <!-- Caso B (Inicial): Bloque Editorial de Bienvenida (con terminal vinculada) -->
       <div id="auth-welcome-block" class="auth-welcome-block hidden">
         <p class="auth-eyebrow">Panadería, Pastelería, Cafetería y Pizzería Artesanal</p>
-        <h1 id="editorial-title" class="auth-editorial-title">Incontro</h1>
+        <h1 id="editorial-title" class="auth-editorial-title">INCONTRO</h1>
         <p class="auth-editorial-desc">
           Sistema Punto de Venta · Operación de Mostrador y Para Llevar
         </p>
@@ -20,21 +20,6 @@
           </svg>
           <span>Iniciar Sesión</span>
         </button>
-
-        <div class="auth-meta-card" aria-label="Estado operativo del sistema">
-          <div class="meta-row">
-            <span class="meta-label">Servidor</span>
-            <span id="meta-server-status" class="meta-value">Verificando...</span>
-          </div>
-          <div class="meta-row">
-            <span class="meta-label">Modo Offline</span>
-            <span id="meta-offline-status" class="meta-value">IndexedDB Listo</span>
-          </div>
-          <div class="meta-row">
-            <span class="meta-label">Terminal</span>
-            <span class="meta-value">Dispositivo Autorizado</span>
-          </div>
-        </div>
 
         <button id="btn-switch-remote-from-welcome" type="button" class="auth-discreet-link">
           Acceso remoto (Usuario y contraseña)
@@ -78,7 +63,7 @@
       <div id="auth-hybrid-card" class="auth-pin-card auth-hybrid-card hidden" aria-label="Acceso remoto o vinculación">
         <div class="auth-hybrid-header">
           <p class="auth-eyebrow">Panadería, Pastelería, Cafetería y Pizzería Artesanal</p>
-          <h2 class="auth-editorial-title auth-title-compact">Incontro</h2>
+          <h2 class="auth-editorial-title auth-title-compact">INCONTRO</h2>
         </div>
 
         <div id="hybrid-tabs" class="hybrid-tabs" role="tablist">
@@ -135,9 +120,34 @@
       </div>
     </div>
 
-    <footer class="auth-status-footer" aria-live="polite">
-      <span id="auth-status-dot" class="auth-status-dot"></span>
-      <span id="auth-net-pill">En línea</span>
-    </footer>
+    <div class="auth-status-wrap">
+      <div id="auth-status-popover" class="auth-status-popover hidden" role="dialog" aria-label="Detalle técnico del sistema">
+        <div class="auth-popover-row">
+          <span class="auth-popover-label">Servidor</span>
+          <span id="meta-server-status" class="auth-popover-value">Verificando...</span>
+        </div>
+        <div class="auth-popover-row">
+          <span class="auth-popover-label">Base de datos</span>
+          <span id="meta-db-status" class="auth-popover-value">PanaderiaPOS_DB</span>
+        </div>
+        <div class="auth-popover-row">
+          <span class="auth-popover-label">Modo Offline</span>
+          <span id="meta-offline-status" class="auth-popover-value">IndexedDB</span>
+        </div>
+        <div class="auth-popover-row">
+          <span class="auth-popover-label">Terminal</span>
+          <span id="meta-terminal-status" class="auth-popover-value">Verificando...</span>
+        </div>
+        <div class="auth-popover-row">
+          <span class="auth-popover-label">Versión</span>
+          <span class="auth-popover-value">v84</span>
+        </div>
+      </div>
+
+      <button id="btn-auth-status-pill" type="button" class="auth-status-footer" aria-live="polite" aria-expanded="false" aria-controls="auth-status-popover" title="Ver detalle técnico del sistema">
+        <span id="auth-status-dot" class="auth-status-dot"></span>
+        <span id="auth-net-pill">Conectando... · Offline listo · Terminal autorizada</span>
+      </button>
+    </div>
   </div>
 </section>

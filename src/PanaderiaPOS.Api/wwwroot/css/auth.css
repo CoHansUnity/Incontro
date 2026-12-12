@@ -97,6 +97,8 @@
   font-family: var(--font-serif);
   font-size: 2.65rem;
   line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--brand-olive-dark);
 }
 
@@ -313,13 +315,15 @@
 }
 
 .auth-discreet-link {
-  margin-top: 0.75rem;
+  display: block;
+  margin-top: 0.7rem;
   background: none;
   border: none;
   padding: 0.25rem 0;
   color: var(--brand-olive-sage);
   font-size: 0.84rem;
   font-weight: 700;
+  text-align: left;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -372,19 +376,71 @@
   margin-bottom: 0;
 }
 
+.auth-status-wrap {
+  position: relative;
+  align-self: flex-start;
+  z-index: 3;
+}
+
 .auth-status-footer {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: 0.45rem;
-  font-size: 0.75rem;
-  color: #6B705C;
-  padding: 0.3rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #2D3323;
+  padding: 0.36rem 0.8rem;
   border-radius: 999px;
-  background-color: rgba(243, 237, 224, 0.92);
-  border: 1px solid rgba(110, 123, 68, 0.18);
-  position: relative;
-  z-index: 2;
+  background: rgba(255, 252, 247, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(45, 51, 35, 0.14);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+  text-align: left;
+}
+
+.auth-status-footer:hover {
+  background: rgba(255, 252, 247, 0.78);
+  border-color: rgba(45, 51, 35, 0.24);
+}
+
+.auth-status-popover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.5rem);
+  min-width: 265px;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 252, 247, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(45, 51, 35, 0.14);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  z-index: 10;
+}
+
+.auth-popover-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.76rem;
+}
+
+.auth-popover-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.auth-popover-value {
+  color: var(--brand-olive-dark);
+  font-weight: 700;
+  text-align: right;
 }
 
 .auth-status-dot {

@@ -326,6 +326,93 @@
   </div>
 </dialog>
 
+<dialog id="confirm-pay-method-modal" class="pos-dialog modal-wide">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>💳 Confirmar Método de Pago</h3>
+      <p id="cpm-subtitle" class="modal-subtitle">Folio #0000 · Cliente</p>
+    </div>
+    <button id="btn-close-cpm-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+
+  <div class="cpm-body">
+    <div class="cpm-summary-box">
+      <div>
+        <div class="cpm-summary-label">Total a cobrar</div>
+        <strong id="cpm-total-amount" class="cpm-total-amount">$0.00</strong>
+      </div>
+      <div class="cpm-current-method-wrap">
+        <span class="cpm-summary-label">Método registrado</span>
+        <span id="cpm-current-method-badge" class="cpm-current-badge">Efectivo</span>
+      </div>
+    </div>
+
+    <div class="cpm-mode-tabs" role="tablist" aria-label="Opciones de pago">
+      <button id="btn-cpm-tab-confirm" type="button" class="cpm-tab-btn active" role="tab">Confirmar actual</button>
+      <button id="btn-cpm-tab-change" type="button" class="cpm-tab-btn" role="tab">Cambiar método</button>
+      <button id="btn-cpm-tab-mixto" type="button" class="cpm-tab-btn" role="tab">Pago Mixto (2 formas)</button>
+    </div>
+
+    <!-- Modo 1: Confirmar método actual -->
+    <div id="cpm-panel-confirm" class="cpm-panel">
+      <p id="cpm-confirm-desc" class="bulk-confirm-text"></p>
+      <div id="cpm-confirm-cash-box" class="cpm-cash-box hidden">
+        <label for="cpm-confirm-cash-input">Efectivo recibido ($) <span class="card-subtitle">(opcional, para calcular cambio)</span></label>
+        <input id="cpm-confirm-cash-input" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="Monto exacto" />
+        <div id="cpm-confirm-change-text" class="cpm-change-text"></div>
+      </div>
+    </div>
+
+    <!-- Modo 2: Cambiar método -->
+    <div id="cpm-panel-change" class="cpm-panel hidden">
+      <div class="cpm-method-grid" role="group" aria-label="Seleccionar nuevo método">
+        <button type="button" class="cpm-method-btn active" data-method="Efectivo">💵 Efectivo</button>
+        <button type="button" class="cpm-method-btn" data-method="Tarjeta">💳 Tarjeta</button>
+        <button type="button" class="cpm-method-btn" data-method="Transferencia">📲 Transferencia</button>
+      </div>
+      <div id="cpm-change-cash-box" class="cpm-cash-box">
+        <label for="cpm-change-cash-input">Efectivo recibido ($)</label>
+        <input id="cpm-change-cash-input" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="Captura efectivo recibido" />
+        <div id="cpm-change-change-text" class="cpm-change-text"></div>
+      </div>
+    </div>
+
+    <!-- Modo 3: Pago Mixto (2 formas) -->
+    <div id="cpm-panel-mixto" class="cpm-panel hidden">
+      <div class="cpm-mixto-row">
+        <div class="form-group">
+          <label for="cpm-mixto-m1">Forma de pago 1</label>
+          <select id="cpm-mixto-m1" class="input-compact">
+            <option value="Efectivo">Efectivo</option>
+            <option value="Tarjeta">Tarjeta</option>
+            <option value="Transferencia">Transferencia</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cpm-mixto-a1">Monto 1 ($)</label>
+          <input id="cpm-mixto-a1" type="number" inputmode="decimal" step="0.01" min="0.01" class="input-compact" placeholder="0.00" />
+        </div>
+      </div>
+      <div class="cpm-mixto-row">
+        <div class="form-group">
+          <label for="cpm-mixto-m2">Forma de pago 2</label>
+          <select id="cpm-mixto-m2" class="input-compact"></select>
+        </div>
+        <div class="form-group">
+          <label for="cpm-mixto-a2">Monto 2 ($)</label>
+          <input id="cpm-mixto-a2" type="number" inputmode="decimal" step="0.01" min="0.01" class="input-compact" placeholder="0.00" />
+        </div>
+      </div>
+      <div id="cpm-mixto-status" class="cpm-mixto-status"></div>
+    </div>
+  </div>
+
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-cancel-cpm-modal" type="button" class="btn btn-secondary">Cancelar</button>
+    <button id="btn-exec-cpm-modal" type="button" class="btn btn-primary btn-auto">✓ Confirmar Pago y Liquidar</button>
+  </div>
+</dialog>
+
 <dialog id="bulk-liquidate-modal" class="pos-dialog">
   <div class="modal-header cliente-pedido-modal-header">
     <div>

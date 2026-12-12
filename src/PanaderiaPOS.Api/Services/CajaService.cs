@@ -235,7 +235,8 @@ public sealed class CajaService
         const string cashSql = """
             SELECT
                 ISNULL((SELECT SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Efectivo' AND [FechaCreacion] >= @SinceLocal THEN [Anticipo] ELSE 0 END) FROM [pos].[Folios]), 0) +
-                ISNULL((SELECT SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @SinceLocal AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Efectivo' THEN ([Subtotal] - [Anticipo]) ELSE 0 END) FROM [pos].[Folios]), 0);
+                ISNULL((SELECT SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, f.[FechaLiquidacion]) >= @SinceLocal AND f.[Estado] <> N'Cancelada' AND f.[MetodoPagoLiquidacion] = N'Efectivo' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = f.[Id] AND fp.[EsAnticipo] = 0) THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END) FROM [pos].[Folios] f), 0) +
+                ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f ON f.[Id] = fp.[FolioId] WHERE fp.[EsAnticipo] = 0 AND fp.[MetodoPago] = N'Efectivo' AND DATEADD(hour, -6, fp.[FechaPago]) >= @SinceLocal AND f.[Estado] <> N'Cancelada'), 0);
             """;
 
         decimal ventasEfectivo = 0m;

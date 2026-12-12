@@ -1,5 +1,5 @@
-import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=78';
-import { saveOfflineLease, wipeDeviceAuthAndCaches } from '../utils/offlineLeaseManager.js?v=78';
+import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=79';
+import { saveOfflineLease, wipeDeviceAuthAndCaches } from '../utils/offlineLeaseManager.js?v=79';
 
 const TOKEN_STORAGE_KEY = 'panaderia_pos_jwt';
 

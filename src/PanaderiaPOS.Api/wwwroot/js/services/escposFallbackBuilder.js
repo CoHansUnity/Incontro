@@ -276,6 +276,11 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
   const isTransferMethod = String(rawMetodo).trim().toLowerCase() === 'transferencia';
   const metodoDisplay = isTransferMethod ? 'Transferencia' : String(rawMetodo).toUpperCase();
   pushLine(`FORMA DE PAGO: ${metodoDisplay}`);
+  if (Array.isArray(folio?.pagos) && folio.pagos.length > 1) {
+    for (const p of folio.pagos) {
+      pushLine(formatTotal(`  PAGO ${String(p.metodoPago || '').toUpperCase()}:`, formatMxn(p.monto)));
+    }
+  }
   if (isTransferMethod) {
     const { monto, propina } = parseTransferNotes(folio);
     if (monto !== null) {

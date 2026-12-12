@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=78';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=79';
 
 export async function fetchPedidosProduccion(desde, hasta) {
   const qs = new URLSearchParams({ desde, hasta }).toString();

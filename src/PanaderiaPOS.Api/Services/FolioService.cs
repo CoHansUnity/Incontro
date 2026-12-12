@@ -279,10 +279,23 @@ public sealed class FolioService
         string usuario,
         CancellationToken ct = default)
     {
-        if (!ValidMetodosPago.Contains(req.MetodoPago))
-            throw new ArgumentException("MetodoPago debe ser 'Efectivo', 'Transferencia' o 'Tarjeta'.");
-
-        string metodoPago = NormalizeMetodoPago(req.MetodoPago);
+        var pagosNormalizados = new List<FolioPagoInput>();
+        if (req.Pagos is { Count: > 0 })
+        {
+            foreach (FolioPagoInput p in req.Pagos)
+            {
+                if (!ValidMetodosPago.Contains(p.MetodoPago))
+                    throw new ArgumentException("Cada pago debe tener MetodoPago 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+                if (p.Monto <= 0m)
+                    throw new ArgumentException("Cada monto de pago debe ser mayor a 0.");
+                pagosNormalizados.Add(p with { MetodoPago = NormalizeMetodoPago(p.MetodoPago) });
+            }
+        }
+        else
+        {
+            if (!ValidMetodosPago.Contains(req.MetodoPago))
+                throw new ArgumentException("MetodoPago debe ser 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+        }
 
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
@@ -299,9 +312,48 @@ public sealed class FolioService
             if (before.SaldoPendiente <= 0m && before.EstadoPago == "Pagado" && before.Estado == "Pagada")
                 throw new InvalidOperationException("Este folio ya se encuentra liquidado al 100%.");
 
-            bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
-            string? banco = NormalizeBancoName(req.Banco ?? req.BancoTransferencia);
-            string? referencia = NullIfEmpty(req.Referencia ?? req.ReferenciaTransferencia);
+            if (pagosNormalizados.Count == 0)
+            {
+                string singleMethod = NormalizeMetodoPago(req.MetodoPago);
+                decimal? singleRecibido = req.EfectivoRecibido;
+                decimal? singleCambio = req.Cambio;
+                if (string.Equals(singleMethod, "Efectivo", StringComparison.OrdinalIgnoreCase) && singleRecibido.HasValue && !singleCambio.HasValue)
+                {
+                    singleCambio = Math.Max(0m, Math.Round(singleRecibido.Value - before.SaldoPendiente, 2, MidpointRounding.AwayFromZero));
+                }
+                pagosNormalizados.Add(new FolioPagoInput(
+                    singleMethod,
+                    before.SaldoPendiente,
+                    singleRecibido,
+                    singleCambio,
+                    NormalizeBancoName(req.Banco ?? req.BancoTransferencia),
+                    NullIfEmpty(req.Referencia ?? req.ReferenciaTransferencia)));
+            }
+            else
+            {
+                decimal sumaPagos = pagosNormalizados.Sum(p => p.Monto);
+                if (Math.Round(sumaPagos, 2) + 0.01m < Math.Round(before.SaldoPendiente, 2))
+                    throw new ArgumentException($"La suma de pagos (${sumaPagos:0.00}) es menor al saldo pendiente (${before.SaldoPendiente:0.00}).");
+            }
+
+            string metodoPagoLabel = pagosNormalizados.Count == 1
+                ? pagosNormalizados[0].MetodoPago
+                : string.Join(" / ", pagosNormalizados.Select(p => p.MetodoPago).Distinct(StringComparer.OrdinalIgnoreCase));
+
+            bool hasTransfer = pagosNormalizados.Any(p => string.Equals(p.MetodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase));
+            string? banco = NormalizeBancoName(req.Banco ?? req.BancoTransferencia ?? pagosNormalizados.FirstOrDefault(p => p.Banco != null)?.Banco);
+            string? referencia = NullIfEmpty(req.Referencia ?? req.ReferenciaTransferencia ?? pagosNormalizados.FirstOrDefault(p => p.Referencia != null)?.Referencia);
+            decimal? efectivoRecibido = pagosNormalizados
+                .Where(p => string.Equals(p.MetodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase))
+                .Select(p => p.MontoRecibido ?? p.Monto)
+                .FirstOrDefault();
+            if (!pagosNormalizados.Any(p => string.Equals(p.MetodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase)))
+                efectivoRecibido = null;
+            decimal? cambioTotal = pagosNormalizados
+                .Where(p => string.Equals(p.MetodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase))
+                .Select(p => p.Cambio ?? (p.MontoRecibido.HasValue ? Math.Max(0m, p.MontoRecibido.Value - p.Monto) : 0m))
+                .FirstOrDefault();
+            if (!efectivoRecibido.HasValue) cambioTotal = null;
 
             if (banco is not null)
             {
@@ -319,6 +371,8 @@ public sealed class FolioService
                     [BancoLiquidacion] = @Banco,
                     [ReferenciaLiquidacion] = @Referencia,
                     [UsuarioLiquidacion] = @Usuario,
+                    [EfectivoRecibido] = COALESCE(@EfectivoRecibido, [EfectivoRecibido]),
+                    [Cambio] = COALESCE(@Cambio, [Cambio]),
                     [BancoTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Banco, [BancoTransferencia]) ELSE [BancoTransferencia] END,
                     [ReferenciaTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Referencia, [ReferenciaTransferencia]) ELSE [ReferenciaTransferencia] END,
                     [TitularTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Titular, [TitularTransferencia]) ELSE [TitularTransferencia] END,
@@ -329,14 +383,37 @@ public sealed class FolioService
             await using (var cmd = new SqlCommand(sql, conn, tx))
             {
                 cmd.Parameters.AddWithValue("@Id", folioId);
-                cmd.Parameters.AddWithValue("@MetodoPago", metodoPago);
-                cmd.Parameters.AddWithValue("@IsTransfer", isTransfer);
+                cmd.Parameters.AddWithValue("@MetodoPago", metodoPagoLabel);
+                cmd.Parameters.AddWithValue("@IsTransfer", hasTransfer);
                 cmd.Parameters.AddWithValue("@Banco", (object?)banco ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Referencia", (object?)referencia ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Titular", (object?)NullIfEmpty(req.TitularTransferencia) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Verificada", req.TransferenciaVerificada);
                 cmd.Parameters.AddWithValue("@Usuario", usuario);
+                cmd.Parameters.AddWithValue("@EfectivoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Cambio", (object?)cambioTotal ?? DBNull.Value);
                 await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            const string insertPagoSql = """
+                INSERT INTO [pos].[FolioPagos]
+                    ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [Banco], [Referencia])
+                VALUES
+                    (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 0, GETUTCDATE(), @UsuarioNombre, @Banco, @Referencia);
+                """;
+
+            foreach (FolioPagoInput p in pagosNormalizados)
+            {
+                await using var pCmd = new SqlCommand(insertPagoSql, conn, tx);
+                pCmd.Parameters.AddWithValue("@FolioId", folioId);
+                pCmd.Parameters.AddWithValue("@MetodoPago", p.MetodoPago);
+                pCmd.Parameters.AddWithValue("@Monto", p.Monto);
+                pCmd.Parameters.AddWithValue("@MontoRecibido", (object?)p.MontoRecibido ?? DBNull.Value);
+                pCmd.Parameters.AddWithValue("@Cambio", (object?)p.Cambio ?? DBNull.Value);
+                pCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
+                pCmd.Parameters.AddWithValue("@Banco", (object?)NormalizeBancoName(p.Banco) ?? DBNull.Value);
+                pCmd.Parameters.AddWithValue("@Referencia", (object?)NullIfEmpty(p.Referencia) ?? DBNull.Value);
+                await pCmd.ExecuteNonQueryAsync(ct);
             }
 
             FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
@@ -349,7 +426,7 @@ public sealed class FolioService
                 "LIQUIDACION",
                 JsonSerializer.Serialize(before),
                 JsonSerializer.Serialize(after),
-                string.IsNullOrWhiteSpace(req.Motivo) ? $"Liquidación ({metodoPago})" : req.Motivo.Trim(),
+                string.IsNullOrWhiteSpace(req.Motivo) ? $"Liquidación ({metodoPagoLabel})" : req.Motivo.Trim(),
                 usuario,
                 ct);
 
@@ -1114,7 +1191,34 @@ public sealed class FolioService
             }
         }
 
-        return head with { Detalles = detalles };
+        const string pagosSql = """
+            SELECT [FolioPagoId], [FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre]
+            FROM [pos].[FolioPagos]
+            WHERE [FolioId] = @FolioId
+            ORDER BY [FolioPagoId];
+            """;
+
+        var pagos = new List<FolioPagoDto>();
+        await using (var pCmd = new SqlCommand(pagosSql, conn, tx))
+        {
+            pCmd.Parameters.AddWithValue("@FolioId", folioId);
+            await using SqlDataReader pr = await pCmd.ExecuteReaderAsync(ct);
+            while (await pr.ReadAsync(ct))
+            {
+                pagos.Add(new FolioPagoDto(
+                    pr.GetInt32(0),
+                    pr.GetInt32(1),
+                    pr.GetString(2),
+                    pr.GetDecimal(3),
+                    pr.IsDBNull(4) ? null : pr.GetDecimal(4),
+                    pr.IsDBNull(5) ? null : pr.GetDecimal(5),
+                    pr.GetBoolean(6),
+                    pr.GetDateTime(7),
+                    pr.IsDBNull(8) ? null : pr.GetString(8)));
+            }
+        }
+
+        return head with { Detalles = detalles, Pagos = pagos };
     }
 
     private static async Task InsertAuditoriaAsync(

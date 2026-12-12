@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=78';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=78';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=78';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=78';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=78';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=78';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=78';
-import { sqliteClient } from '../offline/sqliteClient.js?v=78';
-import { syncQueue } from '../offline/syncQueue.js?v=78';
-import { CartManager } from './cartManager.js?v=78';
-import { mountPosCortesPanel } from './cortesView.js?v=78';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=78';
-import { createOpenPriceNumpadController } from './numpadController.js?v=78';
-import { mountSoporteView } from './soporteView.js?v=78';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=78';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=78';
-import { showToast } from './toast.js?v=78';
-import { uiModal } from './uiModal.js?v=78';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=78';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=79';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=79';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=79';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=79';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=79';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=79';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=79';
+import { sqliteClient } from '../offline/sqliteClient.js?v=79';
+import { syncQueue } from '../offline/syncQueue.js?v=79';
+import { CartManager } from './cartManager.js?v=79';
+import { mountPosCortesPanel } from './cortesView.js?v=79';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=79';
+import { createOpenPriceNumpadController } from './numpadController.js?v=79';
+import { mountSoporteView } from './soporteView.js?v=79';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=79';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=79';
+import { showToast } from './toast.js?v=79';
+import { uiModal } from './uiModal.js?v=79';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=79';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=78';
+} from '../utils/ticketPreview.js?v=79';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=78');
+  const response = await fetch('/views/pos.html?v=79');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -3758,15 +3758,13 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const actionsTd = document.createElement('td');
       actionsTd.className = 'form-inline';
 
-      if (f.id && (f.estado === 'EnRuta' || f.estado === 'Abierta')) {
+      if (f.id && Number(f.saldoPendiente || 0) > 0 && f.estado !== 'Cancelada') {
         const liqBtn = document.createElement('button');
         liqBtn.type = 'button';
         liqBtn.className = 'btn btn-primary btn-sm btn-auto';
-        liqBtn.textContent = 'Liquidar en Caja';
-        liqBtn.addEventListener('click', async () => {
-          await refreshPendingBalances();
-          renderPendingBalancesModal();
-          pendingBalancesModal?.showModal();
+        liqBtn.textContent = 'Confirmar método de pago';
+        liqBtn.addEventListener('click', () => {
+          openConfirmPayMethodModal(f);
         });
         actionsTd.appendChild(liqBtn);
       }
@@ -4133,6 +4131,250 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   pendingBalancesModal?.addEventListener('close', exitBulkSelectionMode);
 
+  // === MODAL CONFIRMAR / CAMBIAR / DIVIDIR MÉTODO DE PAGO ===
+  const cpmModal = document.getElementById('confirm-pay-method-modal');
+  const cpmSubtitle = document.getElementById('cpm-subtitle');
+  const cpmTotalAmount = document.getElementById('cpm-total-amount');
+  const cpmCurrentBadge = document.getElementById('cpm-current-method-badge');
+  const btnCpmTabConfirm = document.getElementById('btn-cpm-tab-confirm');
+  const btnCpmTabChange = document.getElementById('btn-cpm-tab-change');
+  const btnCpmTabMixto = document.getElementById('btn-cpm-tab-mixto');
+  const cpmPanelConfirm = document.getElementById('cpm-panel-confirm');
+  const cpmPanelChange = document.getElementById('cpm-panel-change');
+  const cpmPanelMixto = document.getElementById('cpm-panel-mixto');
+  const cpmConfirmDesc = document.getElementById('cpm-confirm-desc');
+  const cpmConfirmCashBox = document.getElementById('cpm-confirm-cash-box');
+  const cpmConfirmCashInput = document.getElementById('cpm-confirm-cash-input');
+  const cpmConfirmChangeText = document.getElementById('cpm-confirm-change-text');
+  const cpmChangeCashBox = document.getElementById('cpm-change-cash-box');
+  const cpmChangeCashInput = document.getElementById('cpm-change-cash-input');
+  const cpmChangeChangeText = document.getElementById('cpm-change-change-text');
+  const cpmMixtoM1 = document.getElementById('cpm-mixto-m1');
+  const cpmMixtoA1 = document.getElementById('cpm-mixto-a1');
+  const cpmMixtoM2 = document.getElementById('cpm-mixto-m2');
+  const cpmMixtoA2 = document.getElementById('cpm-mixto-a2');
+  const cpmMixtoStatus = document.getElementById('cpm-mixto-status');
+  const btnExecCpmModal = document.getElementById('btn-exec-cpm-modal');
+
+  let cpmFolio = null;
+  let cpmMode = 'confirm'; // 'confirm' | 'change' | 'mixto'
+  let cpmChangedMethod = 'Efectivo';
+
+  function normalizeMethodOption(raw) {
+    const up = String(raw || '').trim().toLowerCase();
+    if (up === 'tarjeta') return 'Tarjeta';
+    if (up === 'transferencia') return 'Transferencia';
+    return 'Efectivo';
+  }
+
+  function syncCpmMixtoMethod2Options() {
+    if (!cpmMixtoM1 || !cpmMixtoM2) return;
+    const m1 = cpmMixtoM1.value;
+    const prevM2 = cpmMixtoM2.value;
+    const allowed = ['Efectivo', 'Tarjeta', 'Transferencia'].filter((m) => m !== m1);
+    cpmMixtoM2.innerHTML = '';
+    for (const m of allowed) {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m;
+      cpmMixtoM2.appendChild(opt);
+    }
+    cpmMixtoM2.value = allowed.includes(prevM2) ? prevM2 : allowed[0];
+  }
+
+  function updateCpmCashDisplay(inputEl, textEl, due) {
+    if (!textEl) return;
+    const raw = (inputEl?.value || '').trim();
+    if (!raw) {
+      textEl.textContent = `Pago exacto: ${formatMxn(due)}`;
+      return;
+    }
+    const rec = Number(raw);
+    if (!Number.isFinite(rec) || rec < due) {
+      textEl.textContent = `Falta cubrir ${formatMxn(Math.max(0, due - (Number.isFinite(rec) ? rec : 0)))}`;
+      return;
+    }
+    textEl.textContent = `Cambio a entregar: ${formatMxn(rec - due)}`;
+  }
+
+  function updateCpmMixtoStatus() {
+    if (!cpmFolio || !cpmMixtoStatus) return false;
+    const due = Number(cpmFolio.saldoPendiente || 0);
+    const a1 = Number(cpmMixtoA1?.value || 0);
+    const a2 = Number(cpmMixtoA2?.value || 0);
+    const sum = Number((a1 + a2).toFixed(2));
+    const diff = Number((due - sum).toFixed(2));
+    const valid = a1 > 0 && a2 > 0 && Math.abs(diff) <= 0.01 && cpmMixtoM1?.value !== cpmMixtoM2?.value;
+    cpmMixtoStatus.classList.toggle('is-valid', valid);
+    cpmMixtoStatus.classList.toggle('is-error', !valid);
+    if (valid) {
+      cpmMixtoStatus.textContent = `✓ Pago mixto completo: ${cpmMixtoM1.value} ${formatMxn(a1)} + ${cpmMixtoM2.value} ${formatMxn(a2)} = ${formatMxn(due)}`;
+    } else if (diff > 0.01) {
+      cpmMixtoStatus.textContent = `Faltan ${formatMxn(diff)} para cubrir el total (${formatMxn(due)})`;
+    } else if (diff < -0.01) {
+      cpmMixtoStatus.textContent = `Excede por ${formatMxn(Math.abs(diff))} el total (${formatMxn(due)})`;
+    } else {
+      cpmMixtoStatus.textContent = 'Captura montos mayores a $0.00 en ambas formas de pago.';
+    }
+    return valid;
+  }
+
+  function setCpmMode(mode) {
+    cpmMode = mode;
+    btnCpmTabConfirm?.classList.toggle('active', mode === 'confirm');
+    btnCpmTabChange?.classList.toggle('active', mode === 'change');
+    btnCpmTabMixto?.classList.toggle('active', mode === 'mixto');
+    cpmPanelConfirm?.classList.toggle('hidden', mode !== 'confirm');
+    cpmPanelChange?.classList.toggle('hidden', mode !== 'change');
+    cpmPanelMixto?.classList.toggle('hidden', mode !== 'mixto');
+  }
+
+  function openConfirmPayMethodModal(folio) {
+    if (!folio || !cpmModal) return;
+    cpmFolio = folio;
+    const due = Number(folio.saldoPendiente || folio.subtotal || 0);
+    const currentMethod = normalizeMethodOption(folio.metodoPago);
+
+    if (cpmSubtitle) {
+      cpmSubtitle.textContent = `Folio #${folio.numeroFolioConsecutivo || folio.id} · ${folio.clienteNombre || 'Cliente mostrador'}`;
+    }
+    if (cpmTotalAmount) cpmTotalAmount.textContent = formatMxn(due);
+    if (cpmCurrentBadge) cpmCurrentBadge.textContent = currentMethod;
+    if (cpmConfirmDesc) {
+      cpmConfirmDesc.textContent = `¿Confirmar que el folio se liquidará con ${currentMethod} por ${formatMxn(due)}?`;
+    }
+    if (cpmConfirmCashBox) cpmConfirmCashBox.classList.toggle('hidden', currentMethod !== 'Efectivo');
+    if (cpmConfirmCashInput) cpmConfirmCashInput.value = '';
+    updateCpmCashDisplay(cpmConfirmCashInput, cpmConfirmChangeText, due);
+
+    cpmChangedMethod = currentMethod;
+    cpmModal.querySelectorAll('.cpm-method-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.method === cpmChangedMethod);
+    });
+    if (cpmChangeCashBox) cpmChangeCashBox.classList.toggle('hidden', cpmChangedMethod !== 'Efectivo');
+    if (cpmChangeCashInput) cpmChangeCashInput.value = '';
+    updateCpmCashDisplay(cpmChangeCashInput, cpmChangeChangeText, due);
+
+    if (cpmMixtoM1) cpmMixtoM1.value = currentMethod;
+    syncCpmMixtoMethod2Options();
+    const half = Number((due / 2).toFixed(2));
+    if (cpmMixtoA1) cpmMixtoA1.value = half.toFixed(2);
+    if (cpmMixtoA2) cpmMixtoA2.value = (due - half).toFixed(2);
+    updateCpmMixtoStatus();
+
+    setCpmMode('confirm');
+    if (!cpmModal.open) cpmModal.showModal();
+  }
+
+  btnCpmTabConfirm?.addEventListener('click', () => setCpmMode('confirm'));
+  btnCpmTabChange?.addEventListener('click', () => setCpmMode('change'));
+  btnCpmTabMixto?.addEventListener('click', () => setCpmMode('mixto'));
+
+  cpmConfirmCashInput?.addEventListener('input', () => {
+    if (cpmFolio) updateCpmCashDisplay(cpmConfirmCashInput, cpmConfirmChangeText, Number(cpmFolio.saldoPendiente || 0));
+  });
+  cpmChangeCashInput?.addEventListener('input', () => {
+    if (cpmFolio) updateCpmCashDisplay(cpmChangeCashInput, cpmChangeChangeText, Number(cpmFolio.saldoPendiente || 0));
+  });
+
+  cpmModal?.querySelectorAll('.cpm-method-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      cpmChangedMethod = btn.dataset.method || 'Efectivo';
+      cpmModal.querySelectorAll('.cpm-method-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.method === cpmChangedMethod);
+      });
+      if (cpmChangeCashBox) cpmChangeCashBox.classList.toggle('hidden', cpmChangedMethod !== 'Efectivo');
+    });
+  });
+
+  cpmMixtoM1?.addEventListener('change', () => {
+    syncCpmMixtoMethod2Options();
+    updateCpmMixtoStatus();
+  });
+  cpmMixtoM2?.addEventListener('change', updateCpmMixtoStatus);
+
+  cpmMixtoA1?.addEventListener('input', () => {
+    if (!cpmFolio) return;
+    const due = Number(cpmFolio.saldoPendiente || 0);
+    const a1 = Math.max(0, Math.min(due, Number(cpmMixtoA1.value || 0)));
+    if (cpmMixtoA2) cpmMixtoA2.value = Math.max(0, due - a1).toFixed(2);
+    updateCpmMixtoStatus();
+  });
+  cpmMixtoA2?.addEventListener('input', updateCpmMixtoStatus);
+
+  document.getElementById('btn-close-cpm-modal')?.addEventListener('click', () => cpmModal?.close());
+  document.getElementById('btn-cancel-cpm-modal')?.addEventListener('click', () => cpmModal?.close());
+  cpmModal?.addEventListener('click', (e) => { if (e.target === cpmModal) cpmModal.close(); });
+
+  btnExecCpmModal?.addEventListener('click', async () => {
+    if (!cpmFolio) return;
+    const due = Number(cpmFolio.saldoPendiente || cpmFolio.subtotal || 0);
+    let payload;
+
+    if (cpmMode === 'confirm' || cpmMode === 'change') {
+      const chosenMethod = cpmMode === 'confirm' ? normalizeMethodOption(cpmFolio.metodoPago) : cpmChangedMethod;
+      const cashInput = cpmMode === 'confirm' ? cpmConfirmCashInput : cpmChangeCashInput;
+      const rawCash = (cashInput?.value || '').trim();
+      let recibido = null;
+      let cambio = null;
+      if (chosenMethod === 'Efectivo' && rawCash !== '') {
+        recibido = Number(rawCash);
+        if (!Number.isFinite(recibido) || recibido < due) {
+          showToast(`El efectivo recibido debe ser igual o mayor a ${formatMxn(due)}.`, 'error');
+          cashInput?.focus();
+          return;
+        }
+        cambio = Number((recibido - due).toFixed(2));
+      } else if (chosenMethod === 'Efectivo') {
+        recibido = due;
+        cambio = 0;
+      }
+      payload = {
+        metodoPago: chosenMethod,
+        efectivoRecibido: recibido,
+        cambio,
+        motivo: cpmMode === 'confirm' ? `Confirmación de pago (${chosenMethod})` : `Cambio de método a ${chosenMethod}`
+      };
+    } else {
+      if (!updateCpmMixtoStatus()) {
+        showToast('Verifica que los dos montos sumen exactamente el total y los métodos sean distintos.', 'error');
+        return;
+      }
+      const m1 = cpmMixtoM1.value;
+      const m2 = cpmMixtoM2.value;
+      const a1 = Number(cpmMixtoA1.value);
+      const a2 = Number(cpmMixtoA2.value);
+      payload = {
+        metodoPago: `${m1} / ${m2}`,
+        motivo: `Pago mixto (${m1} ${formatMxn(a1)} + ${m2} ${formatMxn(a2)})`,
+        pagos: [
+          { metodoPago: m1, monto: a1, montoRecibido: m1 === 'Efectivo' ? a1 : null, cambio: m1 === 'Efectivo' ? 0 : null },
+          { metodoPago: m2, monto: a2, montoRecibido: m2 === 'Efectivo' ? a2 : null, cambio: m2 === 'Efectivo' ? 0 : null }
+        ]
+      };
+    }
+
+    btnExecCpmModal.disabled = true;
+    try {
+      const updated = await liquidarFolio(cpmFolio.id, payload);
+      cpmModal?.close();
+      await refreshPendingBalances();
+      renderPendingBalancesModal();
+      await refreshFoliosTable();
+      await refreshEnRutaBadge();
+      showToast(`Folio #${updated.numeroFolioConsecutivo} marcado como Pagado.`, 'success');
+      if (updated) {
+        openTicketPreviewModal({ ...updated, cajera: session.nombre }, {
+          onPrinted: () => refreshRecentTicketsBadge()
+        });
+      }
+    } catch (err) {
+      showToast(err?.message || 'No se pudo liquidar el folio.', 'error');
+    } finally {
+      btnExecCpmModal.disabled = false;
+    }
+  });
+
   function renderPendingBalancesModal() {
     if (!pendingBalancesList) return;
     pendingBalancesList.innerHTML = '';
@@ -4196,7 +4438,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const liqBtn = document.createElement('button');
       liqBtn.type = 'button';
       liqBtn.className = 'btn btn-primary btn-sm btn-auto';
-      liqBtn.textContent = 'Liquidar en Caja';
+      liqBtn.textContent = 'Confirmar método de pago';
+      liqBtn.addEventListener('click', () => {
+        openConfirmPayMethodModal(f);
+      });
 
       const inlinePanel = document.createElement('div');
       inlinePanel.className = 'liquidate-inline-panel hidden';

@@ -180,6 +180,14 @@ public static class EscPosPayloadBuilder
             : metodo.ToUpperInvariant();
         WriteLine($"FORMA DE PAGO: {metodoDisplay}");
 
+        if (folio.Pagos is { Count: > 1 })
+        {
+            foreach (FolioPagoDto p in folio.Pagos)
+            {
+                WriteLine(FormatTotal($"  PAGO {p.MetodoPago.ToUpperInvariant()}:", $"${p.Monto:0.00}"));
+            }
+        }
+
         if (string.Equals(metodo, "Transferencia", StringComparison.OrdinalIgnoreCase))
         {
             var (montoTransferido, propinaRepartidor) = ParseTransferNotes(folio.Notas);

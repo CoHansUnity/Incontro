@@ -39,6 +39,25 @@ public sealed record CreateFolioRequest(
     bool GuardarEnMesa = false,
     decimal? PorcentajeDescuento = null);
 
+public sealed record FolioPagoInput(
+    string MetodoPago,
+    decimal Monto,
+    decimal? MontoRecibido = null,
+    decimal? Cambio = null,
+    string? Banco = null,
+    string? Referencia = null);
+
+public sealed record FolioPagoDto(
+    int FolioPagoId,
+    int FolioId,
+    string MetodoPago,
+    decimal Monto,
+    decimal? MontoRecibido,
+    decimal? Cambio,
+    bool EsAnticipo,
+    DateTime FechaPago,
+    string? UsuarioNombre);
+
 public sealed record LiquidarFolioRequest(
     string MetodoPago,
     string? Motivo = null,
@@ -47,7 +66,10 @@ public sealed record LiquidarFolioRequest(
     string? TitularTransferencia = null,
     bool TransferenciaVerificada = true,
     string? Banco = null,
-    string? Referencia = null);
+    string? Referencia = null,
+    decimal? EfectivoRecibido = null,
+    decimal? Cambio = null,
+    IReadOnlyList<FolioPagoInput>? Pagos = null);
 
 public sealed record EditarFolioRequest(
     string Motivo,
@@ -121,7 +143,8 @@ public sealed record FolioDto(
     bool Entregado = false,
     DateTime? FechaHoraConfirmacionEntrega = null,
     int? EntregadoPorUsuarioId = null,
-    string? EntregadoPorNombre = null);
+    string? EntregadoPorNombre = null,
+    IReadOnlyList<FolioPagoDto>? Pagos = null);
 
 public sealed record ConfirmarEntregaResponse(
     FolioDto Folio,

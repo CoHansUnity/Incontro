@@ -2869,6 +2869,144 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   color: #166534;
 }
 
+.cpm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cpm-summary-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: #faf6f0;
+  border: 1.5px solid #e5dfd5;
+}
+
+.cpm-summary-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6b5e57;
+}
+
+.cpm-total-amount {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: #8b4513;
+}
+
+.cpm-current-method-wrap {
+  text-align: right;
+}
+
+.cpm-current-badge {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.cpm-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  background: #f3ede4;
+  padding: 0.3rem;
+  border-radius: 12px;
+}
+
+.cpm-tab-btn {
+  padding: 0.55rem 0.45rem;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #6b5e57;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cpm-tab-btn.active {
+  background: #ffffff;
+  color: #8b3617;
+  box-shadow: 0 2px 6px rgba(44, 34, 30, 0.08);
+}
+
+.cpm-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.35rem 0;
+}
+
+.cpm-method-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.55rem;
+}
+
+.cpm-method-btn {
+  padding: 0.75rem 0.5rem;
+  border-radius: 12px;
+  border: 1.5px solid #e5dfd5;
+  background: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #2c221e;
+  cursor: pointer;
+}
+
+.cpm-method-btn.active {
+  border-color: #c85a32;
+  background: #fff3ec;
+  color: #8b3617;
+}
+
+.cpm-cash-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cpm-change-text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.cpm-mixto-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.cpm-mixto-status {
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: #faf6f0;
+  color: #6b5e57;
+}
+
+.cpm-mixto-status.is-valid {
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.cpm-mixto-status.is-error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 
 
 

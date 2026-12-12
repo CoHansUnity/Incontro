@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=78';
-import { showToast } from '../ui/toast.js?v=78';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=79';
+import { showToast } from '../ui/toast.js?v=79';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -121,6 +121,7 @@ export function normalizeFolioForTicket(raw) {
     estadoPago: raw?.estadoPago || (saldoPendiente > 0 ? 'Anticipo' : 'Pagado'),
     metodoPago: raw?.metodoPago || 'Efectivo',
     metodoPagoLiquidacion: raw?.metodoPagoLiquidacion ?? null,
+    pagos: Array.isArray(raw?.pagos) ? raw.pagos : [],
     bancoTransferencia: raw?.bancoTransferencia ?? raw?.banco ?? null,
     referenciaTransferencia: raw?.referenciaTransferencia ?? null,
     notas: raw?.notas ?? null,
@@ -493,6 +494,11 @@ export function openTicketPreviewModal(folioData, options = {}) {
     : (folio.metodoPago || 'Efectivo');
   const isTransferPay = String(rawMetodoPay).trim().toLowerCase() === 'transferencia';
   addPayRow('FORMA DE PAGO:', isTransferPay ? 'Transferencia' : String(rawMetodoPay).toUpperCase());
+  if (Array.isArray(folio.pagos) && folio.pagos.length > 1) {
+    for (const p of folio.pagos) {
+      addPayRow(`  PAGO ${String(p.metodoPago || '').toUpperCase()}:`, formatMxn(p.monto));
+    }
+  }
   if (folio.condicionPago && folio.condicionPago !== 'Contado') {
     addPayRow('CONDICION:', String(folio.condicionPago).toUpperCase());
   }

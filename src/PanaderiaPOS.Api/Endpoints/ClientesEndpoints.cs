@@ -31,7 +31,8 @@ public static class ClientesEndpoints
                            FROM [pos].[Folios] f
                            WHERE f.[Estado] <> N'Cancelada'
                              AND (f.[ClienteId] = c.[Id] OR (c.[Telefono] IS NOT NULL AND f.[ClienteTelefono] = c.[Telefono]))
-                       ) AS PedidosCount
+                       ) AS PedidosCount,
+                       c.[TipoCliente], c.[PorcentajeDescuento], c.[UsaPrecioEspecial], c.[CondicionPago], c.[EfectoFiscal]
                 FROM [pos].[Clientes] c
                 WHERE (@ShowInactive = 1 OR c.[Activo] = 1)
                   AND (
@@ -60,7 +61,12 @@ public static class ClientesEndpoints
                     r.IsDBNull(6) ? null : r.GetString(6),
                     r.IsDBNull(7) ? null : r.GetString(7),
                     r.IsDBNull(8) || r.GetBoolean(8),
-                    r.GetInt32(9)));
+                    r.GetInt32(9),
+                    r.IsDBNull(10) ? "General" : r.GetString(10),
+                    r.IsDBNull(11) ? 0m : r.GetDecimal(11),
+                    !r.IsDBNull(12) && r.GetBoolean(12),
+                    r.IsDBNull(13) ? null : r.GetString(13),
+                    !r.IsDBNull(14) && r.GetBoolean(14)));
             }
 
             return Results.Ok(list);
@@ -160,6 +166,7 @@ public static class ClientesEndpoints
                     [Email] = @Email,
                     [RFC] = @RFC,
                     [Activo] = @Activo
+                OUTPUT INSERTED.[TipoCliente], INSERTED.[PorcentajeDescuento], INSERTED.[UsaPrecioEspecial], INSERTED.[CondicionPago], INSERTED.[EfectoFiscal]
                 WHERE [Id] = @Id;
                 """;
 
@@ -174,8 +181,8 @@ public static class ClientesEndpoints
             cmd.Parameters.AddWithValue("@RFC", (object?)NullIfEmpty(req.Rfc) ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@Activo", req.Activo);
 
-            int rows = await cmd.ExecuteNonQueryAsync(ct);
-            if (rows == 0) return Results.NotFound(new { message = "Cliente no encontrado." });
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct)) return Results.NotFound(new { message = "Cliente no encontrado." });
 
             return Results.Ok(new ClienteDto(
                 id,
@@ -187,7 +194,12 @@ public static class ClientesEndpoints
                 NullIfEmpty(req.Email),
                 NullIfEmpty(req.Rfc),
                 req.Activo,
-                0));
+                0,
+                r.IsDBNull(0) ? "General" : r.GetString(0),
+                r.IsDBNull(1) ? 0m : r.GetDecimal(1),
+                !r.IsDBNull(2) && r.GetBoolean(2),
+                r.IsDBNull(3) ? null : r.GetString(3),
+                !r.IsDBNull(4) && r.GetBoolean(4)));
         })
         .RequireAuthorization("AdminAccess");
 

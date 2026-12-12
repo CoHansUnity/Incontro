@@ -1070,7 +1070,12 @@
         </div>
         <div id="pizza-extras-grid" class="extras-chip-grid" role="group" aria-label="Ingredientes extra para pizza"></div>
       </div>
+      <div id="pizza-note-label-row" class="pizza-note-label-row hidden">
+        <span id="pizza-note-req-badge" class="pizza-note-badge-req">OBLIGATORIO</span>
+        <span class="pizza-note-req-hint">Indica qué ingrediente extra pidió el cliente</span>
+      </div>
       <input id="pizza-kitchen-note" type="text" maxlength="120" class="input-compact" placeholder="Nota breve para cocina (opcional, ej. sin piña, bien dorada)..." />
+      <div id="pizza-note-error" class="pizza-note-error-msg hidden" role="alert"></div>
     </div>
 
     <!-- Resumen Paso 3 -->

@@ -4,10 +4,10 @@ import {
   fetchClientes,
   importClientesExcel,
   updateCliente
-} from '../api/clientesApi.js?v=106';
-import { showToast } from './toast.js?v=106';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=106';
-import { createTablePagination } from '../utils/tablePagination.js?v=106';
+} from '../api/clientesApi.js?v=107';
+import { showToast } from './toast.js?v=107';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=107';
+import { createTablePagination } from '../utils/tablePagination.js?v=107';
 
 export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   if (!containerEl) {

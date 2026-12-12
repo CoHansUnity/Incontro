@@ -84,6 +84,23 @@ public sealed class FolioService
         {
             if (line.Cantidad <= 0 || line.PrecioUnitario < 0)
                 throw new ArgumentException("Cantidad debe ser > 0 y PrecioUnitario >= 0.");
+            if (!string.IsNullOrWhiteSpace(line.DescripcionLibre) &&
+                line.DescripcionLibre.Contains("Ingrediente Extra", StringComparison.OrdinalIgnoreCase))
+            {
+                bool hasLineNote = false;
+                string[] descParts = line.DescripcionLibre.Split(" | ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                foreach (string part in descParts)
+                {
+                    if (part.StartsWith("Nota:", StringComparison.OrdinalIgnoreCase) &&
+                        part.Substring(5).Trim().Length >= 3)
+                    {
+                        hasLineNote = true;
+                        break;
+                    }
+                }
+                if (!hasLineNote && (string.IsNullOrWhiteSpace(req.Notas) || req.Notas.Trim().Length < 3))
+                    throw new ArgumentException("Debes indicar en la nota de cocina qué ingrediente extra se cobró.");
+            }
             rawSubtotal += Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
         }
 
@@ -212,7 +229,8 @@ public sealed class FolioService
                 vendedorRol = rolObj as string;
             }
 
-            bool isTomaOrdenes = string.Equals(vendedorRol, "TomaOrdenes", StringComparison.OrdinalIgnoreCase) && !guardarEnMesa;
+            bool hasReportedPayment = !isContraEntregaPendiente && (anticipoFinal > 0m || pagosNormalizados.Count > 0);
+            bool isTomaOrdenes = string.Equals(vendedorRol, "TomaOrdenes", StringComparison.OrdinalIgnoreCase) && !guardarEnMesa && hasReportedPayment;
             string estadoFinal = isTomaOrdenes ? "PendienteValidacionCaja" : estado;
             string estadoPagoFinal = isTomaOrdenes ? "Pendiente" : estadoPago;
             bool validadoPorCaja = !isTomaOrdenes;
@@ -465,9 +483,9 @@ public sealed class FolioService
 
             const string insertPagoSql = """
                 INSERT INTO [pos].[FolioPagos]
-                    ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre])
+                    ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [UsuarioRecibeId])
                 VALUES
-                    (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 1, GETUTCDATE(), @UsuarioNombre);
+                    (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 1, GETUTCDATE(), @UsuarioNombre, @UsuarioRecibeId);
                 """;
             await using (var pCmd = new SqlCommand(insertPagoSql, conn, tx))
             {
@@ -477,6 +495,7 @@ public sealed class FolioService
                 pCmd.Parameters.AddWithValue("@MontoRecibido", (object?)efectivoRec ?? DBNull.Value);
                 pCmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
                 pCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
+                pCmd.Parameters.AddWithValue("@UsuarioRecibeId", (object?)req.UsuarioRecibeId ?? DBNull.Value);
                 await pCmd.ExecuteNonQueryAsync(ct);
             }
 
@@ -760,9 +779,9 @@ public sealed class FolioService
 
             const string insertPagoSql = """
                 INSERT INTO [pos].[FolioPagos]
-                    ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [Banco], [Referencia])
+                    ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [Banco], [Referencia], [UsuarioRecibeId])
                 VALUES
-                    (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 0, GETUTCDATE(), @UsuarioNombre, @Banco, @Referencia);
+                    (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 0, GETUTCDATE(), @UsuarioNombre, @Banco, @Referencia, @UsuarioRecibeId);
                 """;
 
             foreach (FolioPagoInput p in pagosNormalizados)
@@ -776,6 +795,7 @@ public sealed class FolioService
                 pCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
                 pCmd.Parameters.AddWithValue("@Banco", (object?)NormalizeBancoName(p.Banco) ?? DBNull.Value);
                 pCmd.Parameters.AddWithValue("@Referencia", (object?)NullIfEmpty(p.Referencia) ?? DBNull.Value);
+                pCmd.Parameters.AddWithValue("@UsuarioRecibeId", (object?)req.UsuarioRecibeId ?? DBNull.Value);
                 await pCmd.ExecuteNonQueryAsync(ct);
             }
 

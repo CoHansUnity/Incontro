@@ -1,11 +1,11 @@
-import { fetchPendientesValidacion, validarPagoFolioCaja } from '../api/folioApi.js?v=106';
-import { showToast } from './toast.js?v=106';
+import { fetchPendientesValidacion, validarPagoFolioCaja } from '../api/folioApi.js?v=107';
+import { showToast } from './toast.js?v=107';
 
 let partialLoaded = false;
 
 async function ensurePartialMounted() {
   if (partialLoaded && document.getElementById('caja-validacion-modal')) return;
-  const resp = await fetch('/views/partials/caja-validacion-panel.html?v=106');
+  const resp = await fetch('/views/partials/caja-validacion-panel.html?v=107');
   if (!resp.ok) throw new Error('No se pudo cargar el panel de validación de pagos.');
   const html = await resp.text();
   const wrapper = document.createElement('div');

@@ -72,7 +72,8 @@ public sealed record LiquidarFolioRequest(
     string? Referencia = null,
     decimal? EfectivoRecibido = null,
     decimal? Cambio = null,
-    IReadOnlyList<FolioPagoInput>? Pagos = null);
+    IReadOnlyList<FolioPagoInput>? Pagos = null,
+    int? UsuarioRecibeId = null);
 
 public sealed record LiquidarLoteRequest(
     IReadOnlyList<int> FolioIds,
@@ -115,7 +116,8 @@ public sealed record DarAnticipoRequest(
     string MetodoPago,
     decimal? EfectivoRecibido = null,
     decimal? Cambio = null,
-    string? Motivo = null);
+    string? Motivo = null,
+    int? UsuarioRecibeId = null);
 
 public sealed record ActualizarPartidaPrecioInput(
     int DetalleId,

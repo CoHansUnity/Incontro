@@ -1,0 +1,118 @@
+.pizza-extra-counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(44, 34, 30, 0.16);
+  background: #ffffff;
+  width: 100%;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.pizza-extra-counter.active {
+  border-color: #b45309;
+  background: #fffbeb;
+}
+
+.pizza-extra-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pizza-extra-label {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #2c221e;
+}
+
+.pizza-extra-sub {
+  font-size: 0.78rem;
+  color: #6b5e58;
+}
+
+.pizza-extra-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pizza-extra-stepper-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(44, 34, 30, 0.2);
+  background: #f5f2eb;
+  color: #2c221e;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pizza-extra-stepper-btn:hover:not(:disabled) {
+  background: #e7dfd2;
+}
+
+.pizza-extra-stepper-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pizza-extra-qty {
+  min-width: 24px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #2c221e;
+}
+
+.pizza-note-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.pizza-note-label-row.hidden {
+  display: none;
+}
+
+.pizza-note-badge-req {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.pizza-note-req-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.pizza-note-required {
+  border: 2px solid #d97706 !important;
+  background: #fffbeb !important;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+}
+
+.pizza-note-error-msg {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.pizza-note-error-msg.hidden {
+  display: none;
+}

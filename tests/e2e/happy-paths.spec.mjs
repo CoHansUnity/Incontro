@@ -37,7 +37,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await search.fill('');
   }
 
-  async function submitWithOperatorPin(triggerLocator, pin = e2eCashierPin) {
+  async function submitWithOperatorPin(triggerLocator, pin = e2eCashierPin, urlSubstring = '/api/folios') {
     await triggerLocator.click();
     const pinDialog = page.locator('#operator-pin-modal');
     await expect(pinDialog).toBeVisible({ timeout: 10000 });
@@ -45,7 +45,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await pinDialog.locator(`.pin-key-btn[data-digit="${d}"]`).click();
     }
     const [folioRes] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/api/folios') && r.request().method() === 'POST'),
+      page.waitForResponse((r) => r.url().includes(urlSubstring) && r.request().method() === 'POST'),
       pinDialog.locator('#btn-pin-pad-confirm').click()
     ]);
     return folioRes;
@@ -239,6 +239,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   });
 
   test('4. Domicilio (En Ruta): crear 2 pendientes, liquidar 1 individual y 1 en lote (v95)', async () => {
+    test.setTimeout(120_000);
+    await page.waitForTimeout(61_000);
     for (const cli of [
       { tel: '3311110001', nombre: 'Cliente E2E Uno', dir: 'Calle Uno 101', cruces: 'Entre A y B', paga: '50' },
       { tel: '3311110002', nombre: 'Cliente E2E Dos', dir: 'Calle Dos 202', cruces: 'Entre C y D', paga: '100' }
@@ -266,7 +268,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     // Liquidar primero individualmente en Efectivo
     await page.locator('#pending-balances-list .pending-balance-card').first().locator('button:has-text("Confirmar método de pago")').click();
     await expect(page.locator('#confirm-pay-method-modal')).toBeVisible({ timeout: 10000 });
-    await page.locator('#btn-exec-cpm-modal').click();
+    const cpmRes1 = await submitWithOperatorPin(page.locator('#btn-exec-cpm-modal'), e2eCashierPin, '/liquidar');
+    expect(cpmRes1.status()).toBe(200);
     await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
     await closeTicketPreviewIfOpen();
 
@@ -288,8 +291,6 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   });
 
   test('5. Pasteles para Eventos: alta con anticipo ($200) y liquidación de saldo ($300)', async () => {
-    test.setTimeout(120_000);
-    await page.waitForTimeout(61_000);
     await page.locator('#pos-category-pills button', { hasText: /pasteles/i }).first().click();
     await page.locator('#pos-product-grid .pe-event-banner').click();
     await expect(page.locator('#pastel-evento-modal')).toBeVisible({ timeout: 10000 });
@@ -319,7 +320,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await expect(card).toBeVisible({ timeout: 10000 });
       await card.locator('button:has-text("Confirmar método de pago"), button:has-text("Liquidar")').first().click();
       await expect(page.locator('#confirm-pay-method-modal')).toBeVisible({ timeout: 10000 });
-      await page.locator('#btn-exec-cpm-modal').click();
+      const cpmResPastel = await submitWithOperatorPin(page.locator('#btn-exec-cpm-modal'), e2eCashierPin, '/liquidar');
+      expect(cpmResPastel.status()).toBe(200);
       await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
       await closeTicketPreviewIfOpen();
 
@@ -371,6 +373,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   });
 
   test('7b. Flujo completo TomaOrdenes -> PendienteValidacionCaja -> Validación en Caja', async ({ request }) => {
+    test.setTimeout(120_000);
+    await page.waitForTimeout(61_000);
     const tomaPin = String(Math.floor(200000 + Math.random() * 700000));
     const authHeaders = { Authorization: `Bearer ${superAdminToken}` };
     const createTomaRes = await request.post('/api/superadmin/usuarios', {
@@ -441,6 +445,95 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
         }).catch(() => {});
         tomaUserId = null;
       }
+    }
+  });
+
+  test('7c. Pizza con Ingrediente Extra (+$21.00) y nota obligatoria + EnRuta de TomaOrdenes', async ({ request }) => {
+    // 1. Abrir PIZZA CH, activar Ingrediente Extra (+$21.00) sin nota -> debe bloquear y mostrar error
+    await addProductBySearch('PIZZA CH');
+    const pizzaModal = page.locator('#pizza-modifier-modal');
+    await expect(pizzaModal).toBeVisible({ timeout: 10000 });
+    await pizzaModal.locator('#pizza-flavor-grid button', { hasText: 'HAWAIANA' }).first().click();
+    await pizzaModal.locator('#btn-pizza-extra-plus').click();
+    await expect(pizzaModal.locator('#pizza-extra-qty')).toHaveText('1');
+    await expect(pizzaModal.locator('#pizza-kitchen-note')).toHaveClass(/pizza-note-required/);
+
+    await pizzaModal.locator('#btn-add-pizza-to-cart').click();
+    await expect(pizzaModal).toBeVisible();
+    await expect(pizzaModal.locator('#pizza-note-error')).toBeVisible();
+    await expect(pizzaModal.locator('#pizza-note-error')).toContainText('Indica en la nota qué ingrediente extra pidió el cliente.');
+
+    // 2. Capturar nota obligatoria -> permite agregar con +$21.00 ($145 + $21 = $166) y registrar folio
+    await pizzaModal.locator('#pizza-kitchen-note').fill('Extra champiñones y piña');
+    await pizzaModal.locator('#btn-add-pizza-to-cart').click();
+    await expect(pizzaModal).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('#pos-cart-total')).toContainText('$166.00');
+
+    await page.locator('#btn-confirm-folio').click();
+    await page.locator('#btn-step1-mostrador').click();
+    await page.locator('#pos-cash-received').fill('200');
+    const pizzaFolioRes = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
+    expect(pizzaFolioRes.status()).toBe(201);
+    await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#btn-sale-done').click();
+
+    // 3. Backend HTTP 400 si se intenta enviar Ingrediente Extra sin nota de cocina
+    const authHeaders = { Authorization: `Bearer ${superAdminToken}` };
+    const badExtraRes = await request.post('/api/folios', {
+      headers: authHeaders,
+      data: {
+        tipoCanal: 'Mostrador',
+        casoOperativo: 'Mostrador',
+        origenPedido: 'Mostrador',
+        anticipo: 166,
+        metodoPago: 'Efectivo',
+        detalles: [{ productoId: 315, descripcionLibre: 'PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00)', cantidad: 1, precioUnitario: 166 }]
+      }
+    });
+    expect(badExtraRes.status()).toBe(400);
+
+    // 4. Pedido EnRuta contra-entrega (MontoPagado = 0) tomado por TomaOrdenes debe quedar en EnRuta (no PendienteValidacionCaja)
+    const tomaEnRutaPin = String(Math.floor(200000 + Math.random() * 700000));
+    const createTomaRes = await request.post('/api/superadmin/usuarios', {
+      headers: authHeaders,
+      data: { nombre: 'E2E TomaEnRuta', rol: 'TomaOrdenes', pin: tomaEnRutaPin }
+    });
+    expect(createTomaRes.status()).toBe(201);
+    const tomaEnRutaId = (await createTomaRes.json()).id;
+    let enRutaFolioId = null;
+    try {
+      const enRutaRes = await request.post('/api/folios', {
+        headers: authHeaders,
+        data: {
+          tipoCanal: 'Domicilio',
+          casoOperativo: 'Domicilio',
+          origenPedido: 'Mostrador',
+          anticipo: 0,
+          metodoPago: 'Efectivo',
+          clienteNombre: 'Cliente E2E EnRuta Toma',
+          clienteTelefono: '3311119999',
+          clienteDireccion: 'Calle Prueba 999',
+          usuarioVendedorId: tomaEnRutaId,
+          detalles: [{ productoId: null, descripcionLibre: 'AMERICANO', cantidad: 1, precioUnitario: 30 }]
+        }
+      });
+      expect(enRutaRes.status()).toBe(201);
+      const enRutaJson = await enRutaRes.json();
+      enRutaFolioId = enRutaJson.folio.id;
+      expect(enRutaJson.folio.estado).toBe('EnRuta');
+      expect(enRutaJson.folio.validadoPorCaja).toBe(true);
+      expect(enRutaJson.folio.usuarioVendedorId).toBe(tomaEnRutaId);
+    } finally {
+      if (enRutaFolioId) {
+        await request.patch(`/api/folios/${enRutaFolioId}/cancelar`, {
+          headers: authHeaders,
+          data: { motivo: 'Limpieza E2E Test 7c' }
+        }).catch(() => {});
+      }
+      await request.patch(`/api/superadmin/usuarios/${tomaEnRutaId}/estado`, {
+        headers: authHeaders,
+        data: { activo: false }
+      }).catch(() => {});
     }
   });
 

@@ -1,8 +1,8 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=106';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=106';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=106';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=106';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=106';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=107';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=107';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=107';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=107';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=107';
 import {
   dispatchEscPosBase64,
   getCachedPrinterConfig,
@@ -11,27 +11,27 @@ import {
   printFolioByConfig,
   triggerAndroidBridgeWakeIntent,
   wakeAndWaitAndroidBridge
-} from '../services/printClient.js?v=106';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=106';
-import { sqliteClient } from '../offline/sqliteClient.js?v=106';
-import { syncQueue } from '../offline/syncQueue.js?v=106';
-import { CartManager } from './cartManager.js?v=106';
-import { mountPosCortesPanel } from './cortesView.js?v=106';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=106';
-import { createOpenPriceNumpadController } from './numpadController.js?v=106';
-import { mountSoporteView } from './soporteView.js?v=106';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=106';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=106';
-import { showToast } from './toast.js?v=106';
-import { uiModal } from './uiModal.js?v=106';
-import { requestOperatorPin } from './pinPadModal.js?v=106';
-import { createCajaValidacionView } from './cajaValidacionView.js?v=106';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=106';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=106';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=106';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=106';
-import { createModifiersModal } from './pos/modifiersModal.js?v=106';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=106';
+} from '../services/printClient.js?v=107';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=107';
+import { sqliteClient } from '../offline/sqliteClient.js?v=107';
+import { syncQueue } from '../offline/syncQueue.js?v=107';
+import { CartManager } from './cartManager.js?v=107';
+import { mountPosCortesPanel } from './cortesView.js?v=107';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=107';
+import { createOpenPriceNumpadController } from './numpadController.js?v=107';
+import { mountSoporteView } from './soporteView.js?v=107';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=107';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=107';
+import { showToast } from './toast.js?v=107';
+import { uiModal } from './uiModal.js?v=107';
+import { requestOperatorPin } from './pinPadModal.js?v=107';
+import { createCajaValidacionView } from './cajaValidacionView.js?v=107';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=107';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=107';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=107';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=107';
+import { createModifiersModal } from './pos/modifiersModal.js?v=107';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=107';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -41,7 +41,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=106';
+} from '../utils/ticketPreview.js?v=107';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -99,7 +99,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=106');
+  const response = await fetch('/views/pos.html?v=107');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -643,6 +643,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const pizzaExtrasGrid = document.getElementById('pizza-extras-grid');
   const pizzaExtraPriceHint = document.getElementById('pizza-extra-price-hint');
   const pizzaKitchenNote = document.getElementById('pizza-kitchen-note');
+  const pizzaNoteLabelRow = document.getElementById('pizza-note-label-row');
+  const pizzaNoteError = document.getElementById('pizza-note-error');
   const pizzaSelectionSummary = document.getElementById('pizza-selection-summary');
   const btnPizzaModeSingle = document.getElementById('btn-pizza-mode-single');
   const btnPizzaModeHalf = document.getElementById('btn-pizza-mode-half');
@@ -651,7 +653,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   let pizzaSelectedSizeProd = null;
   let pizzaMode = 'single';
   let pizzaSelectedFlavors = [];
-  let pizzaSelectedExtras = [];
+  let pizzaExtraQty = 0;
 
   function isPizzaModifierProduct(prod) {
     if (!prod || prod.esPrecioAbierto) return false;
@@ -693,15 +695,32 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   function getPizzaExtraUnitPrice(sizeProd) {
-    if (!sizeProd) return 0;
-    const up = String(sizeProd.nombre || '').toUpperCase();
-    let targetCode = 'EXTRA CH';
-    if (up.includes('MED')) targetCode = 'EXTRA M';
-    else if (up.includes('GDE')) targetCode = 'EXTRA G';
-    const extraProd = productos.find(
-      (p) => p.activo !== false && String(p.nombre || '').trim().toUpperCase() === targetCode
+    const stdExtra = productos.find(
+      (p) => p.activo !== false && String(p.nombre || '').trim().toUpperCase() === 'INGREDIENTE EXTRA'
     );
-    return Number(extraProd?.precio || (targetCode === 'EXTRA G' ? 21 : targetCode === 'EXTRA M' ? 17 : 14));
+    if (stdExtra && Number(stdExtra.precio) > 0) {
+      return Number(stdExtra.precio);
+    }
+    if (!sizeProd) return 21;
+    return 21;
+  }
+
+  function syncPizzaNoteRequirementUI() {
+    const isReq = pizzaExtraQty >= 1;
+    if (pizzaNoteLabelRow) pizzaNoteLabelRow.classList.toggle('hidden', !isReq);
+    if (pizzaKitchenNote) {
+      pizzaKitchenNote.classList.toggle('pizza-note-required', isReq);
+      pizzaKitchenNote.required = isReq;
+      pizzaKitchenNote.placeholder = isReq
+        ? 'Nota para cocina (OBLIGATORIA: indica qué ingrediente extra es)...'
+        : 'Nota breve para cocina (opcional, ej. sin piña, bien dorada)...';
+    }
+    if (!isReq || (pizzaKitchenNote?.value || '').trim().length >= 3) {
+      if (pizzaNoteError) {
+        pizzaNoteError.textContent = '';
+        pizzaNoteError.classList.add('hidden');
+      }
+    }
   }
 
   function updatePizzaSummaryAndBtn() {
@@ -728,7 +747,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       return;
     }
     const basePrice = Number(pizzaSelectedSizeProd.precio || 0);
-    const totalPrice = basePrice + (pizzaSelectedExtras.length * extraUnitPrice);
+    const totalPrice = basePrice + (pizzaExtraQty * extraUnitPrice);
 
     if (!ready) {
       pizzaSelectionSummary.textContent = `${pizzaSelectedSizeProd.nombre} (${formatMxn(totalPrice)}) · Falta elegir sabor`;
@@ -737,9 +756,12 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const flavorText = pizzaMode === 'half'
       ? `1/2 ${pizzaSelectedFlavors[0]} / 1/2 ${pizzaSelectedFlavors[1]}`
       : pizzaSelectedFlavors[0];
-    const extrasText = pizzaSelectedExtras.length ? ` · Extras: ${pizzaSelectedExtras.join(', ')}` : '';
+    const extrasText = pizzaExtraQty > 0
+      ? ` · Extras: ${pizzaExtraQty}x Ingrediente Extra (+${formatMxn(pizzaExtraQty * extraUnitPrice)})`
+      : '';
     const note = (pizzaKitchenNote?.value || '').trim();
     pizzaSelectionSummary.textContent = `${pizzaSelectedSizeProd.nombre} (${formatMxn(totalPrice)}) · Sabor: ${flavorText}${extrasText}${note ? ` · Nota: ${note}` : ''}`;
+    syncPizzaNoteRequirementUI();
   }
 
   function renderPizzaSizeButtons() {
@@ -799,24 +821,57 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!pizzaExtrasGrid) return;
     pizzaExtrasGrid.innerHTML = '';
     const extraUnitPrice = getPizzaExtraUnitPrice(pizzaSelectedSizeProd);
-    const extrasList = getPizzaFlavors();
-    for (const ex of extrasList) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const isActive = pizzaSelectedExtras.includes(ex.nombre);
-      btn.className = `extra-chip-btn ${isActive ? 'active' : ''}`;
-      btn.innerHTML = `<span>${ex.nombre}</span><span class="extra-chip-price">+${formatMxn(extraUnitPrice)}</span>`;
-      btn.addEventListener('click', () => {
-        if (pizzaSelectedExtras.includes(ex.nombre)) {
-          pizzaSelectedExtras = pizzaSelectedExtras.filter((x) => x !== ex.nombre);
-        } else {
-          pizzaSelectedExtras = [...pizzaSelectedExtras, ex.nombre];
-        }
-        renderPizzaExtrasButtons();
-        updatePizzaSummaryAndBtn();
-      });
-      pizzaExtrasGrid.appendChild(btn);
-    }
+
+    const row = document.createElement('div');
+    row.className = `pizza-extra-counter ${pizzaExtraQty > 0 ? 'active' : ''}`;
+
+    const info = document.createElement('div');
+    info.className = 'pizza-extra-info';
+    info.innerHTML = `
+      <span class="pizza-extra-label">Ingrediente Extra (+${formatMxn(extraUnitPrice)})</span>
+      <span class="pizza-extra-sub">Especifica el ingrediente en la nota de cocina</span>
+    `;
+
+    const stepper = document.createElement('div');
+    stepper.className = 'pizza-extra-stepper';
+
+    const btnMinus = document.createElement('button');
+    btnMinus.type = 'button';
+    btnMinus.id = 'btn-pizza-extra-minus';
+    btnMinus.className = 'pizza-extra-stepper-btn';
+    btnMinus.textContent = '−';
+    btnMinus.disabled = pizzaExtraQty <= 0;
+    btnMinus.addEventListener('click', () => {
+      if (pizzaExtraQty <= 0) return;
+      pizzaExtraQty -= 1;
+      renderPizzaExtrasButtons();
+      updatePizzaSummaryAndBtn();
+    });
+
+    const qtyEl = document.createElement('span');
+    qtyEl.id = 'pizza-extra-qty';
+    qtyEl.className = 'pizza-extra-qty';
+    qtyEl.textContent = String(pizzaExtraQty);
+
+    const btnPlus = document.createElement('button');
+    btnPlus.type = 'button';
+    btnPlus.id = 'btn-pizza-extra-plus';
+    btnPlus.className = 'pizza-extra-stepper-btn';
+    btnPlus.textContent = '+';
+    btnPlus.addEventListener('click', () => {
+      const wasZero = pizzaExtraQty === 0;
+      pizzaExtraQty += 1;
+      renderPizzaExtrasButtons();
+      updatePizzaSummaryAndBtn();
+      if (wasZero) {
+        setTimeout(() => pizzaKitchenNote?.focus(), 30);
+      }
+    });
+
+    stepper.append(btnMinus, qtyEl, btnPlus);
+    row.append(info, stepper);
+    pizzaExtrasGrid.appendChild(row);
+    syncPizzaNoteRequirementUI();
   }
 
   function setPizzaMode(mode) {
@@ -838,8 +893,12 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!pizzaModal) return;
     pizzaSelectedSizeProd = prod;
     pizzaSelectedFlavors = [];
-    pizzaSelectedExtras = [];
+    pizzaExtraQty = 0;
     if (pizzaKitchenNote) pizzaKitchenNote.value = '';
+    if (pizzaNoteError) {
+      pizzaNoteError.textContent = '';
+      pizzaNoteError.classList.add('hidden');
+    }
     setPizzaMode('single');
     renderPizzaSizeButtons();
     renderPizzaFlavorButtons();
@@ -861,14 +920,24 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!pizzaSelectedSizeProd) return;
     const reqCount = pizzaMode === 'half' ? 2 : 1;
     if (pizzaSelectedFlavors.length !== reqCount) return;
+    const note = (pizzaKitchenNote?.value || '').replace(/\|/g, ' ').trim();
+    if (pizzaExtraQty >= 1 && note.length < 3) {
+      const msg = 'Indica en la nota qué ingrediente extra pidió el cliente.';
+      if (pizzaNoteError) {
+        pizzaNoteError.textContent = msg;
+        pizzaNoteError.classList.remove('hidden');
+      }
+      showToast(msg, 'error');
+      pizzaKitchenNote?.focus();
+      return;
+    }
     const flavorText = pizzaMode === 'half'
       ? `1/2 ${pizzaSelectedFlavors[0]} / 1/2 ${pizzaSelectedFlavors[1]}`
       : pizzaSelectedFlavors[0];
     const extraUnitPrice = getPizzaExtraUnitPrice(pizzaSelectedSizeProd);
-    const totalUnitPrice = Number(pizzaSelectedSizeProd.precio || 0) + (pizzaSelectedExtras.length * extraUnitPrice);
-    const note = (pizzaKitchenNote?.value || '').replace(/\|/g, ' ').trim();
+    const totalUnitPrice = Number(pizzaSelectedSizeProd.precio || 0) + (pizzaExtraQty * extraUnitPrice);
     const parts = [`${pizzaSelectedSizeProd.nombre}`, `Sabor: ${flavorText}`];
-    if (pizzaSelectedExtras.length) parts.push(`Extras: ${pizzaSelectedExtras.join(', ')}`);
+    if (pizzaExtraQty > 0) parts.push(`Extras: ${pizzaExtraQty}x Ingrediente Extra (+${formatMxn(pizzaExtraQty * extraUnitPrice)})`);
     if (note) parts.push(`Nota: ${note}`);
 
     cart.addCatalogProduct(pizzaSelectedSizeProd, {
@@ -4285,12 +4354,22 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       };
     }
 
+    const operatorPin = await requestOperatorPin({
+      titulo: 'Confirma tu PIN (6 a 8 dígitos)',
+      subtitulo: 'Ingresa tu PIN operativo para registrar la liquidación'
+    });
+    if (!operatorPin) {
+      showToast('Confirmación de PIN cancelada.', 'info');
+      return;
+    }
+
     btnExecCpmModal.disabled = true;
     try {
       const okTurno = await ensureTurnoAbiertoOrPrompt();
       if (!okTurno) return;
       const updated = await liquidarFolio(cpmFolio.id, {
         ...payload,
+        usuarioRecibeId: operatorPin.usuarioId,
         rowVersion: cpmFolio.rowVersion ?? null
       });
       cpmModal?.close();
@@ -4757,6 +4836,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       showToast(`Captura un abono mayor a $0.00 y menor o igual a ${formatMxn(due)}.`, 'error');
       return;
     }
+    const operatorPin = await requestOperatorPin({
+      titulo: 'Confirma tu PIN (6 a 8 dígitos)',
+      subtitulo: 'Ingresa tu PIN operativo para registrar el abono'
+    });
+    if (!operatorPin) {
+      showToast('Confirmación de PIN cancelada.', 'info');
+      return;
+    }
     btnExecDaModal.disabled = true;
     try {
       const updated = await darAnticipoFolio(daTargetFolio.id, {
@@ -4764,6 +4851,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         metodoPago: daMethod,
         efectivoRecibido: daMethod === 'Efectivo' ? Number(monto.toFixed(2)) : null,
         cambio: daMethod === 'Efectivo' ? 0 : null,
+        usuarioRecibeId: operatorPin.usuarioId,
         rowVersion: daTargetFolio.rowVersion ?? null
       });
       darAnticipoModal?.close();

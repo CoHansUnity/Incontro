@@ -72,6 +72,18 @@ try {
     $exitCode = $LASTEXITCODE
 } finally {
     Pop-Location
+    try {
+        $allTerms = Invoke-RestMethod -Uri "$BaseUrl/api/terminales" -Method GET -Headers $headers -TimeoutSec 10
+        foreach ($t in ($allTerms | Where-Object { $_.nombreTerminal -eq 'E2E-Playwright-Runner' })) {
+            if ($t.activa) {
+                Invoke-RestMethod -Uri "$BaseUrl/api/terminales/$($t.id)/revocar" -Method PATCH -Headers $headers -TimeoutSec 10 | Out-Null
+            }
+            Invoke-RestMethod -Uri "$BaseUrl/api/terminales/$($t.id)" -Method DELETE -Headers $headers -TimeoutSec 10 | Out-Null
+        }
+        Write-Host "Limpieza E2E: terminal temporal E2E-Playwright-Runner eliminada." -ForegroundColor DarkGray
+    } catch {
+        Write-Host "Aviso: no se pudo limpiar la terminal temporal E2E ($($_.Exception.Message))." -ForegroundColor Yellow
+    }
 }
 
 if ($exitCode -ne 0) {

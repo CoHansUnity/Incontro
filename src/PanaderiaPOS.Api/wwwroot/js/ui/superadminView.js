@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=99';
-import { checkServerHealth } from '../api/syncApi.js?v=99';
+import { logoutSession } from '../api/authApi.js?v=100';
+import { checkServerHealth } from '../api/syncApi.js?v=100';
 import {
   changeUsuarioAutorizaDescuentos,
   changeUsuarioEstado,
@@ -10,14 +10,14 @@ import {
   fetchUsuarios,
   updateLicenciaPolicy,
   updateUsuario
-} from '../api/usuariosApi.js?v=99';
-import { syncQueue } from '../offline/syncQueue.js?v=99';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=99';
-import { mountImpresorasSection } from './impresorasSection.js?v=99';
-import { mountSoporteView } from './soporteView.js?v=99';
-import { showToast } from './toast.js?v=99';
-import { uiModal } from './uiModal.js?v=99';
-import { createTablePagination } from '../utils/tablePagination.js?v=99';
+} from '../api/usuariosApi.js?v=100';
+import { syncQueue } from '../offline/syncQueue.js?v=100';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=100';
+import { mountImpresorasSection } from './impresorasSection.js?v=100';
+import { mountSoporteView } from './soporteView.js?v=100';
+import { showToast } from './toast.js?v=100';
+import { uiModal } from './uiModal.js?v=100';
+import { createTablePagination } from '../utils/tablePagination.js?v=100';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -121,56 +121,103 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     }
   }
 
-  async function loadHaDiagnostics() {
+  async function loadHaDiagnostics(fromUserClick = false) {
+    const refreshBtn = document.getElementById('btn-sa-refresh-ha');
     const statusEl = document.getElementById('ha-nodoa-status');
     const dbEl = document.getElementById('ha-nodoa-db');
     const nodeNameEl = document.getElementById('ha-nodoa-name');
     const queueEl = document.getElementById('ha-local-queue');
-
-    try {
-      const pending = await syncQueue.getPendingCount();
-      if (kpiQueueEl) kpiQueueEl.textContent = String(pending);
-      if (queueEl) queueEl.textContent = `${pending} pendiente${pending === 1 ? '' : 's'}`;
-    } catch {
-      if (kpiQueueEl) kpiQueueEl.textContent = '0';
-    }
-
-    if (!navigator.onLine) {
-      if (kpiNodeEl) kpiNodeEl.textContent = 'Offline';
-      if (statusEl) statusEl.textContent = 'Sin conexión';
-      if (nodeNameEl) nodeNameEl.textContent = 'Modo Local';
-      return;
-    }
-
+    const swVerEl = document.getElementById('ha-sw-version');
+    const lastCheckedEl = document.getElementById('ha-last-checked');
     const dbUsageEl = document.getElementById('ha-db-usage');
     const diskFreeEl = document.getElementById('ha-disk-free');
     const totalFoliosEl = document.getElementById('ha-total-folios');
     const dbAlertEl = document.getElementById('ha-db-alert');
 
-    try {
-      const health = await checkServerHealth();
-      const nodeLabel = health?.node || 'NODO-A (Principal)';
-      if (kpiNodeEl) kpiNodeEl.textContent = nodeLabel.replace(/\s*\(.*\)/, '');
-      if (statusEl) statusEl.textContent = '200 OK (En línea)';
-      if (dbEl) dbEl.textContent = health?.database || 'PanaderiaPOS_DB';
-      if (nodeNameEl) nodeNameEl.textContent = nodeLabel;
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = 'Actualizando...';
+    }
 
-      const dbSizeMb = Number(health?.dbSizeMb ?? 0);
-      const dbMaxMb = Number(health?.dbMaxMb ?? 10240);
-      const dbPct = Number(health?.dbUsagePercent ?? 0);
-      if (dbUsageEl) {
-        dbUsageEl.textContent = `${dbSizeMb.toFixed(1)} MB / ${dbMaxMb.toLocaleString('es-MX')} MB (${dbPct.toFixed(2)}%)`;
+    try {
+      try {
+        const pending = await syncQueue.getPendingCount();
+        if (kpiQueueEl) kpiQueueEl.textContent = String(pending);
+        if (queueEl) queueEl.textContent = `${pending} pendiente${pending === 1 ? '' : 's'}`;
+      } catch {
+        if (kpiQueueEl) kpiQueueEl.textContent = '0';
       }
-      if (diskFreeEl) {
-        diskFreeEl.textContent = `${Number(health?.diskFreeGb ?? 0).toFixed(2)} GB libres`;
+
+      if (swVerEl) {
+        try {
+          const swResp = await fetch('/sw.js', { cache: 'no-store' });
+          if (swResp.ok) {
+            const swText = await swResp.text();
+            const m = swText.match(/panaderia-pos-shell-(v\d+)/i);
+            if (m?.[1]) swVerEl.textContent = m[1];
+          }
+        } catch {
+          // Mantiene versión actual en pantalla
+        }
       }
-      if (totalFoliosEl) {
-        totalFoliosEl.textContent = `${Number(health?.totalFolios ?? 0).toLocaleString('es-MX')} tickets`;
+
+      if (!navigator.onLine) {
+        if (kpiNodeEl) kpiNodeEl.textContent = 'Offline';
+        if (statusEl) statusEl.textContent = 'Sin conexión';
+        if (nodeNameEl) nodeNameEl.textContent = 'Modo Local';
+        if (lastCheckedEl) {
+          lastCheckedEl.textContent = `Última verificación: ${new Date().toLocaleTimeString('es-MX')} (Sin conexión)`;
+        }
+        if (fromUserClick) {
+          showToast('Sin conexión a internet. Mostrando estado local.', 'warning');
+        }
+        return;
       }
-      dbAlertEl?.classList.toggle('hidden', dbPct < 75);
-    } catch {
-      if (kpiNodeEl) kpiNodeEl.textContent = 'Sin respuesta';
-      if (statusEl) statusEl.textContent = 'No responde';
+
+      try {
+        const health = await checkServerHealth();
+        const nodeLabel = health?.node || 'NODO-A (Principal)';
+        if (kpiNodeEl) kpiNodeEl.textContent = nodeLabel.replace(/\s*\(.*\)/, '');
+        if (statusEl) statusEl.textContent = '200 OK (En línea)';
+        if (dbEl) dbEl.textContent = health?.database || 'PanaderiaPOS_DB';
+        if (nodeNameEl) nodeNameEl.textContent = nodeLabel;
+
+        const dbSizeMb = Number(health?.dbSizeMb ?? 0);
+        const dbMaxMb = Number(health?.dbMaxMb ?? 10240);
+        const dbPct = Number(health?.dbUsagePercent ?? 0);
+        if (dbUsageEl) {
+          dbUsageEl.textContent = `${dbSizeMb.toFixed(1)} MB / ${dbMaxMb.toLocaleString('es-MX')} MB (${dbPct.toFixed(2)}%)`;
+        }
+        if (diskFreeEl) {
+          diskFreeEl.textContent = `${Number(health?.diskFreeGb ?? 0).toFixed(2)} GB libres`;
+        }
+        if (totalFoliosEl) {
+          totalFoliosEl.textContent = `${Number(health?.totalFolios ?? 0).toLocaleString('es-MX')} tickets`;
+        }
+        dbAlertEl?.classList.toggle('hidden', dbPct < 75);
+
+        const verifiedAt = new Date().toLocaleTimeString('es-MX');
+        if (lastCheckedEl) {
+          lastCheckedEl.textContent = `Última verificación: ${verifiedAt}`;
+        }
+        if (fromUserClick) {
+          showToast(`Diagnóstico HA actualizado (${verifiedAt}).`, 'success');
+        }
+      } catch (err) {
+        if (kpiNodeEl) kpiNodeEl.textContent = 'Sin respuesta';
+        if (statusEl) statusEl.textContent = 'No responde';
+        if (lastCheckedEl) {
+          lastCheckedEl.textContent = `Última verificación fallida: ${new Date().toLocaleTimeString('es-MX')}`;
+        }
+        if (fromUserClick) {
+          showToast(err?.message || 'Error al consultar el diagnóstico de Nodo A.', 'error');
+        }
+      }
+    } finally {
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = 'Actualizar diagnóstico';
+      }
     }
   }
 
@@ -204,7 +251,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     await mountSoporteView(panelSoporte, true);
   });
 
-  document.getElementById('btn-sa-refresh-ha')?.addEventListener('click', loadHaDiagnostics);
+  document.getElementById('btn-sa-refresh-ha')?.addEventListener('click', () => loadHaDiagnostics(true));
   document.getElementById('btn-sa-to-admin')?.addEventListener('click', () => {
     container.classList.remove('app-main-fluid');
     onNavigate?.('admin');

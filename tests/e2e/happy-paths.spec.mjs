@@ -49,6 +49,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     });
     page.on('response', async (res) => {
       const url = res.url();
+      if (res.status() === 403 && url.includes('/api/superadmin/usuarios')) return;
       if (res.status() >= 400 && !url.includes('/impresora') && !url.includes('/print') && !url.includes(':5155') && !url.includes(':9105')) {
         let detail = '';
         try { detail = await res.text(); } catch {}
@@ -369,5 +370,92 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     // Volver a Caja y confirmar que exige apertura de nuevo turno
     await page.locator('#tab-pos-venta').click();
     await expect(page.locator('#caja-apertura-modal')).toBeVisible({ timeout: 10000 });
+  });
+
+  test('9. Validación administrativa: paginación en Reportes, aislamiento SuperAdmin y diagnóstico HA', async () => {
+    // Cerrar modal de apertura solo navegando al panel admin mediante #nav-admin
+    await page.evaluate(() => {
+      document.getElementById('caja-apertura-modal')?.close?.();
+    }).catch(() => {});
+
+    await page.locator('#nav-admin').click();
+    await expect(page.locator('#admin-panel-dashboard')).toBeVisible({ timeout: 10000 });
+
+    // Confirmar que Control Interno está oculto
+    await expect(page.locator('#tab-admin-movimientos')).toBeHidden();
+
+    // 1. Reportes Administrativos: KPIs en fila horizontal + paginación
+    await page.locator('#tab-admin-reportes').click();
+    await expect(page.locator('#admin-panel-reportes .dash-kpi-grid')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#admin-panel-reportes .audit-pagination-bar').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#admin-panel-reportes .audit-page-size-select').first()).toHaveValue('50');
+
+    // 2. Usuarios y Cajeras: sin rol SuperAdmin en UI y aislamiento 403 en backend para Admin
+    await page.locator('#tab-admin-usuarios').click();
+    await expect(page.locator('#admin-panel-usuarios')).toBeVisible({ timeout: 10000 });
+    const roleOptions = await page.locator('#au-rol option').allTextContents();
+    expect(roleOptions).not.toContain('SuperAdmin');
+
+    const adminIsolationResult = await page.evaluate(async () => {
+      const token = sessionStorage.getItem('panaderia_pos_jwt');
+      const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+      const tempUser = `e2e_admin_${Date.now()}`;
+      const tempPin = String(Math.floor(100000 + Math.random() * 899999));
+
+      const createRes = await fetch('/api/superadmin/usuarios', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          nombre: 'Admin Temporal E2E',
+          rol: 'Administrador',
+          pin: tempPin,
+          username: tempUser,
+          password: 'E2eTempPass!123'
+        })
+      });
+      if (!createRes.ok) return { step: 'create', status: createRes.status };
+      const created = await createRes.json();
+
+      try {
+        const loginRes = await fetch('/api/auth/login-remoto', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: tempUser, password: 'E2eTempPass!123', recordarDispositivo: false })
+        });
+        const loginData = await loginRes.json();
+        const adminHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${loginData.token}` };
+
+        const listRes = await fetch('/api/superadmin/usuarios', { headers: adminHeaders });
+        const listData = await listRes.json();
+        const hasSuperAdmin = Array.isArray(listData) && listData.some((u) => u.rol === 'SuperAdmin');
+
+        const escalateRes = await fetch('/api/superadmin/usuarios', {
+          method: 'POST',
+          headers: adminHeaders,
+          body: JSON.stringify({ nombre: 'Intento Escalada', rol: 'SuperAdmin', pin: '258369' })
+        });
+
+        return { ok: true, hasSuperAdmin, escalateStatus: escalateRes.status };
+      } finally {
+        await fetch(`/api/superadmin/usuarios/${created.id}`, { method: 'DELETE', headers }).catch(() => {});
+      }
+    });
+    expect(adminIsolationResult.ok).toBe(true);
+    expect(adminIsolationResult.hasSuperAdmin).toBe(false);
+    expect(adminIsolationResult.escalateStatus).toBe(403);
+
+    // 3. SuperAdmin -> Estado HA y Nodos -> Actualizar diagnóstico
+    await page.locator('#nav-superadmin').click();
+    await expect(page.locator('#tab-sa-ha')).toBeVisible({ timeout: 10000 });
+    await page.locator('#tab-sa-ha').click();
+    await expect(page.locator('#sa-panel-ha')).toBeVisible({ timeout: 10000 });
+
+    const [healthRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/health') && r.request().method() === 'GET'),
+      page.locator('#btn-sa-refresh-ha').click()
+    ]);
+    expect(healthRes.status()).toBe(200);
+    await expect(page.locator('#ha-nodoa-status')).toContainText('200 OK');
+    await expect(page.locator('#ha-last-checked')).toContainText('Última verificación:');
   });
 });

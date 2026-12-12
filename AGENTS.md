@@ -47,3 +47,25 @@ Toda nueva funcionalidad, corrección o refactorización en **Incontro** (`Panad
   .\scripts\run-e2e-happy-paths.ps1
   ```
 - Esta suite valida de inicio a fin: autenticación por PIN, apertura de caja obligatoria, cobros en Mostrador (Efectivo/Tarjeta/Mixto), pedidos a Domicilio y liquidación en lote, Pasteles para Eventos con anticipo y liquidación, Facturación (`RequiereFactura`), Movimientos de Caja y cuadre matemático de Cortes X/Z.
+
+## 8. Lecciones Aprendidas y Estándares Obligatorios de Calidad (UI, JS, Offline y SQL)
+1. **Paginación y Scroll Interno en Tablas Administrativas:**
+   - Toda tabla en vistas de Administración, SuperAdmin o Soporte debe usar el contenedor `.audit-folios-scroll` (`max-height: min(520px, 58vh)`, `thead th` fijo `sticky`) y la utilidad compartida `createTablePagination` (`wwwroot/js/utils/tablePagination.js`) con opciones `25`, `50` (por defecto), `100` y `Todos`.
+   - Los buscadores de tablas deben ubicarse en una barra de filtros dedicada encima de la tabla (nunca dentro de formularios de captura) y las tarjetas KPI en rejilla horizontal compacta (`grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))`).
+2. **Prevención de Temporal Dead Zone (TDZ) en JavaScript:**
+   - En módulos grandes (`posView.js` y submódulos), declarar todas las constantes, mapas y funciones auxiliares **por encima** de las llamadas a fábricas (`createModifiersModal`, `createFoliosBoards`, `createCheckoutModal`, etc.).
+   - Además de `node --check`, ejecutar una prueba de arranque de `renderPosView` en Node ante cualquier refactorización de orden de variables.
+3. **Frontera del Modo Offline (`OFF-*` y `syncOutbox`):**
+   - El respaldo offline (`saveOfflineFolio` + `syncQueue.enqueue`) solo debe dispararse ante fallos de conectividad (`status === 0` / `!navigator.onLine`) o errores de servidor (`status >= 500`).
+   - Respuestas `HTTP 400–499` (errores de validación o conflicto) deben mostrarse directamente al usuario sin crear tickets `OFF-*` ni encolar peticiones inválidas.
+4. **Limpieza de Estado en Operaciones en Lote:**
+   - Toda acción masiva (liquidación o cancelación en lote) debe limpiar el estado de selección (`Set.clear()`), ocultar barras flotantes al terminar y respaldarse en backend con validación transaccional que devuelva `HTTP 409` si algún folio ya fue liquidado.
+5. **Esquemas SQL Explícitos y Restricciones `CHECK`:**
+   - Calificar siempre los esquemas reales en SQL (`[admin].[Usuarios]`, `[pos].[Folios]`, `[pos].[TurnosCaja]`); nunca asumir `[pos].[Usuarios]`.
+   - Al agregar nuevos métodos de pago (`Mixto`, combinaciones `X / Y`) o estados operativos, verificar y migrar mediante script numerado en `database/` cualquier restricción `CHECK` afectada.
+6. **Segregación de Roles (`Admin` vs `SuperAdmin`):**
+   - Toda vista o endpoint de gestión de usuarios disponible para `Admin` debe excluir registros con `Rol = 'SuperAdmin'` y devolver `HTTP 403 Forbidden` si se intenta consultar, crear o alterar un `SuperAdmin`.
+7. **Sincronía del Service Worker (`wwwroot/sw.js`):**
+   - Cada nuevo archivo `.js` o `.css` agregado en `wwwroot/` debe añadirse inmediatamente a la lista de precaché de `wwwroot/sw.js` con `?v=XX` antes de ejecutar `.\scripts\bump-version.ps1`.
+8. **Validación E2E tras Cambios Funcionales:**
+   - Ejecutar `.\scripts\run-e2e-happy-paths.ps1` después de cambios en flujos críticos de caja o cortes para confirmar `8/8` módulos en `PASS` y `0` errores en consola y Visor de Eventos.

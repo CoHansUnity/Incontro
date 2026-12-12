@@ -373,11 +373,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   });
 
   test('9. Validación administrativa: paginación en Reportes, aislamiento SuperAdmin y diagnóstico HA', async () => {
-    // Cerrar modal de apertura solo navegando al panel admin mediante #nav-admin
-    await page.evaluate(() => {
-      document.getElementById('caja-apertura-modal')?.close?.();
-    }).catch(() => {});
-
+    await page.goto('/');
+    await expect(page.locator('#nav-admin')).toBeVisible({ timeout: 10000 });
     await page.locator('#nav-admin').click();
     await expect(page.locator('#admin-panel-dashboard')).toBeVisible({ timeout: 10000 });
 
@@ -445,6 +442,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     expect(adminIsolationResult.escalateStatus).toBe(403);
 
     // 3. SuperAdmin -> Estado HA y Nodos -> Actualizar diagnóstico
+    await page.goto('/');
+    await expect(page.locator('#nav-superadmin')).toBeVisible({ timeout: 10000 });
     await page.locator('#nav-superadmin').click();
     await expect(page.locator('#tab-sa-ha')).toBeVisible({ timeout: 10000 });
     await page.locator('#tab-sa-ha').click();

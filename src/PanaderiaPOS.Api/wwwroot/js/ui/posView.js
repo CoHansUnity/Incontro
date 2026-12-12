@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=76';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=76';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=76';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=76';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=76';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=76';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=76';
-import { sqliteClient } from '../offline/sqliteClient.js?v=76';
-import { syncQueue } from '../offline/syncQueue.js?v=76';
-import { CartManager } from './cartManager.js?v=76';
-import { mountPosCortesPanel } from './cortesView.js?v=76';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=76';
-import { createOpenPriceNumpadController } from './numpadController.js?v=76';
-import { mountSoporteView } from './soporteView.js?v=76';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=76';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=76';
-import { showToast } from './toast.js?v=76';
-import { uiModal } from './uiModal.js?v=76';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=76';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=77';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=77';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=77';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=77';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=77';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=77';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=77';
+import { sqliteClient } from '../offline/sqliteClient.js?v=77';
+import { syncQueue } from '../offline/syncQueue.js?v=77';
+import { CartManager } from './cartManager.js?v=77';
+import { mountPosCortesPanel } from './cortesView.js?v=77';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=77';
+import { createOpenPriceNumpadController } from './numpadController.js?v=77';
+import { mountSoporteView } from './soporteView.js?v=77';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=77';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=77';
+import { showToast } from './toast.js?v=77';
+import { uiModal } from './uiModal.js?v=77';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=77';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=76';
+} from '../utils/ticketPreview.js?v=77';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=76');
+  const response = await fetch('/views/pos.html?v=77');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -399,6 +399,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const btnStep2ClearClient = document.getElementById('btn-step2-clear-client');
   const step2ClientReglaBadge = document.getElementById('step2-client-regla-badge');
   const step2DomNombre = document.getElementById('step2-dom-nombre');
+  const step2NameSuggestions = document.getElementById('step2-name-suggestions');
   const step2DomDir = document.getElementById('step2-dom-direccion');
   const step2DomCruces = document.getElementById('step2-dom-cruces');
   const btnStep2Back = document.getElementById('btn-step2-back');
@@ -2417,6 +2418,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     syncStep2TelMask?.();
     if (step2DomTel) step2DomTel.value = '';
     if (step2DomNombre) step2DomNombre.value = '';
+    hideStep2NameSuggestions();
     if (step2DomDir) step2DomDir.value = '';
     if (step2DomCruces) step2DomCruces.value = '';
     step2ClientLookupBar?.classList.add('hidden');
@@ -2543,6 +2545,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       syncStep2TelMask();
     }
     if (step2DomNombre) step2DomNombre.value = '';
+    hideStep2NameSuggestions();
     if (step2DomDir) step2DomDir.value = '';
     if (step2DomCruces) step2DomCruces.value = '';
     step2ClientLookupBar?.classList.add('hidden');
@@ -2566,6 +2569,155 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     syncDomTelMask();
     renderCart();
   }
+
+  let step2NameSearchTimer = null;
+  let step2NameSearchSeq = 0;
+
+  function hideStep2NameSuggestions() {
+    if (!step2NameSuggestions) return;
+    step2NameSuggestions.innerHTML = '';
+    step2NameSuggestions.classList.add('hidden');
+  }
+
+  function applyClientToStep2(cli, { fromNamePicker = false } = {}) {
+    if (!cli) return;
+    selectCliente(cli);
+    setCaso('Domicilio', { preserveCliente: true, fromReset: true });
+    const cleanTel = String(cli.telefono || '').replace(/\D/g, '').slice(-10);
+    if (cleanTel && step2DomTel) {
+      step2DomTel.value = cleanTel;
+      lastAutoLookupDigits = cleanTel;
+    }
+    syncStep2TelMask();
+    const parsed = splitAddressAndCruces(cli.direccion, cli.referenciasEntrega || cli.notas);
+    step2DirOnlyValue = parsed.dir;
+    step2CrucesValue = parsed.cruces;
+    if (step2DomNombre) step2DomNombre.value = cli.nombre || '';
+    if (step2DomDir) step2DomDir.value = parsed.dir;
+    if (step2DomCruces) step2DomCruces.value = parsed.cruces;
+    if (step2ClientFoundText) {
+      step2ClientFoundText.textContent = fromNamePicker
+        ? `✓ Cliente seleccionado: ${cli.nombre}`
+        : `✓ Cliente registrado encontrado: ${cli.nombre}`;
+    }
+    step2ClientLookupBar?.classList.remove('hidden');
+    if (step2ClientReglaBadge) {
+      const parts = [`Tipo: ${cli.tipoCliente || 'General'}`];
+      if (Number(cli.porcentajeDescuento || 0) > 0) parts.push(`Desc: ${Number(cli.porcentajeDescuento)}%`);
+      if (cli.usaPrecioEspecial) parts.push('Precio Especial');
+      if (parts.length > 1) {
+        step2ClientReglaBadge.textContent = parts.join(' · ');
+        step2ClientReglaBadge.classList.remove('hidden');
+      } else {
+        step2ClientReglaBadge.classList.add('hidden');
+      }
+    }
+    hideStep2NameSuggestions();
+  }
+
+  function renderStep2NameSuggestions(matches) {
+    if (!step2NameSuggestions) return;
+    step2NameSuggestions.innerHTML = '';
+    if (!matches.length) {
+      step2NameSuggestions.classList.add('hidden');
+      return;
+    }
+    for (const cli of matches.slice(0, 8)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step2-name-option';
+      btn.setAttribute('role', 'option');
+
+      const top = document.createElement('div');
+      top.className = 'step2-name-option-top';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'step2-name-option-name';
+      nameSpan.textContent = cli.nombre || '';
+      const telSpan = document.createElement('span');
+      telSpan.className = 'step2-name-option-tel';
+      telSpan.textContent = cli.telefono || 'Sin teléfono';
+      top.append(nameSpan, telSpan);
+
+      const parsed = splitAddressAndCruces(cli.direccion, cli.referenciasEntrega || cli.notas);
+      const addrParts = [parsed.dir, parsed.cruces ? `Cruces: ${parsed.cruces}` : ''].filter(Boolean);
+      const addrSpan = document.createElement('span');
+      addrSpan.className = 'step2-name-option-addr';
+      addrSpan.textContent = addrParts.length ? addrParts.join(' · ') : 'Sin dirección registrada';
+
+      btn.append(top, addrSpan);
+      btn.addEventListener('click', () => {
+        applyClientToStep2(cli, { fromNamePicker: true });
+        if (!String(cli.telefono || '').replace(/\D/g, '').length) {
+          step2DomTel?.focus();
+        } else if (!parsed.dir) {
+          step2DomDir?.focus();
+        } else if (!parsed.cruces) {
+          step2DomCruces?.focus();
+        }
+      });
+      step2NameSuggestions.appendChild(btn);
+    }
+    step2NameSuggestions.classList.remove('hidden');
+  }
+
+  async function searchClientsByNameStep2(rawQuery) {
+    const seq = ++step2NameSearchSeq;
+    const normQ = normalizeSearchText(rawQuery);
+    if (normQ.length < 2) {
+      hideStep2NameSuggestions();
+      return;
+    }
+
+    const byId = new Map();
+    for (const c of clientes) {
+      if (c.activo === false) continue;
+      if (normalizeSearchText(c.nombre).includes(normQ)) {
+        byId.set(c.id, c);
+      }
+    }
+
+    renderStep2NameSuggestions([...byId.values()]);
+
+    if (navigator.onLine) {
+      try {
+        const remote = await fetchClientes(rawQuery.trim(), false);
+        if (seq !== step2NameSearchSeq) return;
+        if (Array.isArray(remote)) {
+          for (const rc of remote) {
+            if (rc.activo === false) continue;
+            if (normalizeSearchText(rc.nombre).includes(normQ)) {
+              byId.set(rc.id, rc);
+              const existingIdx = clientes.findIndex((x) => x.id === rc.id);
+              if (existingIdx >= 0) clientes[existingIdx] = rc;
+              else clientes.push(rc);
+            }
+          }
+          renderStep2NameSuggestions([...byId.values()]);
+        }
+      } catch {
+        // Keep local matches when offline or transient error
+      }
+    }
+  }
+
+  step2DomNombre?.addEventListener('input', () => {
+    const val = step2DomNombre.value || '';
+    if (step2NameSearchTimer) clearTimeout(step2NameSearchTimer);
+    if (normalizeSearchText(val).length < 2) {
+      hideStep2NameSuggestions();
+      return;
+    }
+    step2NameSearchTimer = setTimeout(() => {
+      void searchClientsByNameStep2(val);
+    }, 250);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!step2NameSuggestions || step2NameSuggestions.classList.contains('hidden')) return;
+    if (!e.target.closest('.step2-name-autocomplete')) {
+      hideStep2NameSuggestions();
+    }
+  });
 
   btnStep2ClearClient?.addEventListener('click', () => {
     clearDeliveryClientState({ keepPhoneInput: true });
@@ -3243,6 +3395,16 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       if (telClean.length === 10 && cliNom) {
         if (navigator.onLine) {
           try {
+            if (!selectedClienteId) {
+              const existingByTel = clientes.find((c) => {
+                const cTel = String(c.telefono || '').replace(/\D/g, '');
+                return cTel === telClean || (cTel.length > 10 && cTel.endsWith(telClean));
+              });
+              if (existingByTel?.id > 0) {
+                selectedClienteId = existingByTel.id;
+                selectedClienteObj = existingByTel;
+              }
+            }
             if (!selectedClienteId) {
               const createdCli = await createCliente({
                 nombre: cliNom,

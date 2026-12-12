@@ -617,9 +617,10 @@
 
       <div id="step2-client-regla-badge" class="cliente-regla-badge hidden"></div>
 
-      <div class="form-group">
+      <div class="form-group step2-name-autocomplete">
         <label for="step2-dom-nombre">2. Nombre del cliente *</label>
-        <input id="step2-dom-nombre" type="text" maxlength="120" class="input-compact" placeholder="Nombre completo de quien recibe" autocomplete="off" />
+        <input id="step2-dom-nombre" type="text" maxlength="120" class="input-compact" placeholder="Escribe para buscar o capturar nombre completo" autocomplete="off" />
+        <div id="step2-name-suggestions" class="step2-name-suggestions hidden" role="listbox" aria-label="Coincidencias de clientes"></div>
       </div>
 
       <div class="form-group">

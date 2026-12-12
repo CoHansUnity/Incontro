@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=89';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=89';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=89';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=89';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=89';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=89';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=89';
-import { sqliteClient } from '../offline/sqliteClient.js?v=89';
-import { syncQueue } from '../offline/syncQueue.js?v=89';
-import { CartManager } from './cartManager.js?v=89';
-import { mountPosCortesPanel } from './cortesView.js?v=89';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=89';
-import { createOpenPriceNumpadController } from './numpadController.js?v=89';
-import { mountSoporteView } from './soporteView.js?v=89';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=89';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=89';
-import { showToast } from './toast.js?v=89';
-import { uiModal } from './uiModal.js?v=89';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=89';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=90';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=90';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=90';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=90';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=90';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=90';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=90';
+import { sqliteClient } from '../offline/sqliteClient.js?v=90';
+import { syncQueue } from '../offline/syncQueue.js?v=90';
+import { CartManager } from './cartManager.js?v=90';
+import { mountPosCortesPanel } from './cortesView.js?v=90';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=90';
+import { createOpenPriceNumpadController } from './numpadController.js?v=90';
+import { mountSoporteView } from './soporteView.js?v=90';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=90';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=90';
+import { showToast } from './toast.js?v=90';
+import { uiModal } from './uiModal.js?v=90';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=90';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=89';
+} from '../utils/ticketPreview.js?v=90';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=89');
+  const response = await fetch('/views/pos.html?v=90');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();

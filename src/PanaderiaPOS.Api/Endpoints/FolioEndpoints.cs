@@ -27,6 +27,10 @@ public static class FolioEndpoints
                     ? Results.Ok(new { folio, deduplicated = true })
                     : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -65,6 +69,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.SolicitarFacturaAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -91,6 +99,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.MarcarFacturaEmitidaAsync(id, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
             }
             catch (TurnoNoAbiertoException ex)
             {
@@ -123,6 +135,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.DarAnticipoAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -150,6 +166,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.AgregarPartidasPedidoAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
             }
             catch (TurnoNoAbiertoException ex)
             {
@@ -200,6 +220,10 @@ public static class FolioEndpoints
                 ConfirmarEntregaResponse result = await folioService.ConfirmarEntregaPorNumeroAsync(numeroFolio, usuarioId, operatorName, ct);
                 return Results.Ok(result);
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -227,6 +251,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.AgregarPartidasMesaAsync(id, detalles, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
             }
             catch (TurnoNoAbiertoException ex)
             {
@@ -271,6 +299,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.LiquidarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -300,6 +332,10 @@ public static class FolioEndpoints
                 LiquidarLoteResponse result = await folioService.LiquidarLoteAsync(req, operatorName, ct);
                 return Results.Ok(result);
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -328,6 +364,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.EditarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -355,6 +395,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.CancelarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
             }
             catch (TurnoNoAbiertoException ex)
             {
@@ -412,6 +456,10 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.VerifyTransferAsync(id, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -442,6 +490,10 @@ public static class FolioEndpoints
                     ? Results.Ok(new { folio, deduplicated = true })
                     : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
             }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
@@ -464,6 +516,10 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.VerifyTransferAsync(id, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
             }
             catch (TurnoNoAbiertoException ex)
             {

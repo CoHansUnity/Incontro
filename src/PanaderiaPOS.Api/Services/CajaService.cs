@@ -236,7 +236,7 @@ public sealed class CajaService
             SELECT [Id], [TurnoId], [Tipo], [Monto], [Motivo], [CajeroId], [CajeroNombre], [FechaCreacion], [ClientRequestId]
             FROM [pos].[MovimientosCaja]
             WHERE (@TurnoId IS NOT NULL AND [TurnoId] = @TurnoId)
-               OR (@TurnoId IS NULL AND [TurnoId] IS NULL AND DATEADD(hour, -6, [FechaCreacion]) >= @SinceLocal)
+               OR (@TurnoId IS NULL AND [TurnoId] IS NULL AND CAST(([FechaCreacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @SinceLocal)
             ORDER BY [FechaCreacion] DESC, [Id] DESC;
             """;
 
@@ -257,7 +257,9 @@ public sealed class CajaService
     {
         TurnoCajaDto? turno = await GetOpenTurnoAsync(conn, tx, ct);
         DateTime sinceLocal = turno is not null
-            ? turno.FechaApertura.AddHours(-6)
+            ? TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(turno.FechaApertura, DateTimeKind.Utc),
+                TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time (Mexico)"))
             : DateTime.Today;
 
         IReadOnlyList<MovimientoCajaDto> movs = await GetMovimientosForShiftAsync(conn, tx, turno?.Id, sinceLocal, ct);
@@ -279,7 +281,7 @@ public sealed class CajaService
                     SELECT SUM(f.[Subtotal] - f.[Anticipo])
                     FROM [pos].[Folios] f
                     WHERE f.[FechaLiquidacion] IS NOT NULL
-                      AND DATEADD(hour, -6, f.[FechaLiquidacion]) >= @SinceLocal
+                      AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @SinceLocal
                       AND f.[Estado] <> N'Cancelada'
                       AND ISNULL(f.[RequiereFactura], 0) = 0
                       AND f.[MetodoPagoLiquidacion] = N'Efectivo'
@@ -290,7 +292,7 @@ public sealed class CajaService
                     FROM [pos].[FolioPagos] fp
                     INNER JOIN [pos].[Folios] f ON f.[Id] = fp.[FolioId]
                     WHERE fp.[MetodoPago] = N'Efectivo'
-                      AND DATEADD(hour, -6, fp.[FechaPago]) >= @SinceLocal
+                      AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @SinceLocal
                       AND f.[Estado] <> N'Cancelada'
                       AND ISNULL(f.[RequiereFactura], 0) = 0
                 ), 0);

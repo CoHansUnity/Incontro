@@ -149,7 +149,7 @@ public sealed class FolioService
 
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
-        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
 
         try
         {
@@ -178,7 +178,7 @@ public sealed class FolioService
                 }
             }
 
-            const string nextSeqSql = "SELECT ISNULL(MAX([NumeroFolioConsecutivo]), 0) + 1 FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK);";
+            const string nextSeqSql = "SELECT NEXT VALUE FOR [pos].[SeqNumeroFolioConsecutivo];";
             int nextConsecutivo;
             await using (var seqCmd = new SqlCommand(nextSeqSql, conn, tx))
             {
@@ -961,8 +961,22 @@ public sealed class FolioService
                     [ClienteNombre] = COALESCE(@ClienteNombre, [ClienteNombre]),
                     [ClienteTelefono] = COALESCE(@ClienteTelefono, [ClienteTelefono]),
                     [ClienteDireccion] = COALESCE(@ClienteDireccion, [ClienteDireccion])
-                WHERE [Id] = @Id;
+                WHERE [Id] = @Id
+                  AND (@RowVersion IS NULL OR [RowVersion] = @RowVersion);
                 """;
+
+            byte[]? expectedRowVersion = null;
+            if (!string.IsNullOrWhiteSpace(req.RowVersion))
+            {
+                try
+                {
+                    expectedRowVersion = Convert.FromBase64String(req.RowVersion.Trim());
+                }
+                catch (FormatException)
+                {
+                    throw new ArgumentException("RowVersion inválido.");
+                }
+            }
 
             await using (var cmd = new SqlCommand(updSql, conn, tx))
             {
@@ -976,7 +990,13 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@ClienteNombre", (object?)NullIfEmpty(req.ClienteNombre) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ClienteTelefono", (object?)NullIfEmpty(req.ClienteTelefono) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@ClienteDireccion", (object?)NullIfEmpty(req.ClienteDireccion) ?? DBNull.Value);
-                await cmd.ExecuteNonQueryAsync(ct);
+                var rvParam = cmd.Parameters.Add("@RowVersion", System.Data.SqlDbType.VarBinary, 8);
+                rvParam.Value = (object?)expectedRowVersion ?? DBNull.Value;
+                int affected = await cmd.ExecuteNonQueryAsync(ct);
+                if (affected == 0 && expectedRowVersion is not null)
+                {
+                    throw new FolioConcurrenciaException();
+                }
             }
 
             FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
@@ -1541,7 +1561,7 @@ public sealed class FolioService
 
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
-        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
         try
         {
             FolioDto? existing = await LoadFolioByIdAsync(conn, tx, folioId, ct);
@@ -1713,7 +1733,8 @@ public sealed class FolioService
                    [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
                    [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
                    [TomadoPorUsuarioId], [TomadoPorNombre], [Entregado],
-                   [FechaHoraConfirmacionEntrega], [EntregadoPorUsuarioId], [EntregadoPorNombre]
+                   [FechaHoraConfirmacionEntrega], [EntregadoPorUsuarioId], [EntregadoPorNombre],
+                   [RowVersion]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -1774,7 +1795,8 @@ public sealed class FolioService
                 !r.IsDBNull(44) && r.GetBoolean(44),
                 r.IsDBNull(45) ? null : r.GetDateTime(45),
                 r.IsDBNull(46) ? null : r.GetInt32(46),
-                r.IsDBNull(47) ? null : r.GetString(47));
+                r.IsDBNull(47) ? null : r.GetString(47),
+                RowVersion: r.IsDBNull(48) ? null : Convert.ToBase64String((byte[])r[48]));
         }
 
         const string detSql = """
@@ -1991,7 +2013,7 @@ public sealed class FolioService
 
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
-        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
 
         int yaExistentes = 0;
         var recuperados = new List<FolioDto>();
@@ -2047,7 +2069,7 @@ public sealed class FolioService
                         cajeraId = Convert.ToInt32(uid);
                 }
 
-                const string nextSeqSql = "SELECT ISNULL(MAX([NumeroFolioConsecutivo]), 0) + 1 FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK);";
+                const string nextSeqSql = "SELECT NEXT VALUE FOR [pos].[SeqNumeroFolioConsecutivo];";
                 int nextConsecutivo;
                 await using (var seqCmd = new SqlCommand(nextSeqSql, conn, tx))
                 {

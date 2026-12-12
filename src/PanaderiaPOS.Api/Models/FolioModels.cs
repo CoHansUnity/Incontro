@@ -95,7 +95,16 @@ public sealed record EditarFolioRequest(
     string? ClienteNombre,
     string? ClienteTelefono,
     string? ClienteDireccion,
-    IReadOnlyList<FolioDetalleInput>? Detalles);
+    IReadOnlyList<FolioDetalleInput>? Detalles,
+    string? RowVersion = null);
+
+public sealed class FolioConcurrenciaException : InvalidOperationException
+{
+    public FolioConcurrenciaException(string message = "Esta orden fue modificada desde otra terminal. Actualiza antes de guardar.")
+        : base(message)
+    {
+    }
+}
 
 public sealed record CancelarFolioRequest(string Motivo);
 
@@ -195,7 +204,8 @@ public sealed record FolioDto(
     IReadOnlyList<FolioPagoDto>? Pagos = null,
     bool FacturaEmitida = false,
     string? FacturaNombre = null,
-    string? FacturaTelefono = null);
+    string? FacturaTelefono = null,
+    string? RowVersion = null);
 
 public sealed record ConfirmarEntregaResponse(
     FolioDto Folio,
@@ -245,7 +255,8 @@ public sealed record FolioRecienteDto(
     bool RequiereFactura = false,
     bool FacturaEmitida = false,
     string? FacturaNombre = null,
-    string? FacturaTelefono = null);
+    string? FacturaTelefono = null,
+    string? RowVersion = null);
 
 public sealed record BancoDto(
     int Id,

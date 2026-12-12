@@ -274,7 +274,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
 
       // Ir a Pedidos Pendientes y liquidar saldo restante ($300)
       await page.locator('#tab-pos-programados').click();
-      const card = page.locator('#pos-programados-list .programado-card', { hasText: 'Evento E2E' }).first();
+      const card = page.locator('#pos-programados-list .programado-card', { hasText: 'Evento E2E' }).filter({ hasText: '$300.00' }).first();
       await expect(card).toBeVisible({ timeout: 10000 });
       await card.locator('button:has-text("Confirmar método de pago"), button:has-text("Liquidar")').first().click();
       await expect(page.locator('#confirm-pay-method-modal')).toBeVisible({ timeout: 10000 });

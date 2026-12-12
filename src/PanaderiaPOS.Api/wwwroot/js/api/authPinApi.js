@@ -1,8 +1,12 @@
 import { apiRequest } from './httpClient.js?v=106';
-import { getDeviceTerminalToken } from '../offline/terminalStorage.js?v=106';
+import { getTerminalTokenSync, hydrateTerminalToken } from '../offline/terminalStorage.js?v=106';
 
 export async function verificarPinOperativoApi(pin) {
-  const deviceToken = await getDeviceTerminalToken().catch(() => null);
+  let deviceToken = getTerminalTokenSync();
+  if (!deviceToken) {
+    const hydrated = await hydrateTerminalToken().catch(() => null);
+    deviceToken = hydrated?.token || null;
+  }
   const headers = deviceToken ? { 'X-Device-Token': deviceToken } : {};
   return apiRequest('/api/auth/verificar-pin', {
     method: 'POST',

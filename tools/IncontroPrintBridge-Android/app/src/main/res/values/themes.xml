@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.IncontroPrintBridge" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/incontro_olive</item>
+        <item name="colorSecondary">@color/incontro_accent</item>
+        <item name="android:statusBarColor">@color/incontro_olive</item>
+    </style>
+</resources>

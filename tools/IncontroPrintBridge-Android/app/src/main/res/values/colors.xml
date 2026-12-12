@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="incontro_olive">#28351C</color>
+    <color name="incontro_cream">#FAF8F5</color>
+    <color name="incontro_surface">#FFFFFF</color>
+    <color name="incontro_accent">#C85A32</color>
+    <color name="incontro_muted">#6B655D</color>
+</resources>

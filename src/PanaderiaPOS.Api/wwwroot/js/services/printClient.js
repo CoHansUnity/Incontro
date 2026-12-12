@@ -1,8 +1,9 @@
-import { apiRequest } from '../api/httpClient.js?v=100';
-import { printCorteTicket } from '../api/printApi.js?v=100';
-import { sqliteClient } from '../offline/sqliteClient.js?v=100';
-import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=100';
-import { setLocalPrinterStatus } from './networkBanner.js?v=100';
+import { apiRequest } from '../api/httpClient.js?v=101';
+import { printCorteTicket } from '../api/printApi.js?v=101';
+import { sqliteClient } from '../offline/sqliteClient.js?v=101';
+import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=101';
+import { setLocalPrinterStatus } from './networkBanner.js?v=101';
+import { showToast } from '../ui/toast.js?v=101';
 
 const PRINTER_CONFIG_KEY = 'incontro_printer_config';
 
@@ -106,65 +107,42 @@ export async function dispatchEscPosBase64({
     }
   }
 
-  // Modo: local-bridge (PC Windows PrintAgent -> RawBT HTTP -> rawbt:base64 Android Intent)
-  try {
-    const winResp = await fetchWithTimeout(
-      'http://localhost:5155/api/print/raw',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ base64, printerIp, printerPort })
-      },
-      1200
-    );
-    if (winResp.ok) {
-      setLocalPrinterStatus(true);
-      return { printed: true, offlineMode, channel: 'windows-local-agent' };
+  // Modo: local-bridge (IncontroPrintBridge Android / PrintAgent Windows en puerto 5155)
+  const bridgeUrls = [
+    'http://127.0.0.1:5155/api/print/raw',
+    'http://localhost:5155/api/print/raw'
+  ];
+
+  for (const bridgeUrl of bridgeUrls) {
+    try {
+      const resp = await fetchWithTimeout(
+        bridgeUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base64, printerIp, printerPort })
+        },
+        3000
+      );
+      if (resp.ok) {
+        setLocalPrinterStatus(true);
+        return { printed: true, offlineMode, channel: 'local-bridge-5155' };
+      }
+    } catch {
+      // Intentar siguiente endpoint local o fallback a pantalla
     }
-  } catch {
-    // PrintAgent not running locally; try RawBT
-  }
-
-  try {
-    await fetchWithTimeout(
-      'http://localhost:40213/',
-      {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: base64
-      },
-      1500
-    );
-    setLocalPrinterStatus(true);
-    return { printed: true, offlineMode, channel: 'rawbt-http-post' };
-  } catch {
-    // Try RawBT GET endpoint
-  }
-
-  try {
-    await fetchWithTimeout(
-      `http://localhost:40213/print?base64=${encodeURIComponent(base64)}`,
-      { method: 'GET', mode: 'no-cors' },
-      1500
-    );
-    setLocalPrinterStatus(true);
-    return { printed: true, offlineMode, channel: 'rawbt-http-get' };
-  } catch {
-    // Try native Android scheme if on Android device
-  }
-
-  if (/android/i.test(navigator.userAgent || '')) {
-    window.location.href = `rawbt:base64,${base64}`;
-    setLocalPrinterStatus(true);
-    return { printed: true, offlineMode, channel: 'rawbt-scheme' };
   }
 
   setLocalPrinterStatus(false);
+  const reason = 'No se detectó el servicio de impresión local en el puerto 5155.';
+  showToast(`${reason} Mostrando ticket en pantalla.`, 'warning');
+  if (typeof onBrowserOnly === 'function') {
+    onBrowserOnly();
+  }
   return {
     printed: false,
     offlineMode,
-    reason: 'No se detectó PrintAgent (puerto 5155) ni RawBT (puerto 40213) activos en este dispositivo.'
+    reason
   };
 }
 

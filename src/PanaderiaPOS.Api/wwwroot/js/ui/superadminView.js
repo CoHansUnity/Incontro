@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=100';
-import { checkServerHealth } from '../api/syncApi.js?v=100';
+import { logoutSession } from '../api/authApi.js?v=101';
+import { checkServerHealth } from '../api/syncApi.js?v=101';
 import {
   changeUsuarioAutorizaDescuentos,
   changeUsuarioEstado,
@@ -10,14 +10,14 @@ import {
   fetchUsuarios,
   updateLicenciaPolicy,
   updateUsuario
-} from '../api/usuariosApi.js?v=100';
-import { syncQueue } from '../offline/syncQueue.js?v=100';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=100';
-import { mountImpresorasSection } from './impresorasSection.js?v=100';
-import { mountSoporteView } from './soporteView.js?v=100';
-import { showToast } from './toast.js?v=100';
-import { uiModal } from './uiModal.js?v=100';
-import { createTablePagination } from '../utils/tablePagination.js?v=100';
+} from '../api/usuariosApi.js?v=101';
+import { syncQueue } from '../offline/syncQueue.js?v=101';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=101';
+import { mountImpresorasSection } from './impresorasSection.js?v=101';
+import { mountSoporteView } from './soporteView.js?v=101';
+import { showToast } from './toast.js?v=101';
+import { uiModal } from './uiModal.js?v=101';
+import { createTablePagination } from '../utils/tablePagination.js?v=101';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',

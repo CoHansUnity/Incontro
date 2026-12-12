@@ -581,18 +581,19 @@
     </div>
 
     <div class="checkout-step1-footer">
-      <button id="btn-step1-condiciones" type="button" class="btn-specials-pill">
+      <button id="btn-step1-condiciones" type="button" class="btn-specials-pill btn-mayoristas-descuentos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 7h10" />
-          <path d="M18 7h2" />
-          <circle cx="16" cy="7" r="2" />
-          <path d="M4 17h2" />
-          <path d="M10 17h10" />
-          <circle cx="8" cy="17" r="2" />
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
-        <span>Condiciones especiales (Mayorista, Programado, Factura)</span>
+        <span>Mayoristas y descuentos</span>
       </button>
-      <span id="checkout-step1-condiciones-pill" class="checkout-specials-summary hidden"></span>
+      <div id="checkout-step1-condiciones-pill" class="checkout-specials-summary hidden">
+        <span id="checkout-step1-condiciones-text"></span>
+        <button id="btn-clear-step1-condiciones" type="button" class="btn-clear-discount-pill" title="Quitar descuento / mayorista" aria-label="Quitar descuento">✕</button>
+      </div>
     </div>
 
     <div class="modal-actions confirm-venta-actions">
@@ -923,6 +924,41 @@
   <div class="modal-actions cliente-pedido-modal-actions">
     <button id="btn-cancel-peso-modal" type="button" class="btn btn-secondary">Cancelar</button>
     <button id="btn-confirm-peso-modal" type="button" class="btn btn-primary btn-auto" disabled>Agregar a cuenta</button>
+  </div>
+</dialog>
+
+<dialog id="mayoristas-descuentos-modal" class="pos-dialog modal-wide">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>🏷️ Mayoristas y descuentos</h3>
+      <p class="modal-subtitle">Selecciona descuento de Personal Incontro (sin PIN) o un cliente Mayorista</p>
+    </div>
+    <button id="btn-close-md-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+
+  <div class="md-tabs" role="tablist" aria-label="Categorías de descuento">
+    <button id="btn-md-tab-personal" type="button" class="md-tab-btn active" role="tab" aria-selected="true">Personal Incontro</button>
+    <button id="btn-md-tab-mayoristas" type="button" class="md-tab-btn" role="tab" aria-selected="false">Mayoristas</button>
+  </div>
+
+  <div id="md-panel-personal" class="md-tab-panel">
+    <p class="card-subtitle">Aplica el descuento directamente sin pedir PIN ni código de autorización:</p>
+    <div id="md-personal-grid" class="md-personal-grid"></div>
+  </div>
+
+  <div id="md-panel-mayoristas" class="md-tab-panel hidden">
+    <div class="md-search-wrap">
+      <input id="md-mayoristas-search" type="search" class="input-compact" placeholder="Buscar mayorista por nombre, teléfono o clave..." autocomplete="off" />
+    </div>
+    <div id="md-mayoristas-list" class="md-mayoristas-list"></div>
+  </div>
+
+  <div class="modal-actions cliente-pedido-modal-actions md-modal-footer">
+    <button id="btn-md-otras-condiciones" type="button" class="btn btn-secondary btn-sm">Otras opciones (Programado / Factura)</button>
+    <div class="md-footer-right">
+      <button id="btn-md-clear" type="button" class="btn btn-secondary">Quitar descuento</button>
+      <button id="btn-md-cancel" type="button" class="btn btn-secondary">Cerrar</button>
+    </div>
   </div>
 </dialog>
 

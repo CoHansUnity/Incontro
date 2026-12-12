@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=75';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=75';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=75';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=75';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=75';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=75';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=75';
-import { sqliteClient } from '../offline/sqliteClient.js?v=75';
-import { syncQueue } from '../offline/syncQueue.js?v=75';
-import { CartManager } from './cartManager.js?v=75';
-import { mountPosCortesPanel } from './cortesView.js?v=75';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=75';
-import { createOpenPriceNumpadController } from './numpadController.js?v=75';
-import { mountSoporteView } from './soporteView.js?v=75';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=75';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=75';
-import { showToast } from './toast.js?v=75';
-import { uiModal } from './uiModal.js?v=75';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=75';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=76';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=76';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=76';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=76';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=76';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=76';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=76';
+import { sqliteClient } from '../offline/sqliteClient.js?v=76';
+import { syncQueue } from '../offline/syncQueue.js?v=76';
+import { CartManager } from './cartManager.js?v=76';
+import { mountPosCortesPanel } from './cortesView.js?v=76';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=76';
+import { createOpenPriceNumpadController } from './numpadController.js?v=76';
+import { mountSoporteView } from './soporteView.js?v=76';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=76';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=76';
+import { showToast } from './toast.js?v=76';
+import { uiModal } from './uiModal.js?v=76';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=76';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=75';
+} from '../utils/ticketPreview.js?v=76';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=75');
+  const response = await fetch('/views/pos.html?v=76');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -381,6 +381,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const btnStep1Domicilio = document.getElementById('btn-step1-domicilio');
   const btnStep1Condiciones = document.getElementById('btn-step1-condiciones');
   const checkoutStep1CondicionesPill = document.getElementById('checkout-step1-condiciones-pill');
+  const checkoutStep1CondicionesText = document.getElementById('checkout-step1-condiciones-text');
+  const btnClearStep1Condiciones = document.getElementById('btn-clear-step1-condiciones');
+
+  const mdModal = document.getElementById('mayoristas-descuentos-modal');
+  const btnMdTabPersonal = document.getElementById('btn-md-tab-personal');
+  const btnMdTabMayoristas = document.getElementById('btn-md-tab-mayoristas');
+  const mdPanelPersonal = document.getElementById('md-panel-personal');
+  const mdPanelMayoristas = document.getElementById('md-panel-mayoristas');
+  const mdPersonalGrid = document.getElementById('md-personal-grid');
+  const mdMayoristasSearch = document.getElementById('md-mayoristas-search');
+  const mdMayoristasList = document.getElementById('md-mayoristas-list');
   const step2DomTel = document.getElementById('step2-dom-telefono');
   const step2DomTelHint = document.getElementById('step2-dom-telefono-hint');
   const step2ClientLookupBar = document.getElementById('step2-client-lookup-bar');
@@ -2627,17 +2638,38 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const parts = [];
     if (selectedCaso !== 'Mostrador' && selectedCaso !== 'Domicilio') parts.push(selectedCaso);
     if (selectedClienteObj?.nombre) parts.push(selectedClienteObj.nombre);
+    if (selectedClienteObj?.usaPrecioEspecial) parts.push('Precio Especial');
     if (esProgramadoCheck?.checked) parts.push('Programado');
     if (requiereFacturaCheck?.checked) parts.push('Factura');
     if (Number(discountPct || 0) > 0) parts.push(`Desc ${discountPct}%`);
     if (parts.length) {
-      checkoutStep1CondicionesPill.textContent = parts.join(' · ');
+      if (checkoutStep1CondicionesText) checkoutStep1CondicionesText.textContent = parts.join(' · ');
       checkoutStep1CondicionesPill.classList.remove('hidden');
     } else {
-      checkoutStep1CondicionesPill.textContent = '';
+      if (checkoutStep1CondicionesText) checkoutStep1CondicionesText.textContent = '';
       checkoutStep1CondicionesPill.classList.add('hidden');
     }
   }
+
+  function clearMayoristaOrDiscountSelection() {
+    explicitSpecialClientAssigned = false;
+    authDiscountUser = null;
+    discountPct = 0;
+    if (esProgramadoCheck) esProgramadoCheck.checked = false;
+    if (requiereFacturaCheck) requiereFacturaCheck.checked = false;
+    clearDeliveryClientState({ keepPhoneInput: false });
+    setCaso('Mostrador', { preserveCliente: false, fromReset: true });
+    syncStep1CondicionesPill();
+    updateTotals();
+    if (!checkoutStep3?.classList.contains('hidden')) {
+      populateConfirmVentaStep3();
+    }
+  }
+
+  btnClearStep1Condiciones?.addEventListener('click', () => {
+    clearMayoristaOrDiscountSelection();
+    showToast('Descuento / mayorista quitado.', 'info');
+  });
 
   function setCheckoutStep(step) {
     checkoutStep1?.classList.toggle('hidden', step !== 1);
@@ -2845,8 +2877,157 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     setCheckoutStep(2);
   });
 
-  btnStep1Condiciones?.addEventListener('click', () => {
+  const PERSONAL_INCONTRO_AUTORIZADOS = [
+    { key: 'LUPITA', label: 'Lupita', matchId: 160, defaultPct: 20 },
+    { key: 'DON ARTURO', label: 'Don Arturo', matchId: 258, defaultPct: 20 },
+    { key: 'MIGUEL', label: 'Miguel Perfecto', matchId: 26, defaultPct: 20 }
+  ];
+
+  function findAuthorizedPersonClient(person) {
+    return (
+      clientes.find((c) => Number(c.id) === person.matchId) ||
+      clientes.find((c) => c.tipoCliente === 'Mayorista' && String(c.nombre || '').trim().toUpperCase() === person.key) ||
+      null
+    );
+  }
+
+  function setMdActiveTab(tab) {
+    const isPersonal = tab === 'personal';
+    btnMdTabPersonal?.classList.toggle('active', isPersonal);
+    btnMdTabPersonal?.setAttribute('aria-selected', isPersonal ? 'true' : 'false');
+    btnMdTabMayoristas?.classList.toggle('active', !isPersonal);
+    btnMdTabMayoristas?.setAttribute('aria-selected', !isPersonal ? 'true' : 'false');
+    mdPanelPersonal?.classList.toggle('hidden', !isPersonal);
+    mdPanelMayoristas?.classList.toggle('hidden', isPersonal);
+    if (!isPersonal) {
+      setTimeout(() => mdMayoristasSearch?.focus(), 30);
+    }
+  }
+
+  function renderMdPersonalCards() {
+    if (!mdPersonalGrid) return;
+    mdPersonalGrid.innerHTML = '';
+    for (const person of PERSONAL_INCONTRO_AUTORIZADOS) {
+      const cli = findAuthorizedPersonClient(person);
+      const pct = Number(cli?.porcentajeDescuento ?? person.defaultPct);
+      const isSelected = cli ? Number(selectedClienteObj?.id) === Number(cli.id) : (authDiscountUser?.nombre === person.label && Number(discountPct) === pct);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `md-personal-card ${isSelected ? 'active' : ''}`;
+      card.innerHTML = `
+        <span class="md-personal-name">${person.label}</span>
+        <span class="md-personal-badge">${pct}% Descuento</span>
+        <span class="md-personal-sub">Aplicación directa sin PIN</span>
+      `;
+      card.addEventListener('click', () => {
+        explicitSpecialClientAssigned = true;
+        if (cli) {
+          selectCliente(cli);
+          setCaso('Mayorista', { preserveCliente: true });
+          discountPct = Number(cli.porcentajeDescuento ?? person.defaultPct);
+        } else {
+          discountPct = pct;
+        }
+        authDiscountUser = { id: null, nombre: person.label };
+        syncStep1CondicionesPill();
+        updateTotals();
+        mdModal?.close();
+        showToast(`Descuento de ${person.label} (${discountPct}%) aplicado.`, 'success');
+      });
+      mdPersonalGrid.appendChild(card);
+    }
+  }
+
+  function renderMdMayoristasList() {
+    if (!mdMayoristasList) return;
+    mdMayoristasList.innerHTML = '';
+    const q = normalizeSearchText(mdMayoristasSearch?.value || '');
+    const mayoristas = clientes
+      .filter((c) => c.activo !== false && String(c.tipoCliente || '').toLowerCase() === 'mayorista')
+      .filter((c) => {
+        if (!q) return true;
+        const nameMatch = normalizeSearchText(c.nombre).includes(q);
+        const telMatch = String(c.telefono || '').toLowerCase().includes(q);
+        const idMatch = String(c.id || '').includes(q);
+        return nameMatch || telMatch || idMatch;
+      })
+      .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+
+    if (!mayoristas.length) {
+      const empty = document.createElement('p');
+      empty.className = 'card-subtitle';
+      empty.textContent = 'No se encontraron mayoristas con ese filtro.';
+      mdMayoristasList.appendChild(empty);
+      return;
+    }
+
+    for (const cli of mayoristas) {
+      const isSelected = Number(selectedClienteObj?.id) === Number(cli.id);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `md-mayorista-row ${isSelected ? 'active' : ''}`;
+
+      const info = document.createElement('div');
+      info.className = 'md-mayorista-info';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'md-mayorista-name';
+      nameEl.textContent = cli.nombre;
+      const metaEl = document.createElement('span');
+      metaEl.className = 'md-mayorista-meta';
+      const metaParts = [`Clave #${cli.id}`];
+      if (cli.telefono) metaParts.push(`Tel: ${cli.telefono}`);
+      if (cli.condicionPago) metaParts.push(cli.condicionPago);
+      metaEl.textContent = metaParts.join(' · ');
+      info.append(nameEl, metaEl);
+
+      const badge = document.createElement('span');
+      badge.className = 'md-mayorista-benefit';
+      if (Number(cli.porcentajeDescuento || 0) > 0) badge.textContent = `${Number(cli.porcentajeDescuento)}% Desc.`;
+      else if (cli.usaPrecioEspecial) badge.textContent = 'Precio Especial';
+      else badge.textContent = 'Mayorista';
+
+      row.append(info, badge);
+      row.addEventListener('click', () => {
+        explicitSpecialClientAssigned = true;
+        authDiscountUser = null;
+        selectCliente(cli);
+        setCaso('Mayorista', { preserveCliente: true });
+        syncStep1CondicionesPill();
+        updateTotals();
+        mdModal?.close();
+        showToast(`Mayorista ${cli.nombre} aplicado.`, 'success');
+      });
+      mdMayoristasList.appendChild(row);
+    }
+  }
+
+  function openMayoristasDescuentosModal() {
+    if (!mdModal) return;
+    if (mdMayoristasSearch) mdMayoristasSearch.value = '';
+    setMdActiveTab('personal');
+    renderMdPersonalCards();
+    renderMdMayoristasList();
+    if (!mdModal.open) mdModal.showModal();
+  }
+
+  btnMdTabPersonal?.addEventListener('click', () => setMdActiveTab('personal'));
+  btnMdTabMayoristas?.addEventListener('click', () => setMdActiveTab('mayoristas'));
+  mdMayoristasSearch?.addEventListener('input', renderMdMayoristasList);
+  document.getElementById('btn-close-md-modal')?.addEventListener('click', () => mdModal?.close());
+  document.getElementById('btn-md-cancel')?.addEventListener('click', () => mdModal?.close());
+  mdModal?.addEventListener('click', (e) => { if (e.target === mdModal) mdModal.close(); });
+  document.getElementById('btn-md-clear')?.addEventListener('click', () => {
+    clearMayoristaOrDiscountSelection();
+    mdModal?.close();
+    showToast('Descuento / mayorista quitado.', 'info');
+  });
+  document.getElementById('btn-md-otras-condiciones')?.addEventListener('click', () => {
+    mdModal?.close();
     openClientePedidoModal('condiciones');
+  });
+
+  btnStep1Condiciones?.addEventListener('click', () => {
+    openMayoristasDescuentosModal();
   });
 
   btnStep2Back?.addEventListener('click', () => setCheckoutStep(1));

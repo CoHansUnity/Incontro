@@ -2415,6 +2415,218 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   cursor: pointer;
 }
 
+.btn-mayoristas-descuentos {
+  padding: 0.65rem 1.15rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border-radius: 12px;
+  border: 1.5px solid #dfd5c8;
+  background: #ffffff;
+  color: #2c221e;
+}
+
+.btn-mayoristas-descuentos:hover {
+  border-color: #c85a32;
+  background: #fff8f4;
+}
+
+.checkout-specials-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.btn-clear-discount-pill {
+  border: none;
+  background: rgba(22, 101, 52, 0.14);
+  color: #166534;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-clear-discount-pill:hover {
+  background: rgba(22, 101, 52, 0.25);
+}
+
+.md-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  background: #f3ede4;
+  padding: 0.3rem;
+  border-radius: 12px;
+}
+
+.md-tab-btn {
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #6b5e57;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.md-tab-btn.active {
+  background: #ffffff;
+  color: #8b3617;
+  box-shadow: 0 2px 6px rgba(44, 34, 30, 0.08);
+}
+
+.md-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 220px;
+}
+
+.md-personal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .md-personal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.md-personal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1.5px solid #e5dfd5;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.1s ease, background-color 0.15s ease;
+}
+
+.md-personal-card:hover {
+  border-color: #c85a32;
+  background: #fff9f5;
+  transform: translateY(-1px);
+}
+
+.md-personal-card.active {
+  border-color: #c85a32;
+  background: #fff1e8;
+}
+
+.md-personal-name {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #2c221e;
+}
+
+.md-personal-badge {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.md-personal-sub {
+  font-size: 0.76rem;
+  color: #6b5e57;
+}
+
+.md-mayoristas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.md-mayorista-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  border: 1.5px solid #e5dfd5;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.md-mayorista-row:hover {
+  border-color: #c85a32;
+  background: #fff9f5;
+}
+
+.md-mayorista-row.active {
+  border-color: #c85a32;
+  background: #fff1e8;
+}
+
+.md-mayorista-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.md-mayorista-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #2c221e;
+}
+
+.md-mayorista-meta {
+  font-size: 0.76rem;
+  color: #6b5e57;
+}
+
+.md-mayorista-benefit {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #f3ede4;
+  color: #8b3617;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.md-modal-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.md-footer-right {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 
 
 

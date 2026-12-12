@@ -467,7 +467,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await pizzaModal.locator('#pizza-kitchen-note').fill('Extra champiñones y piña');
     await pizzaModal.locator('#btn-add-pizza-to-cart').click();
     await expect(pizzaModal).toBeHidden({ timeout: 5000 });
-    await expect(page.locator('#pos-cart-total')).toContainText('$166.00');
+    await expect(page.locator('#pos-saldo')).toContainText('$166.00');
 
     await page.locator('#btn-confirm-folio').click();
     await page.locator('#btn-step1-mostrador').click();

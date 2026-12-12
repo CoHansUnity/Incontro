@@ -5,13 +5,13 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=85';
-import { verificarTransferencia } from '../api/folioApi.js?v=85';
-import { printCorteByConfig } from '../services/printClient.js?v=85';
-import { showToast } from './toast.js?v=85';
-import { uiModal } from './uiModal.js?v=85';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=85';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=85';
+} from '../api/corteApi.js?v=86';
+import { verificarTransferencia } from '../api/folioApi.js?v=86';
+import { printCorteByConfig } from '../services/printClient.js?v=86';
+import { showToast } from './toast.js?v=86';
+import { uiModal } from './uiModal.js?v=86';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=86';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=86';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -468,7 +468,7 @@ export async function mountPosCortesPanel(container) {
   const rolloverCheck = document.createElement('input');
   rolloverCheck.type = 'checkbox';
   rolloverCheck.checked = true;
-  rolloverLabel.append(rolloverCheck, document.createTextNode(' Dejar este fondo contado como apertura del siguiente turno (al ejecutar Corte Z)'));
+  rolloverLabel.append(rolloverCheck, document.createTextNode(' Guardar fondo contado como referencia para el siguiente turno'));
 
   arqueoCard.append(arqueoTitle, arqueoDenomWrap, arqueoDiffBadge, rolloverLabel);
 
@@ -557,7 +557,10 @@ export async function mountPosCortesPanel(container) {
     await Promise.allSettled([auditoria.reload(), transferencias.reload()]);
   }
 
+  let isExecutingCut = false;
+
   async function runCut(tipo) {
+    if (isExecutingCut) return;
     const pendCount = Number(currentPreview?.foliosConSaldoPendienteCount ?? 0);
     const pendTotal = Number(currentPreview?.saldosPendientesPorCobrar ?? 0);
     if (pendCount > 0) {
@@ -568,6 +571,17 @@ export async function mountPosCortesPanel(container) {
         cancelText: 'Volver y liquidar'
       });
       if (!ok) return;
+    }
+
+    isExecutingCut = true;
+    const origBtnXText = btnX.textContent;
+    const origBtnZText = btnZ.textContent;
+    btnX.disabled = true;
+    btnZ.disabled = true;
+    if (tipo === 'Z') {
+      btnZ.textContent = 'Procesando Corte Z...';
+    } else {
+      btnX.textContent = 'Procesando Corte X...';
     }
 
     try {
@@ -604,6 +618,12 @@ export async function mountPosCortesPanel(container) {
       await Promise.allSettled([auditoria.reload(), transferencias.reload()]);
     } catch (err) {
       showToast(err.message || 'Error al ejecutar corte', 'error');
+    } finally {
+      isExecutingCut = false;
+      btnX.disabled = false;
+      btnZ.disabled = false;
+      btnX.textContent = origBtnXText;
+      btnZ.textContent = origBtnZText;
     }
   }
 

@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=85';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=86';
 
 export async function fetchCortePreviewX() {
   return apiRequest('/api/cortes/preview-x', { method: 'GET' });
@@ -7,6 +7,7 @@ export async function fetchCortePreviewX() {
 export async function ejecutarCorte(tipoCorte, notas = '', extra = {}) {
   return apiRequest('/api/cortes/ejecutar', {
     method: 'POST',
+    timeoutMs: 25000,
     body: JSON.stringify({
       tipoCorte,
       notas,

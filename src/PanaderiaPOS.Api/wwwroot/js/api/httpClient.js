@@ -1,5 +1,5 @@
-import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=85';
-import { saveOfflineLease, wipeDeviceAuthAndCaches } from '../utils/offlineLeaseManager.js?v=85';
+import { setNetworkOnlineStatus } from '../services/networkBanner.js?v=86';
+import { saveOfflineLease, wipeDeviceAuthAndCaches } from '../utils/offlineLeaseManager.js?v=86';
 
 const TOKEN_STORAGE_KEY = 'panaderia_pos_jwt';
 
@@ -69,18 +69,24 @@ export async function apiRequest(url, options = {}) {
     }
 
     let response;
+    const timeoutMs = Number(options.timeoutMs || 0);
+    const controller = timeoutMs > 0 && !options.signal ? new AbortController() : null;
+    const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
-      response = await fetch(url, {
-        ...options,
-        headers
-      });
+      const fetchOptions = { ...options, headers };
+      delete fetchOptions.timeoutMs;
+      if (controller) fetchOptions.signal = controller.signal;
+      response = await fetch(url, fetchOptions);
     } catch (networkErr) {
+      if (timerId) clearTimeout(timerId);
       if (canRetry && attempt === 0) {
         await delay(1200);
         continue;
       }
       setNetworkOnlineStatus(false);
       throw networkErr;
+    } finally {
+      if (timerId) clearTimeout(timerId);
     }
 
     const contentType = response.headers.get('content-type') || '';

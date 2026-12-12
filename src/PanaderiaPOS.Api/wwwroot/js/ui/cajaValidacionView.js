@@ -59,7 +59,7 @@ export function createCajaValidacionView({
   }
 
   function renderList(list) {
-    const container = document.getElementById('caja-validacion-list');
+    const container = document.getElementById('caja-val-list');
     if (!container) return;
     container.innerHTML = '';
 

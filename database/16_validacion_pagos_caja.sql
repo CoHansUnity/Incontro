@@ -5,7 +5,38 @@
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
--- 1. Actualizar CHECK constraint CK_pos_Folios_Estado para incluir 'PendienteValidacionCaja'
+-- 1. Ampliar [pos].[Folios].[Estado] a NVARCHAR(30) para admitir 'PendienteValidacionCaja' (23 chars)
+IF COL_LENGTH(N'pos.Folios', N'Estado') < 60
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'pos.Folios') AND name = N'IX_pos_Folios_PendienteValidacionCaja')
+        DROP INDEX [IX_pos_Folios_PendienteValidacionCaja] ON [pos].[Folios];
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'pos.Folios') AND name = N'IX_pos_Folios_UsuarioVendedor_Fecha')
+        DROP INDEX [IX_pos_Folios_UsuarioVendedor_Fecha] ON [pos].[Folios];
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'pos.Folios') AND name = N'IX_pos_Folios_Estado_FechaCreacion')
+        DROP INDEX [IX_pos_Folios_Estado_FechaCreacion] ON [pos].[Folios];
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'pos.Folios') AND name = N'IX_Folios_FechaCreacion_Estado')
+        DROP INDEX [IX_Folios_FechaCreacion_Estado] ON [pos].[Folios];
+    IF OBJECT_ID(N'pos.CK_pos_Folios_Estado', N'C') IS NOT NULL
+        ALTER TABLE [pos].[Folios] DROP CONSTRAINT [CK_pos_Folios_Estado];
+
+    ALTER TABLE [pos].[Folios] ALTER COLUMN [Estado] NVARCHAR(30) NOT NULL;
+
+    CREATE NONCLUSTERED INDEX [IX_pos_Folios_Estado_FechaCreacion]
+    ON [pos].[Folios]([Estado], [FechaCreacion] DESC);
+
+    CREATE NONCLUSTERED INDEX [IX_Folios_FechaCreacion_Estado]
+    ON [pos].[Folios]([FechaCreacion], [Estado]);
+
+    IF COL_LENGTH(N'pos.Folios', N'UsuarioVendedorId') IS NOT NULL
+    BEGIN
+        CREATE NONCLUSTERED INDEX [IX_pos_Folios_UsuarioVendedor_Fecha]
+        ON [pos].[Folios]([UsuarioVendedorId], [FechaCreacion])
+        INCLUDE ([Estado], [Subtotal]);
+    END;
+END;
+GO
+
+-- 1b. Actualizar CHECK constraint CK_pos_Folios_Estado para incluir 'PendienteValidacionCaja'
 IF NOT EXISTS (
     SELECT 1
     FROM sys.check_constraints cc

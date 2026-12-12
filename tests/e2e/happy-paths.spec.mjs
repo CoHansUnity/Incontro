@@ -15,6 +15,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   const serverErrors = [];
   const suiteFailures = [];
   let e2eCashierId = null;
+  let tomaUserId = null;
+  let superAdminToken = '';
   const e2eCashierPin = String(Math.floor(200000 + Math.random() * 700000));
 
   async function closeTicketPreviewIfOpen() {
@@ -49,7 +51,23 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     return folioRes;
   }
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeAll(async ({ browser, request }, testInfo) => {
+    testInfo.setTimeout(90_000);
+    await new Promise((r) => setTimeout(r, 61_000));
+    const loginRes = await request.post('/api/auth/login-remoto', {
+      data: { username: ADMIN_USER, password: ADMIN_PASS, recordarDispositivo: false }
+    });
+    expect(loginRes.ok()).toBe(true);
+    const loginData = await loginRes.json();
+    superAdminToken = loginData.token;
+
+    const createCashierRes = await request.post('/api/superadmin/usuarios', {
+      headers: { Authorization: `Bearer ${superAdminToken}` },
+      data: { nombre: 'E2E Cajera Operativa', rol: 'Cajera', pin: e2eCashierPin }
+    });
+    expect(createCashierRes.status()).toBe(201);
+    e2eCashierId = (await createCashierRes.json()).id;
+
     context = await browser.newContext();
     page = await context.newPage();
 
@@ -85,16 +103,16 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     }).catch(() => {});
   });
 
-  test.afterAll(async () => {
-    if (e2eCashierId && page) {
-      await page.evaluate(async (uid) => {
-        const s = JSON.parse(localStorage.getItem('incontro_session') || '{}');
-        if (!s?.token) return;
-        await fetch(`/api/superadmin/usuarios/${uid}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${s.token}` }
-        }).catch(() => {});
-      }, e2eCashierId).catch(() => {});
+  test.afterAll(async ({ request }) => {
+    if (superAdminToken) {
+      for (const uid of [tomaUserId, e2eCashierId]) {
+        if (uid) {
+          await request.patch(`/api/superadmin/usuarios/${uid}/estado`, {
+            headers: { Authorization: `Bearer ${superAdminToken}` },
+            data: { activo: false }
+          }).catch(() => {});
+        }
+      }
     }
     await context?.close();
     expect.soft(pageErrors, `Errores JS no capturados (pageerror): ${pageErrors.join(' | ')}`).toEqual([]);
@@ -114,6 +132,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     }
 
     const switchRemoteBtn = page.locator('#btn-switch-remote-from-welcome, #btn-switch-remote-from-pin').first();
+    await expect(switchRemoteBtn.or(page.locator('#remote-username')).first()).toBeVisible({ timeout: 10000 });
     if (await switchRemoteBtn.isVisible().catch(() => false)) {
       await switchRemoteBtn.click();
     }
@@ -152,17 +171,6 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await page.locator('#btn-caja-apertura-submit').click();
 
     await expect(aperturaModal).toBeHidden({ timeout: 10000 });
-    e2eCashierId = await page.evaluate(async (pin) => {
-      const s = JSON.parse(localStorage.getItem('incontro_session') || '{}');
-      const r = await fetch('/api/superadmin/usuarios', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` },
-        body: JSON.stringify({ nombre: 'E2E Cajera Operativa', rol: 'Cajera', pin })
-      });
-      const data = await r.json().catch(() => ({}));
-      return data?.id || null;
-    }, e2eCashierPin);
-    expect(e2eCashierId).toBeTruthy();
   });
 
   test('3. Ventas en Mostrador (Efectivo con cambio, Tarjeta, Mixto) y TicketDocumentDto', async () => {
@@ -296,7 +304,10 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await page.locator('#pe-fecha-entrega').fill(isoLocal);
 
     await page.locator('#pe-anticipo-monto').fill('200');
-    const resPastel = await submitWithOperatorPin(page.locator('#btn-save-pe-modal'));
+    const [resPastel] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios') && r.request().method() === 'POST'),
+      page.locator('#btn-save-pe-modal').click()
+    ]);
     const pastelBody = await resPastel.text();
     if (resPastel.status() === 201) {
       await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
@@ -359,26 +370,21 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await page.locator('#btn-close-caja-mov').click();
   });
 
-  test('7b. Flujo completo TomaOrdenes -> PendienteValidacionCaja -> Validación en Caja', async () => {
+  test('7b. Flujo completo TomaOrdenes -> PendienteValidacionCaja -> Validación en Caja', async ({ request }) => {
     const tomaPin = String(Math.floor(200000 + Math.random() * 700000));
-    const sessionInfo = await page.evaluate(async (pin) => {
-      const s = JSON.parse(localStorage.getItem('incontro_session') || '{}');
-      const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` };
-      const createRes = await fetch('/api/superadmin/usuarios', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ nombre: 'E2E TomaOrdenes', rol: 'TomaOrdenes', pin })
-      });
-      return { status: createRes.status, user: await createRes.json(), token: s.token };
-    }, tomaPin);
-    expect(sessionInfo.status).toBe(201);
-    const tomaUserId = sessionInfo.user.id;
+    const authHeaders = { Authorization: `Bearer ${superAdminToken}` };
+    const createTomaRes = await request.post('/api/superadmin/usuarios', {
+      headers: authHeaders,
+      data: { nombre: 'E2E TomaOrdenes', rol: 'TomaOrdenes', pin: tomaPin }
+    });
+    expect(createTomaRes.status()).toBe(201);
+    tomaUserId = (await createTomaRes.json()).id;
 
     try {
       await addProductBySearch('AMERICANO');
-      await page.locator('#pos-cliente-orden-nombre').fill('Cliente Prueba E2E');
       await page.locator('#btn-confirm-folio').click();
       await page.locator('#btn-step1-mostrador').click();
+      await page.locator('#pos-cliente-orden-nombre').fill('Cliente Prueba E2E');
       await page.locator('#pos-cash-received').fill('30');
 
       const tomaFolioRes = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'), tomaPin);
@@ -389,26 +395,19 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       expect(createdFolio.validadoPorCaja).toBe(false);
       expect(createdFolio.nombreClienteOrden).toBe('Cliente Prueba E2E');
 
-      if (await page.locator('#btn-sale-done').isVisible().catch(() => false)) {
-        await page.locator('#btn-sale-done').click();
-      }
+      await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+      await page.locator('#btn-sale-done').click();
 
-      const preChecks = await page.evaluate(async (folioId) => {
-        const s = JSON.parse(localStorage.getItem('incontro_session') || '{}');
-        const headers = { Authorization: `Bearer ${s.token}` };
-        const [pendRes, prevRes] = await Promise.all([
-          fetch('/api/folios/pendientes-validacion', { headers }),
-          fetch('/api/cortes/preview-x', { headers })
-        ]);
-        const pendList = await pendRes.json();
-        const prevData = await prevRes.json();
-        return {
-          inPendientes: Array.isArray(pendList) && pendList.some((f) => f.id === folioId),
-          prevData
-        };
-      }, createdFolio.id);
-      expect(preChecks.inPendientes).toBe(true);
-      expect(Number(preChecks.prevData.foliosPendientesValidacion)).toBeGreaterThanOrEqual(1);
+      const [pendRes, prevRes] = await Promise.all([
+        request.get('/api/folios/pendientes-validacion', { headers: authHeaders }),
+        request.get('/api/cortes/preview-x', { headers: authHeaders })
+      ]);
+      expect(pendRes.ok()).toBe(true);
+      expect(prevRes.ok()).toBe(true);
+      const pendList = await pendRes.json();
+      const prevData = await prevRes.json();
+      expect(Array.isArray(pendList) && pendList.some((f) => f.id === createdFolio.id)).toBe(true);
+      expect(Number(prevData.foliosPendientesValidacion)).toBeGreaterThanOrEqual(1);
 
       // Validar el pago desde Caja usando el panel modular (#caja-validacion-modal)
       await page.locator('#btn-validar-pagos').click();
@@ -427,23 +426,21 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       expect(valJson.folio.validadoPorCaja).toBe(true);
       await page.locator('#btn-caja-val-close').click();
 
-      const postPrev = await page.evaluate(async () => {
-        const s = JSON.parse(localStorage.getItem('incontro_session') || '{}');
-        const r = await fetch('/api/cortes/preview-x', { headers: { Authorization: `Bearer ${s.token}` } });
-        return r.json();
-      });
-      expect(Number(postPrev.totalMostrador)).toBeCloseTo(Number(preChecks.prevData.totalMostrador) + 30, 2);
+      const postPrevRes = await request.get('/api/cortes/preview-x', { headers: authHeaders });
+      expect(postPrevRes.ok()).toBe(true);
+      const postPrev = await postPrevRes.json();
+      expect(Number(postPrev.totalMostrador)).toBeCloseTo(Number(prevData.totalMostrador) + 30, 2);
       const vendedorEntry = (postPrev.ventasPorVendedor || []).find((v) => v.nombre === 'E2E TomaOrdenes');
       expect(vendedorEntry).toBeTruthy();
       expect(Number(vendedorEntry.totalVendido)).toBeGreaterThanOrEqual(30);
     } finally {
-      await page.evaluate(async (uid) => {
-        const s = JSON.parse(localStorage.getItem('incontro_session') || '{}');
-        await fetch(`/api/superadmin/usuarios/${uid}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${s.token}` }
+      if (tomaUserId) {
+        await request.patch(`/api/superadmin/usuarios/${tomaUserId}/estado`, {
+          headers: authHeaders,
+          data: { activo: false }
         }).catch(() => {});
-      }, tomaUserId);
+        tomaUserId = null;
+      }
     }
   });
 

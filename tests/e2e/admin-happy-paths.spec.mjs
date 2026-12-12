@@ -175,6 +175,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     createdAdminId = admJson.id;
 
     const switchRemoteBtn = page.locator('#btn-switch-remote-from-welcome, #btn-switch-remote-from-pin').first();
+    await expect(switchRemoteBtn.or(page.locator('#remote-username')).first()).toBeVisible({ timeout: 10000 });
     if (await switchRemoteBtn.isVisible().catch(() => false)) {
       await switchRemoteBtn.click();
     }
@@ -544,6 +545,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     await page.evaluate(() => sessionStorage.clear());
     await page.goto('/');
     const switchRemoteBtn = page.locator('#btn-switch-remote-from-welcome, #btn-switch-remote-from-pin').first();
+    await expect(switchRemoteBtn.or(page.locator('#remote-username')).first()).toBeVisible({ timeout: 10000 });
     if (await switchRemoteBtn.isVisible().catch(() => false)) {
       await switchRemoteBtn.click();
     }

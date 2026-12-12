@@ -1,5 +1,5 @@
-import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=102';
-import { showToast } from './toast.js?v=102';
+import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=103';
+import { showToast } from './toast.js?v=103';
 
 export async function mountImpresorasSection(container) {
   if (!container) return;
@@ -126,7 +126,7 @@ export async function mountImpresorasSection(container) {
   dlTitle.textContent = 'Puente de Impresión Android (Tablet Wi-Fi — Sin RawBT)';
   const dlSub = document.createElement('p');
   dlSub.className = 'card-subtitle';
-  dlSub.textContent = 'v1.0 · Puerto local 127.0.0.1:5155 · Conexión directa TCP :9100';
+  dlSub.textContent = 'v1.1 · Puerto local 127.0.0.1:5155 · Auto-despertar PWA y TCP :9100';
 
   const dlBtns = document.createElement('div');
   dlBtns.className = 'form-inline';

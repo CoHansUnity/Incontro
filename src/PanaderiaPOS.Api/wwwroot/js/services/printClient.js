@@ -1,9 +1,9 @@
-import { apiRequest } from '../api/httpClient.js?v=102';
-import { printCorteTicket } from '../api/printApi.js?v=102';
-import { sqliteClient } from '../offline/sqliteClient.js?v=102';
-import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=102';
-import { setLocalPrinterStatus } from './networkBanner.js?v=102';
-import { showToast } from '../ui/toast.js?v=102';
+import { apiRequest } from '../api/httpClient.js?v=103';
+import { printCorteTicket } from '../api/printApi.js?v=103';
+import { sqliteClient } from '../offline/sqliteClient.js?v=103';
+import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=103';
+import { setLocalPrinterStatus } from './networkBanner.js?v=103';
+import { showToast } from '../ui/toast.js?v=103';
 
 const PRINTER_CONFIG_KEY = 'incontro_printer_config';
 
@@ -75,6 +75,87 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   }
 }
 
+async function checkLocalBridgeHealth(timeoutMs = 900) {
+  try {
+    const resp = await fetchWithTimeout(
+      'http://127.0.0.1:5155/health',
+      { method: 'GET', cache: 'no-store' },
+      timeoutMs
+    );
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function isAndroidWithPrinter(config) {
+  if (!/android/i.test(navigator.userAgent || '')) return false;
+  const modo = String(config?.modoImpresion || 'local-bridge').toLowerCase();
+  if (modo !== 'local-bridge') return false;
+  const ip = String(config?.ipImpresora ?? config?.printerIp ?? '').trim();
+  return ip.length > 0;
+}
+
+export function triggerAndroidBridgeWakeIntent() {
+  try {
+    const link = document.createElement('a');
+    link.href = 'intent://wake#Intent;scheme=incontroprint;package=mx.com.reactor5.incontro.printbridge;end';
+    link.rel = 'noopener';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch {
+    // Ignore intent dispatch errors
+  }
+}
+
+export async function wakeAndWaitAndroidBridge() {
+  if (await checkLocalBridgeHealth(900)) {
+    setLocalPrinterStatus(true);
+    return true;
+  }
+
+  triggerAndroidBridgeWakeIntent();
+
+  for (let i = 0; i < 3; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    if (await checkLocalBridgeHealth(900)) {
+      setLocalPrinterStatus(true);
+      return true;
+    }
+  }
+
+  return false;
+}
+
+async function postRawToLocalBridge(base64, printerIp, printerPort) {
+  const bridgeUrls = [
+    'http://127.0.0.1:5155/api/print/raw',
+    'http://localhost:5155/api/print/raw'
+  ];
+
+  for (const bridgeUrl of bridgeUrls) {
+    try {
+      const resp = await fetchWithTimeout(
+        bridgeUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base64, printerIp, printerPort })
+        },
+        3000
+      );
+      if (resp.ok) {
+        return true;
+      }
+    } catch {
+      // Intentar siguiente endpoint local
+    }
+  }
+  return false;
+}
+
 export async function dispatchEscPosBase64({
   base64,
   printerIp,
@@ -108,28 +189,17 @@ export async function dispatchEscPosBase64({
   }
 
   // Modo: local-bridge (IncontroPrintBridge Android / PrintAgent Windows en puerto 5155)
-  const bridgeUrls = [
-    'http://127.0.0.1:5155/api/print/raw',
-    'http://localhost:5155/api/print/raw'
-  ];
+  if (await postRawToLocalBridge(base64, printerIp, printerPort)) {
+    setLocalPrinterStatus(true);
+    return { printed: true, offlineMode, channel: 'local-bridge-5155' };
+  }
 
-  for (const bridgeUrl of bridgeUrls) {
-    try {
-      const resp = await fetchWithTimeout(
-        bridgeUrl,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ base64, printerIp, printerPort })
-        },
-        3000
-      );
-      if (resp.ok) {
-        setLocalPrinterStatus(true);
-        return { printed: true, offlineMode, channel: 'local-bridge-5155' };
-      }
-    } catch {
-      // Intentar siguiente endpoint local o fallback a pantalla
+  // Auto-despertar en Android PWA y reintentar
+  if (isAndroidWithPrinter({ modoImpresion: modo, ipImpresora: printerIp })) {
+    const woke = await wakeAndWaitAndroidBridge();
+    if (woke && await postRawToLocalBridge(base64, printerIp, printerPort)) {
+      setLocalPrinterStatus(true);
+      return { printed: true, offlineMode, channel: 'local-bridge-5155-wake' };
     }
   }
 

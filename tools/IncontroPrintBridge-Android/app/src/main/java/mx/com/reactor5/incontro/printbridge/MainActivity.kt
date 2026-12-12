@@ -32,6 +32,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (handleWakeIntent(intent)) {
+            return
+        }
         setContentView(R.layout.activity_main)
 
         tvStatus = findViewById(R.id.tv_service_status)
@@ -78,6 +81,26 @@ class MainActivity : AppCompatActivity() {
         }
 
         refreshStatusLabel()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWakeIntent(intent)
+    }
+
+    private fun handleWakeIntent(incoming: Intent?): Boolean {
+        if (incoming?.data?.scheme == "incontroprint") {
+            ContextCompat.startForegroundService(
+                this,
+                Intent(this, PrintBridgeService::class.java)
+            )
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+            return true
+        }
+        return false
     }
 
     override fun onStart() {

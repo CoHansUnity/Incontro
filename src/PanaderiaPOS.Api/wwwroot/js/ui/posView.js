@@ -1,27 +1,35 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=102';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=102';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=102';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=102';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=102';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=102';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=102';
-import { sqliteClient } from '../offline/sqliteClient.js?v=102';
-import { syncQueue } from '../offline/syncQueue.js?v=102';
-import { CartManager } from './cartManager.js?v=102';
-import { mountPosCortesPanel } from './cortesView.js?v=102';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=102';
-import { createOpenPriceNumpadController } from './numpadController.js?v=102';
-import { mountSoporteView } from './soporteView.js?v=102';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=102';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=102';
-import { showToast } from './toast.js?v=102';
-import { uiModal } from './uiModal.js?v=102';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=102';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=102';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=102';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=102';
-import { createModifiersModal } from './pos/modifiersModal.js?v=102';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=102';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=103';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=103';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=103';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=103';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=103';
+import {
+  dispatchEscPosBase64,
+  getCachedPrinterConfig,
+  isAndroidWithPrinter,
+  loadPrinterConfig,
+  printFolioByConfig,
+  triggerAndroidBridgeWakeIntent,
+  wakeAndWaitAndroidBridge
+} from '../services/printClient.js?v=103';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=103';
+import { sqliteClient } from '../offline/sqliteClient.js?v=103';
+import { syncQueue } from '../offline/syncQueue.js?v=103';
+import { CartManager } from './cartManager.js?v=103';
+import { mountPosCortesPanel } from './cortesView.js?v=103';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=103';
+import { createOpenPriceNumpadController } from './numpadController.js?v=103';
+import { mountSoporteView } from './soporteView.js?v=103';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=103';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=103';
+import { showToast } from './toast.js?v=103';
+import { uiModal } from './uiModal.js?v=103';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=103';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=103';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=103';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=103';
+import { createModifiersModal } from './pos/modifiersModal.js?v=103';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=103';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -31,7 +39,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=102';
+} from '../utils/ticketPreview.js?v=103';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -89,7 +97,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=102');
+  const response = await fetch('/views/pos.html?v=103');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -5308,7 +5316,41 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     getCachedPrinterConfig, dispatchEscPosBase64, syncQueue, signal: viewSignal
   });
   refreshRecentTicketsBadge();
-  await loadPrinterConfig();
+  const printerCfg = await loadPrinterConfig();
+  if (isAndroidWithPrinter(printerCfg)) {
+    const awake = await wakeAndWaitAndroidBridge();
+    if (!awake) {
+      const wakeBar = document.createElement('div');
+      wakeBar.className = 'offline-status-banner';
+      wakeBar.style.display = 'flex';
+      wakeBar.style.alignItems = 'center';
+      wakeBar.style.justifyContent = 'center';
+      wakeBar.style.gap = '0.75rem';
+      wakeBar.style.padding = '0.45rem 0.75rem';
+      const msg = document.createElement('span');
+      msg.textContent = 'Puente de impresión local (:5155) en reposo.';
+      const actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.className = 'btn btn-primary btn-sm btn-auto';
+      actBtn.textContent = 'Activar impresora';
+      actBtn.addEventListener('click', async () => {
+        actBtn.disabled = true;
+        actBtn.textContent = 'Activando...';
+        triggerAndroidBridgeWakeIntent();
+        const ok = await wakeAndWaitAndroidBridge();
+        if (ok) {
+          wakeBar.remove();
+          showToast('Impresora activada y lista en :5155.', 'success');
+        } else {
+          actBtn.disabled = false;
+          actBtn.textContent = 'Activar impresora';
+          showToast('No se detectó Incontro Print Bridge activo en :5155.', 'warning');
+        }
+      }, { signal: viewSignal });
+      wakeBar.append(msg, actBtn);
+      container.prepend(wakeBar);
+    }
+  }
   await loadBancosCatalog();
   renderPosBankChips();
   await refreshStatusPill();

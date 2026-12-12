@@ -484,6 +484,34 @@ public sealed class CorteService
         }
         decimal totalFacturacionDescontada = facturasPedidas.Sum(x => x.Monto);
 
+        const string vendedoresSql = """
+            SELECT uv.[Id], uv.[Nombre], uv.[Rol],
+                   COUNT(1) AS CantidadFolios,
+                   ISNULL(SUM(f.[Subtotal]), 0) AS TotalVendido
+            FROM [pos].[Folios] f
+            INNER JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
+            WHERE f.[Estado] <> N'Cancelada'
+              AND f.[FechaCreacion] >= @Since
+            GROUP BY uv.[Id], uv.[Nombre], uv.[Rol]
+            ORDER BY TotalVendido DESC, uv.[Nombre] ASC;
+            """;
+
+        var ventasPorVendedor = new List<VentaPorVendedorDto>();
+        await using (var vCmd = new SqlCommand(vendedoresSql, conn, tx))
+        {
+            vCmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
+            await using SqlDataReader vr = await vCmd.ExecuteReaderAsync(ct);
+            while (await vr.ReadAsync(ct))
+            {
+                ventasPorVendedor.Add(new VentaPorVendedorDto(
+                    vr.GetInt32(0),
+                    vr.GetString(1),
+                    vr.GetString(2),
+                    vr.GetInt32(3),
+                    vr.GetDecimal(4)));
+            }
+        }
+
         return new CorteResumenDto(
             0,
             tipoCorte,
@@ -518,7 +546,8 @@ public sealed class CorteService
             pendientesDomicilioCount,
             null,
             totalFacturacionDescontada,
-            facturasPedidas);
+            facturasPedidas,
+            ventasPorVendedor);
     }
 
     public async Task<AuditoriaFoliosRangoDto> GetAuditoriaFoliosRangoAsync(

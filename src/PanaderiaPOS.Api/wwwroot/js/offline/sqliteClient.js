@@ -1,5 +1,5 @@
-import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=104';
-import { detectPersistenceBackend } from './opfsStorage.js?v=104';
+import { IDB_DB_NAME, IDB_DB_VERSION, IDB_STORES, OFFLINE_SQLITE_SCHEMA } from './schema.js?v=105';
+import { detectPersistenceBackend } from './opfsStorage.js?v=105';
 
 function openIndexedDb() {
   return new Promise((resolve, reject) => {

@@ -4,9 +4,9 @@ import {
   marcarTicketVista,
   responderTicketSoporte,
   sincronizarTicketsHub
-} from '../api/soporteApi.js?v=104';
-import { showToast } from './toast.js?v=104';
-import { createTablePagination } from '../utils/tablePagination.js?v=104';
+} from '../api/soporteApi.js?v=105';
+import { showToast } from './toast.js?v=105';
+import { createTablePagination } from '../utils/tablePagination.js?v=105';
 
 const MODULOS_INCONTRO = [
   'Caja POS',

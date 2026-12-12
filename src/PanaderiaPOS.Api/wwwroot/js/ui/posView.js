@@ -1,8 +1,8 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=104';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=104';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=104';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=104';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=104';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=105';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=105';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=105';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=105';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=105';
 import {
   dispatchEscPosBase64,
   getCachedPrinterConfig,
@@ -11,25 +11,26 @@ import {
   printFolioByConfig,
   triggerAndroidBridgeWakeIntent,
   wakeAndWaitAndroidBridge
-} from '../services/printClient.js?v=104';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=104';
-import { sqliteClient } from '../offline/sqliteClient.js?v=104';
-import { syncQueue } from '../offline/syncQueue.js?v=104';
-import { CartManager } from './cartManager.js?v=104';
-import { mountPosCortesPanel } from './cortesView.js?v=104';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=104';
-import { createOpenPriceNumpadController } from './numpadController.js?v=104';
-import { mountSoporteView } from './soporteView.js?v=104';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=104';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=104';
-import { showToast } from './toast.js?v=104';
-import { uiModal } from './uiModal.js?v=104';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=104';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=104';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=104';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=104';
-import { createModifiersModal } from './pos/modifiersModal.js?v=104';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=104';
+} from '../services/printClient.js?v=105';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=105';
+import { sqliteClient } from '../offline/sqliteClient.js?v=105';
+import { syncQueue } from '../offline/syncQueue.js?v=105';
+import { CartManager } from './cartManager.js?v=105';
+import { mountPosCortesPanel } from './cortesView.js?v=105';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=105';
+import { createOpenPriceNumpadController } from './numpadController.js?v=105';
+import { mountSoporteView } from './soporteView.js?v=105';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=105';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=105';
+import { showToast } from './toast.js?v=105';
+import { uiModal } from './uiModal.js?v=105';
+import { requestOperatorPin } from './pinPadModal.js?v=105';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=105';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=105';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=105';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=105';
+import { createModifiersModal } from './pos/modifiersModal.js?v=105';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=105';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -39,7 +40,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=104';
+} from '../utils/ticketPreview.js?v=105';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -97,7 +98,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=104');
+  const response = await fetch('/views/pos.html?v=105');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -1098,6 +1099,15 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       ]
     });
     if (!values) return;
+
+    const operatorPin = await requestOperatorPin({
+      titulo: 'Confirma tu PIN (6 a 8 dígitos)',
+      subtitulo: 'Ingresa tu PIN operativo para registrar la venta'
+    });
+    if (!operatorPin) {
+      showToast('Confirmación de PIN cancelada.', 'info');
+      return;
+    }
 
     const payload = {
       nombre: values.nombre.trim(),
@@ -3345,6 +3355,15 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         }
       }
     }
+    const operatorPin = await requestOperatorPin({
+      titulo: 'Confirma tu PIN (6 a 8 dígitos)',
+      subtitulo: 'Ingresa tu PIN operativo para registrar la venta'
+    });
+    if (!operatorPin) {
+      showToast('Confirmación de PIN cancelada.', 'info');
+      return;
+    }
+
     const payload = {
       clienteUuid,
       clientRequestId,
@@ -3367,6 +3386,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       metodoPago: mixtoMetodoLabel || selectedMetodoPago,
       pagos: mixtoPagos,
       clienteId: selectedClienteId,
+      usuarioVendedorId: operatorPin.usuarioId,
       clienteNombre: hasClientData ? (domNombre.value.trim() || null) : null,
       nombreClienteOrden: clienteOrdenNombreInput?.value?.trim() || null,
       clienteTelefono: hasClientData ? (domTel.value.trim() || null) : null,
@@ -3401,6 +3421,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         cajera: session.nombre,
         clienteNombre: payload.clienteNombre,
         nombreClienteOrden: payload.nombreClienteOrden,
+        vendedorNombre: operatorPin.nombre,
         clienteTelefono: payload.clienteTelefono,
         clienteDireccion: payload.clienteDireccion,
         canal: payload.tipoCanal,
@@ -3474,6 +3495,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         fechaCreacion: new Date().toISOString(),
         clienteNombre: payload.clienteNombre,
         nombreClienteOrden: payload.nombreClienteOrden,
+        vendedorNombre: operatorPin.nombre,
         clienteTelefono: payload.clienteTelefono,
         clienteDireccion: payload.clienteDireccion,
         detalles: cart.items.map((i) => ({ ...i }))

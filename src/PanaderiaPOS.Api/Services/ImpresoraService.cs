@@ -132,9 +132,11 @@ public sealed class ImpresoraService
                    f.[AutorizadoPorNombre], f.[TomadoPorUsuarioId], f.[TomadoPorNombre],
                    ISNULL(f.[Entregado], 0), f.[FechaHoraConfirmacionEntrega],
                    f.[EntregadoPorUsuarioId], f.[EntregadoPorNombre],
-                   f.[NombreClienteOrden]
+                   f.[NombreClienteOrden], f.[UsuarioVendedorId],
+                   ISNULL(uv.[Nombre], ISNULL(u.[Nombre], N'Cajera')) AS VendedorNombre
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
             WHERE f.[Id] = @Id;
             """;
 
@@ -197,7 +199,9 @@ public sealed class ImpresoraService
                 r.IsDBNull(46) ? null : r.GetDateTime(46),
                 r.IsDBNull(47) ? null : r.GetInt32(47),
                 r.IsDBNull(48) ? null : r.GetString(48),
-                NombreClienteOrden: r.IsDBNull(49) ? null : r.GetString(49));
+                NombreClienteOrden: r.IsDBNull(49) ? null : r.GetString(49),
+                UsuarioVendedorId: r.IsDBNull(50) ? null : r.GetInt32(50),
+                VendedorNombre: r.IsDBNull(51) ? null : r.GetString(51));
         }
 
         const string detSql = """

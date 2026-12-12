@@ -64,15 +64,18 @@ builder.Services.AddRateLimiter(options =>
     {
         context.HttpContext.Response.ContentType = "application/json";
         await context.HttpContext.Response.WriteAsJsonAsync(
-            new { message = "Límite de intentos excedido (máx. 5 por minuto). Espera antes de reintentar." },
+            new { message = "Demasiados intentos. Espera 1 minuto antes de volver a intentar." },
             cancellationToken);
     };
 
     options.AddPolicy("auth-login-policy", httpContext =>
     {
         string ip = ClientIpResolver.Resolve(httpContext);
+        string dev = httpContext.Request.Headers["X-Device-Token"].FirstOrDefault()
+            ?? httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault()
+            ?? "none";
         return RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: ip,
+            partitionKey: $"{ip}:{dev}",
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,

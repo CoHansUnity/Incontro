@@ -122,7 +122,7 @@ public static class UsuariosEndpoints
             await conn.OpenAsync(ct);
 
             if (await IsPinInUseByActiveUserAsync(conn, req.Pin.Trim(), excludeUserId: null, ct))
-                return Results.Conflict(new { message = "Ese PIN ya está asignado a otro usuario activo." });
+                return Results.Conflict(new { message = "Ese PIN ya está asignado a otro empleado activo." });
 
             const string sql = """
                 INSERT INTO [admin].[Usuarios] ([Nombre], [PinHash], [Rol], [Activo], [Username], [PasswordHash])
@@ -222,7 +222,7 @@ public static class UsuariosEndpoints
                 return ForbiddenSuperAdmin();
 
             if (await IsPinInUseByActiveUserAsync(conn, req.Pin.Trim(), excludeUserId: id, ct))
-                return Results.Conflict(new { message = "Ese PIN ya está asignado a otro usuario activo." });
+                return Results.Conflict(new { message = "Ese PIN ya está asignado a otro empleado activo." });
 
             const string sql = "UPDATE [admin].[Usuarios] SET [PinHash] = @PinHash WHERE [Id] = @Id;";
             await using var cmd = new SqlCommand(sql, conn);

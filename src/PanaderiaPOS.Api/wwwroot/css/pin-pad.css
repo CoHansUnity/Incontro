@@ -1,0 +1,153 @@
+.pin-pad-dialog {
+  max-width: 390px;
+  width: calc(100% - 1.5rem);
+  border-radius: 18px;
+  border: 1px solid rgba(40, 53, 28, 0.14);
+  background: #faf8f5;
+  padding: 0;
+  box-shadow: 0 24px 48px -12px rgba(28, 22, 19, 0.28);
+}
+
+.pin-pad-card {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.pin-pad-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pin-pad-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #28351c;
+}
+
+.pin-pad-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  color: #6b655d;
+}
+
+.pin-pad-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #dfd7c5;
+  min-height: 50px;
+}
+
+.pin-pad-dots.is-shake {
+  animation: pinPadShake 0.32s ease-in-out;
+  border-color: #c0392b;
+}
+
+@keyframes pinPadShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #b5ac98;
+  background: transparent;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.pin-dot.is-filled {
+  background: #28351c;
+  border-color: #28351c;
+}
+
+.pin-pad-error {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #9e2a2b;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pin-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.pin-key-btn {
+  height: 58px;
+  border-radius: 12px;
+  border: 1px solid #d9d0be;
+  background: #fff;
+  color: #28351c;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.pin-key-btn:active {
+  transform: scale(0.97);
+  background: #efeae0;
+}
+
+.pin-key-action {
+  font-size: 0.92rem;
+  background: #f1ede4;
+}
+
+.pin-key-confirm {
+  font-size: 0.92rem;
+  background: #28351c;
+  color: #fff;
+  border-color: #28351c;
+}
+
+.pin-key-confirm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pin-pad-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pin-pad-hint {
+  font-size: 0.78rem;
+  color: #6b655d;
+}
+
+.corte-vendedores-box {
+  margin-top: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.corte-vendedores-title {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: var(--bg-muted);
+  color: var(--brand-olive-dark);
+}

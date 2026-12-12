@@ -40,6 +40,13 @@ public sealed record FacturaCorteItemDto(
     string Origen,
     decimal Monto);
 
+public sealed record VentaPorVendedorDto(
+    int UsuarioId,
+    string Nombre,
+    string Rol,
+    int CantidadFolios,
+    decimal TotalVendido);
+
 public sealed record CorteResumenDto(
     int Id,
     string TipoCorte,
@@ -74,7 +81,8 @@ public sealed record CorteResumenDto(
     int PendientesDomicilioCount = 0,
     string? TurnoEtiqueta = null,
     decimal TotalFacturacionDescontada = 0m,
-    IReadOnlyList<FacturaCorteItemDto>? FacturasPedidas = null);
+    IReadOnlyList<FacturaCorteItemDto>? FacturasPedidas = null,
+    IReadOnlyList<VentaPorVendedorDto>? VentasPorVendedor = null);
 
 public sealed record EjecutarCorteRequest(
     string TipoCorte,

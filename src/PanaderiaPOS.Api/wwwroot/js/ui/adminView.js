@@ -1,25 +1,25 @@
-import { logoutSession } from '../api/authApi.js?v=104';
+import { logoutSession } from '../api/authApi.js?v=105';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile,
   updateCategoriaOrden
-} from '../api/catalogoApi.js?v=104';
-import { apiRequest } from '../api/httpClient.js?v=104';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=104';
-import { mountAdminClientesPanel } from './clientesView.js?v=104';
-import { mountAdminCortesPanel } from './cortesView.js?v=104';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=104';
-import { mountMovimientosView } from './movimientosView.js?v=104';
-import { mountSoporteView } from './soporteView.js?v=104';
-import { mountTerminalesSection } from './terminalesSection.js?v=104';
-import { mountImpresorasSection } from './impresorasSection.js?v=104';
-import { mountReportesAdminPanel } from './reportesView.js?v=104';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=104';
-import { showToast } from './toast.js?v=104';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=104';
-import { createTablePagination } from '../utils/tablePagination.js?v=104';
+} from '../api/catalogoApi.js?v=105';
+import { apiRequest } from '../api/httpClient.js?v=105';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=105';
+import { mountAdminClientesPanel } from './clientesView.js?v=105';
+import { mountAdminCortesPanel } from './cortesView.js?v=105';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=105';
+import { mountMovimientosView } from './movimientosView.js?v=105';
+import { mountSoporteView } from './soporteView.js?v=105';
+import { mountTerminalesSection } from './terminalesSection.js?v=105';
+import { mountImpresorasSection } from './impresorasSection.js?v=105';
+import { mountReportesAdminPanel } from './reportesView.js?v=105';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=105';
+import { showToast } from './toast.js?v=105';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=105';
+import { createTablePagination } from '../utils/tablePagination.js?v=105';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {

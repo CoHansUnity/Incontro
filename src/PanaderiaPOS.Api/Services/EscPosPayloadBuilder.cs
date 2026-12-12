@@ -693,6 +693,20 @@ public static class EscPosPayloadBuilder
             WriteBytes(BoldOff);
         }
 
+        if (corte.VentasPorVendedor is { Count: > 0 })
+        {
+            WriteLine(new string('-', LineWidth));
+            WriteBytes(BoldOn);
+            WriteLine("VENTAS POR EMPLEADO");
+            WriteBytes(BoldOff);
+            foreach (VentaPorVendedorDto v in corte.VentasPorVendedor)
+            {
+                string left = $"{v.Nombre} ({v.CantidadFolios})";
+                if (left.Length > 32) left = left[..32];
+                WriteLine(FormatTotal(left, $"${v.TotalVendido:0.00}"));
+            }
+        }
+
         if (tipo == "Z" && corte.FacturasPedidas is { Count: > 0 })
         {
             WriteLine(new string('-', LineWidth));

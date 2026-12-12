@@ -4,10 +4,10 @@ import {
   createUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=104';
-import { showToast } from './toast.js?v=104';
-import { uiModal } from './uiModal.js?v=104';
-import { createTablePagination } from '../utils/tablePagination.js?v=104';
+} from '../api/usuariosApi.js?v=105';
+import { showToast } from './toast.js?v=105';
+import { uiModal } from './uiModal.js?v=105';
+import { createTablePagination } from '../utils/tablePagination.js?v=105';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -27,6 +27,7 @@ export function mountAdminUsuariosPanel(containerEl) {
           <div>
             <h3 class="card-title">Usuarios y Cajeras</h3>
             <p id="admin-users-count" class="card-subtitle">0 activos · 0 inactivos</p>
+            <p class="form-hint">Cada empleado activo debe tener un PIN único de 6 a 8 dígitos para confirmar sus ventas en mostrador.</p>
           </div>
           <div id="admin-users-controls" class="sa-header-controls">
             <label class="checkbox-inline">

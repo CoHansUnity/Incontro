@@ -5,14 +5,14 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=104';
-import { verificarTransferencia } from '../api/folioApi.js?v=104';
-import { printCorteByConfig } from '../services/printClient.js?v=104';
-import { showToast } from './toast.js?v=104';
-import { uiModal } from './uiModal.js?v=104';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=104';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=104';
-import { createTablePagination } from '../utils/tablePagination.js?v=104';
+} from '../api/corteApi.js?v=105';
+import { verificarTransferencia } from '../api/folioApi.js?v=105';
+import { printCorteByConfig } from '../services/printClient.js?v=105';
+import { showToast } from './toast.js?v=105';
+import { uiModal } from './uiModal.js?v=105';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=105';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=105';
+import { createTablePagination } from '../utils/tablePagination.js?v=105';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -42,6 +42,31 @@ function renderCorteSummaryBox(container, corte) {
     facP.className = 'badge badge-info';
     facP.textContent = `Ventas enviadas a Facturación: -$${factDescontada.toFixed(2)} (descontadas de venta ordinaria)`;
     container.appendChild(facP);
+  }
+
+  if (Array.isArray(corte.ventasPorVendedor) && corte.ventasPorVendedor.length > 0) {
+    const vendBox = document.createElement('div');
+    vendBox.className = 'corte-vendedores-box';
+    const vendTitle = document.createElement('h4');
+    vendTitle.className = 'corte-vendedores-title';
+    vendTitle.textContent = 'Ventas por Empleado';
+    const vendTable = document.createElement('table');
+    vendTable.className = 'data-table';
+    vendTable.innerHTML = '<thead><tr><th>Empleado</th><th>Rol</th><th>Folios</th><th>Total Vendido</th></tr></thead>';
+    const vendBody = document.createElement('tbody');
+    for (const v of corte.ventasPorVendedor) {
+      const tr = document.createElement('tr');
+      const cells = [v.nombre, v.rol, String(v.cantidadFolios), `$${Number(v.totalVendido || 0).toFixed(2)}`];
+      for (const cVal of cells) {
+        const td = document.createElement('td');
+        td.textContent = cVal;
+        tr.appendChild(td);
+      }
+      vendBody.appendChild(tr);
+    }
+    vendTable.appendChild(vendBody);
+    vendBox.append(vendTitle, vendTable);
+    container.appendChild(vendBox);
   }
 
   const pendCount = Number(corte.foliosConSaldoPendienteCount ?? 0);

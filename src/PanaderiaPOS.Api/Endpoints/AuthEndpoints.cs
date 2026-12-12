@@ -371,6 +371,71 @@ public static class AuthEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapPost("/verificar-pin", async (
+            VerifyOperatorPinRequest req,
+            HttpContext httpContext,
+            SqlConnectionFactory dbFactory,
+            TerminalService terminalService,
+            CancellationToken ct) =>
+        {
+            string? deviceToken = httpContext.Request.Headers["X-Device-Token"].FirstOrDefault()
+                ?? httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(deviceToken) ||
+                !await terminalService.ValidateAndTouchTerminalAsync(deviceToken, ct))
+            {
+                return Results.Json(
+                    new { code = "TERMINAL_NO_AUTORIZADA", message = "Terminal no vinculada o revocada." },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            string pin = req.Pin?.Trim() ?? string.Empty;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(pin, @"^\d{6,8}$"))
+            {
+                await Task.Delay(250, ct);
+                return Results.BadRequest(new { message = "El PIN debe tener entre 6 y 8 dígitos numéricos." });
+            }
+
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, ct);
+            if (openTurno is null)
+            {
+                return Results.Json(
+                    new { code = "TURNO_NO_ABIERTO", message = "Debes abrir turno en caja antes de validar PIN." },
+                    statusCode: StatusCodes.Status409Conflict);
+            }
+
+            const string sql = """
+                SELECT [Id], [Nombre], [Rol], [PinHash]
+                FROM [admin].[Usuarios]
+                WHERE [Activo] = 1 AND [PinHash] IS NOT NULL;
+                """;
+
+            await using var cmd = new SqlCommand(sql, conn);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                int usuarioId = r.GetInt32(0);
+                string nombre = r.GetString(1);
+                string rol = r.GetString(2);
+                string pinHash = r.GetString(3);
+                if (PinHasher.VerifyPin(pin, pinHash))
+                {
+                    return Results.Ok(new { usuarioId, nombre, rol });
+                }
+            }
+
+            await Task.Delay(250, ct);
+            return Results.Json(
+                new { message = "PIN incorrecto. Verifica los dígitos e inténtalo de nuevo." },
+                statusCode: StatusCodes.Status401Unauthorized);
+        })
+        .RequireAuthorization("PosAccess")
+        .RequireRateLimiting("auth-login-policy");
+
         return app;
     }
 }
+
+public sealed record VerifyOperatorPinRequest(string Pin);

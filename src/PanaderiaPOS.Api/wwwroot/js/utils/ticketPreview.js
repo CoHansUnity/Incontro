@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=104';
-import { showToast } from '../ui/toast.js?v=104';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=105';
+import { showToast } from '../ui/toast.js?v=105';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -101,6 +101,7 @@ export function normalizeFolioForTicket(raw) {
     numeroFolioConsecutivo: consecutivo,
     fechaCreacion: raw?.fechaCreacion || new Date().toISOString(),
     cajera: raw?.cajera || raw?.cajeraNombre || 'Cajera',
+    vendedorNombre: raw?.vendedorNombre || raw?.cajera || raw?.cajeraNombre || null,
     clienteNombre: (raw?.nombreClienteOrden && String(raw.nombreClienteOrden).trim())
       ? String(raw.nombreClienteOrden).trim()
       : (raw?.clienteNombre ?? raw?.cliente ?? null),
@@ -381,6 +382,13 @@ export function openTicketPreviewModal(folioData, options = {}) {
     canalLine.className = 'ticket-80mm-meta';
     canalLine.textContent = 'CANAL: MOSTRADOR';
     paper.appendChild(canalLine);
+  }
+
+  if (folio.vendedorNombre) {
+    const vendLine = document.createElement('div');
+    vendLine.className = 'ticket-80mm-meta';
+    vendLine.textContent = `VENDEDOR: ${folio.vendedorNombre}`;
+    paper.appendChild(vendLine);
   }
 
   if (folio.clienteNombre || folio.clienteTelefono || folio.clienteDireccion || folio.origenPedido || folio.fechaHoraEntrega || folio.detallesPastelJson) {

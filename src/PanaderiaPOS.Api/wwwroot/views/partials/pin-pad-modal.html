@@ -1,0 +1,34 @@
+<dialog id="operator-pin-modal" class="pos-dialog pin-pad-dialog" aria-labelledby="pin-pad-title">
+  <div class="pin-pad-card">
+    <div class="pin-pad-header">
+      <div>
+        <h3 id="pin-pad-title" class="pin-pad-title">Confirma tu PIN (6 a 8 dígitos)</h3>
+        <p id="pin-pad-subtitle" class="pin-pad-subtitle">Ingresa tu PIN operativo para registrar la venta</p>
+      </div>
+      <button id="btn-pin-pad-close" type="button" class="btn btn-secondary btn-sm" aria-label="Cancelar">✕</button>
+    </div>
+
+    <div id="pin-pad-dots" class="pin-pad-dots" aria-live="polite" aria-label="Dígitos ingresados"></div>
+    <p id="pin-pad-error" class="pin-pad-error hidden" role="alert"></p>
+
+    <div class="pin-pad-grid" role="group" aria-label="Teclado numérico de PIN">
+      <button type="button" class="pin-key-btn" data-digit="1">1</button>
+      <button type="button" class="pin-key-btn" data-digit="2">2</button>
+      <button type="button" class="pin-key-btn" data-digit="3">3</button>
+      <button type="button" class="pin-key-btn" data-digit="4">4</button>
+      <button type="button" class="pin-key-btn" data-digit="5">5</button>
+      <button type="button" class="pin-key-btn" data-digit="6">6</button>
+      <button type="button" class="pin-key-btn" data-digit="7">7</button>
+      <button type="button" class="pin-key-btn" data-digit="8">8</button>
+      <button type="button" class="pin-key-btn" data-digit="9">9</button>
+      <button id="btn-pin-pad-clear" type="button" class="pin-key-btn pin-key-action">Borrar</button>
+      <button type="button" class="pin-key-btn" data-digit="0">0</button>
+      <button id="btn-pin-pad-confirm" type="button" class="pin-key-btn pin-key-confirm" disabled>Confirmar</button>
+    </div>
+
+    <div class="pin-pad-footer">
+      <button id="btn-pin-pad-cancel" type="button" class="btn btn-secondary btn-sm">Cancelar</button>
+      <span class="pin-pad-hint">Mínimo 6 · Máximo 8 dígitos</span>
+    </div>
+  </div>
+</dialog>

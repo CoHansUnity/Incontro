@@ -212,7 +212,7 @@ public sealed class FolioService
                     [CasoOperativo], [OrigenPedido], [EsProgramado], [FechaHoraEntrega], [NumeroMesa],
                     [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
                     [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
-                    [TomadoPorUsuarioId], [TomadoPorNombre], [NombreClienteOrden]
+                    [TomadoPorUsuarioId], [TomadoPorNombre], [NombreClienteOrden], [UsuarioVendedorId]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
@@ -225,7 +225,7 @@ public sealed class FolioService
                     @CasoOperativo, @OrigenPedido, @EsProgramado, @FechaHoraEntrega, @NumeroMesa,
                     @PagoConEfectivo, @VueltoDomicilio, @RequiereFactura, @CondicionPago,
                     @DetallesPastelJson, @AutorizadoPorUsuarioId, @AutorizadoPorNombre,
-                    @TomadoPorUsuarioId, @TomadoPorNombre, @NombreClienteOrden
+                    @TomadoPorUsuarioId, @TomadoPorNombre, @NombreClienteOrden, @UsuarioVendedorId
                 );
                 """;
 
@@ -296,19 +296,22 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@TomadoPorUsuarioId", cajeraId);
                 cmd.Parameters.AddWithValue("@TomadoPorNombre", string.IsNullOrWhiteSpace(usuario) ? "Cajera" : usuario.Trim());
                 string? nombreClienteOrden = TruncateOptional(req.NombreClienteOrden, 120);
+                int vendedorId = req.UsuarioVendedorId is > 0 ? req.UsuarioVendedorId.Value : cajeraId;
                 cmd.Parameters.AddWithValue("@NombreClienteOrden", (object?)nombreClienteOrden ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@UsuarioVendedorId", vendedorId);
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
+            int pagoUsuarioRecibeId = req.UsuarioVendedorId is > 0 ? req.UsuarioVendedorId.Value : cajeraId;
             await InsertDetallesAsync(conn, tx, folioId, req.Detalles, ct);
 
             if (pagosNormalizados.Count > 1)
             {
                 const string insertPagoSql = """
                     INSERT INTO [pos].[FolioPagos]
-                        ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [Banco], [Referencia])
+                        ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [Banco], [Referencia], [UsuarioRecibeId])
                     VALUES
-                        (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, @EsAnticipo, GETUTCDATE(), @UsuarioNombre, @Banco, @Referencia);
+                        (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, @EsAnticipo, GETUTCDATE(), @UsuarioNombre, @Banco, @Referencia, @UsuarioRecibeId);
                     """;
 
                 foreach (FolioPagoInput p in pagosNormalizados)
@@ -323,6 +326,7 @@ public sealed class FolioService
                     pCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
                     pCmd.Parameters.AddWithValue("@Banco", (object?)NormalizeBancoName(p.Banco) ?? DBNull.Value);
                     pCmd.Parameters.AddWithValue("@Referencia", (object?)NullIfEmpty(p.Referencia) ?? DBNull.Value);
+                    pCmd.Parameters.AddWithValue("@UsuarioRecibeId", pagoUsuarioRecibeId);
                     await pCmd.ExecuteNonQueryAsync(ct);
                 }
             }
@@ -330,9 +334,9 @@ public sealed class FolioService
             {
                 const string insertSinglePagoSql = """
                     INSERT INTO [pos].[FolioPagos]
-                        ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre])
+                        ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [UsuarioRecibeId])
                     VALUES
-                        (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, @EsAnticipo, GETUTCDATE(), @UsuarioNombre);
+                        (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, @EsAnticipo, GETUTCDATE(), @UsuarioNombre, @UsuarioRecibeId);
                     """;
                 await using var spCmd = new SqlCommand(insertSinglePagoSql, conn, tx);
                 spCmd.Parameters.AddWithValue("@FolioId", folioId);
@@ -342,6 +346,7 @@ public sealed class FolioService
                 spCmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
                 spCmd.Parameters.AddWithValue("@EsAnticipo", hasPartialDeposit);
                 spCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
+                spCmd.Parameters.AddWithValue("@UsuarioRecibeId", pagoUsuarioRecibeId);
                 await spCmd.ExecuteNonQueryAsync(ct);
             }
 
@@ -1150,9 +1155,12 @@ public sealed class FolioService
                    ISNULL(f.[RequiereFactura], 0) AS RequiereFactura,
                    ISNULL(f.[FacturaEmitida], 0) AS FacturaEmitida,
                    f.[FacturaNombre], f.[FacturaTelefono],
-                   f.[NombreClienteOrden]
+                   f.[NombreClienteOrden],
+                   f.[UsuarioVendedorId],
+                   ISNULL(uv.[Nombre], ISNULL(u.[Nombre], N'Cajera')) AS VendedorNombre
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
             WHERE CAST(f.[FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
             ORDER BY f.[FechaCreacion] DESC, f.[Id] DESC;
             """;
@@ -1164,7 +1172,7 @@ public sealed class FolioService
             decimal Subtotal, decimal Anticipo, decimal SaldoPendiente,
             decimal? EfectivoRecibido, decimal? Cambio,
             bool RequiereFactura, bool FacturaEmitida, string? FacturaNombre, string? FacturaTelefono,
-            string? NombreClienteOrden)>();
+            string? NombreClienteOrden, int? UsuarioVendedorId, string? VendedorNombre)>();
 
         await using (var cmd = new SqlCommand(sql, conn))
         {
@@ -1193,7 +1201,9 @@ public sealed class FolioService
                     !r.IsDBNull(17) && r.GetBoolean(17),
                     r.IsDBNull(18) ? null : r.GetString(18),
                     r.IsDBNull(19) ? null : r.GetString(19),
-                    r.IsDBNull(20) ? null : r.GetString(20)));
+                    r.IsDBNull(20) ? null : r.GetString(20),
+                    r.IsDBNull(21) ? null : r.GetInt32(21),
+                    r.IsDBNull(22) ? null : r.GetString(22)));
             }
         }
 
@@ -1258,7 +1268,9 @@ public sealed class FolioService
                 h.FacturaEmitida,
                 h.FacturaNombre,
                 h.FacturaTelefono,
-                NombreClienteOrden: h.NombreClienteOrden));
+                NombreClienteOrden: h.NombreClienteOrden,
+                UsuarioVendedorId: h.UsuarioVendedorId,
+                VendedorNombre: h.VendedorNombre));
         }
 
         return result;
@@ -1756,10 +1768,12 @@ public sealed class FolioService
                    [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
                    [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
                    [TomadoPorUsuarioId], [TomadoPorNombre], [Entregado],
-                   [FechaHoraConfirmacionEntrega], [EntregadoPorUsuarioId], [EntregadoPorNombre],
-                   [RowVersion], [NombreClienteOrden]
-            FROM [pos].[Folios]
-            WHERE [Id] = @Id;
+                   f.[FechaHoraConfirmacionEntrega], f.[EntregadoPorUsuarioId], f.[EntregadoPorNombre],
+                   f.[RowVersion], f.[NombreClienteOrden], f.[UsuarioVendedorId],
+                   ISNULL(uv.[Nombre], N'Cajera') AS VendedorNombre
+            FROM [pos].[Folios] f
+            LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
+            WHERE f.[Id] = @Id;
             """;
 
         FolioDto? head = null;
@@ -1820,7 +1834,9 @@ public sealed class FolioService
                 r.IsDBNull(46) ? null : r.GetInt32(46),
                 r.IsDBNull(47) ? null : r.GetString(47),
                 RowVersion: r.IsDBNull(48) ? null : Convert.ToBase64String((byte[])r[48]),
-                NombreClienteOrden: r.IsDBNull(49) ? null : r.GetString(49));
+                NombreClienteOrden: r.IsDBNull(49) ? null : r.GetString(49),
+                UsuarioVendedorId: r.IsDBNull(50) ? null : r.GetInt32(50),
+                VendedorNombre: r.IsDBNull(51) ? null : r.GetString(51));
         }
 
         const string detSql = """

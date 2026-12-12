@@ -5,13 +5,13 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=96';
-import { verificarTransferencia } from '../api/folioApi.js?v=96';
-import { printCorteByConfig } from '../services/printClient.js?v=96';
-import { showToast } from './toast.js?v=96';
-import { uiModal } from './uiModal.js?v=96';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=96';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=96';
+} from '../api/corteApi.js?v=97';
+import { verificarTransferencia } from '../api/folioApi.js?v=97';
+import { printCorteByConfig } from '../services/printClient.js?v=97';
+import { showToast } from './toast.js?v=97';
+import { uiModal } from './uiModal.js?v=97';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=97';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=97';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -223,6 +223,8 @@ function createAuditoriaFoliosSection(getRange) {
   const filtersWrap = document.createElement('div');
   filtersWrap.className = 'audit-filter-pills no-print';
   let activeFilter = 'todos';
+  let pageSize = 50;
+  let currentPage = 1;
   const filterDefs = [
     { key: 'todos', label: 'Todos' },
     { key: 'cancelados', label: 'Cancelados' },
@@ -236,6 +238,7 @@ function createAuditoriaFoliosSection(getRange) {
     btn.textContent = f.label;
     btn.addEventListener('click', () => {
       activeFilter = f.key;
+      currentPage = 1;
       for (const [k, b] of filterButtons.entries()) {
         b.className = k === activeFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
       }
@@ -244,10 +247,37 @@ function createAuditoriaFoliosSection(getRange) {
     filterButtons.set(f.key, btn);
     filtersWrap.appendChild(btn);
   }
+
+  const pageSizeWrap = document.createElement('label');
+  pageSizeWrap.className = 'audit-page-size-wrap';
+  pageSizeWrap.textContent = 'Mostrar:';
+  const pageSizeSelect = document.createElement('select');
+  pageSizeSelect.className = 'audit-page-size-select';
+  pageSizeSelect.setAttribute('aria-label', 'Folios por página');
+  for (const optDef of [
+    { value: '25', label: '25' },
+    { value: '50', label: '50' },
+    { value: '100', label: '100' },
+    { value: 'all', label: 'Todos' }
+  ]) {
+    const opt = document.createElement('option');
+    opt.value = optDef.value;
+    opt.textContent = optDef.label;
+    if (optDef.value === '50') opt.selected = true;
+    pageSizeSelect.appendChild(opt);
+  }
+  pageSizeSelect.addEventListener('change', () => {
+    pageSize = pageSizeSelect.value === 'all' ? Number.MAX_SAFE_INTEGER : Number(pageSizeSelect.value);
+    currentPage = 1;
+    renderRows();
+  });
+  pageSizeWrap.appendChild(pageSizeSelect);
+  filtersWrap.appendChild(pageSizeWrap);
+
   listHeader.append(listTitle, filtersWrap);
 
   const wrap = document.createElement('div');
-  wrap.className = 'table-wrap';
+  wrap.className = 'table-wrap audit-folios-scroll';
   const table = document.createElement('table');
   table.className = 'data-table';
   table.innerHTML = `
@@ -332,6 +362,38 @@ function createAuditoriaFoliosSection(getRange) {
 
   let cachedFolios = [];
 
+  const paginationBar = document.createElement('div');
+  paginationBar.className = 'audit-pagination-bar no-print';
+  const paginationInfo = document.createElement('span');
+  paginationInfo.className = 'audit-pagination-info';
+  const paginationControls = document.createElement('div');
+  paginationControls.className = 'audit-pagination-controls';
+  const btnPrevPage = document.createElement('button');
+  btnPrevPage.type = 'button';
+  btnPrevPage.className = 'btn btn-secondary btn-sm';
+  btnPrevPage.textContent = 'Anterior';
+  const pageIndicator = document.createElement('span');
+  pageIndicator.className = 'audit-pagination-indicator';
+  const btnNextPage = document.createElement('button');
+  btnNextPage.type = 'button';
+  btnNextPage.className = 'btn btn-secondary btn-sm';
+  btnNextPage.textContent = 'Siguiente';
+
+  btnPrevPage.addEventListener('click', () => {
+    if (currentPage > 1) {
+      currentPage -= 1;
+      renderRows();
+      wrap.scrollTop = 0;
+    }
+  });
+  btnNextPage.addEventListener('click', () => {
+    currentPage += 1;
+    renderRows();
+    wrap.scrollTop = 0;
+  });
+  paginationControls.append(btnPrevPage, pageIndicator, btnNextPage);
+  paginationBar.append(paginationInfo, paginationControls);
+
   function renderRows() {
     tbody.innerHTML = '';
     const filtered = cachedFolios.filter((f) => {
@@ -340,7 +402,13 @@ function createAuditoriaFoliosSection(getRange) {
       return true;
     });
 
-    if (!filtered.length) {
+    const total = filtered.length;
+    if (!total) {
+      paginationInfo.textContent = 'Mostrando 0 de 0 folios';
+      pageIndicator.textContent = 'Página 1 de 1';
+      btnPrevPage.disabled = true;
+      btnNextPage.disabled = true;
+
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 9;
@@ -350,7 +418,20 @@ function createAuditoriaFoliosSection(getRange) {
       return;
     }
 
-    for (const f of filtered) {
+    const totalPages = pageSize >= total ? 1 : Math.ceil(total / pageSize);
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * pageSize;
+    const endIdx = Math.min(startIdx + pageSize, total);
+    const pageRows = filtered.slice(startIdx, endIdx);
+
+    paginationInfo.textContent = `Mostrando ${startIdx + 1}–${endIdx} de ${total} folios`;
+    pageIndicator.textContent = `Página ${currentPage} de ${totalPages}`;
+    btnPrevPage.disabled = currentPage <= 1;
+    btnNextPage.disabled = currentPage >= totalPages;
+
+    for (const f of pageRows) {
       const tr = document.createElement('tr');
       tr.className = 'audit-row-clickable';
       tr.addEventListener('click', () => openFolioDetail(f));
@@ -388,22 +469,32 @@ function createAuditoriaFoliosSection(getRange) {
       const badge = document.createElement('span');
       if (data.secuenciaIntegra) {
         badge.className = 'badge badge-ok';
-        badge.textContent = 'Secuencia Íntegra (Sin saltos)';
+        badge.textContent = 'Secuencia íntegra (sin saltos)';
+        kpiSeq.val.appendChild(badge);
       } else {
         badge.className = 'badge badge-pending';
-        const missingList = (data.foliosFaltantes || []).map((n) => `#${n}`).join(', ');
-        badge.textContent = `Faltan folios: ${missingList}`;
+        const missingArr = Array.isArray(data.foliosFaltantes) ? data.foliosFaltantes : [];
+        const missingCount = missingArr.length;
+        const missingList = missingArr.map((n) => `#${n}`).join(', ');
+        badge.textContent = missingCount === 1
+          ? `1 salto en consecutivo: ${missingList}`
+          : `${missingCount} saltos en consecutivo: ${missingList}`;
+        kpiSeq.val.appendChild(badge);
+        const hint = document.createElement('div');
+        hint.className = 'audit-seq-hint';
+        hint.textContent = 'Número reservado que no llegó a guardarse (operación revertida o incompleta)';
+        kpiSeq.val.appendChild(hint);
       }
-      kpiSeq.val.appendChild(badge);
 
       cachedFolios = Array.isArray(data.foliosDelDia) ? data.foliosDelDia : [];
+      currentPage = 1;
       renderRows();
     } catch (err) {
       kpiTot.val.textContent = err.message || 'Error al cargar auditoría';
     }
   }
 
-  section.append(card, listHeader, wrap, detailDialog);
+  section.append(card, listHeader, wrap, paginationBar, detailDialog);
   return { section, reload };
 }
 

@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=80';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=80';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=80';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=80';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=80';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=80';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=80';
-import { sqliteClient } from '../offline/sqliteClient.js?v=80';
-import { syncQueue } from '../offline/syncQueue.js?v=80';
-import { CartManager } from './cartManager.js?v=80';
-import { mountPosCortesPanel } from './cortesView.js?v=80';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=80';
-import { createOpenPriceNumpadController } from './numpadController.js?v=80';
-import { mountSoporteView } from './soporteView.js?v=80';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=80';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=80';
-import { showToast } from './toast.js?v=80';
-import { uiModal } from './uiModal.js?v=80';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=80';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=81';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=81';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=81';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=81';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=81';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=81';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=81';
+import { sqliteClient } from '../offline/sqliteClient.js?v=81';
+import { syncQueue } from '../offline/syncQueue.js?v=81';
+import { CartManager } from './cartManager.js?v=81';
+import { mountPosCortesPanel } from './cortesView.js?v=81';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=81';
+import { createOpenPriceNumpadController } from './numpadController.js?v=81';
+import { mountSoporteView } from './soporteView.js?v=81';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=81';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=81';
+import { showToast } from './toast.js?v=81';
+import { uiModal } from './uiModal.js?v=81';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=81';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=80';
+} from '../utils/ticketPreview.js?v=81';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=80');
+  const response = await fetch('/views/pos.html?v=81');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -135,6 +135,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           'info'
         );
         await refreshEnRutaBadge();
+  await refreshProgramadosBadge();
         await refreshPendingBalances();
       }
     } catch {
@@ -313,13 +314,16 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   const panelVenta = document.getElementById('pos-panel-venta');
   const panelPendientes = document.getElementById('pos-panel-pendientes');
+  const panelProgramados = document.getElementById('pos-panel-programados');
   const panelCortes = document.getElementById('pos-panel-cortes');
   const panelSoporte = document.getElementById('pos-panel-soporte');
 
   const tabVenta = document.getElementById('tab-pos-venta');
   const tabPendientes = document.getElementById('tab-pos-pendientes');
+  const tabProgramados = document.getElementById('tab-pos-programados');
   const tabCortes = document.getElementById('tab-pos-cortes');
   const tabSoporte = document.getElementById('tab-pos-soporte');
+  const badgeProgramadosEl = document.getElementById('badge-programados');
 
   const cartSheet = document.getElementById('pos-cart-sheet');
   const mobileCartBar = document.getElementById('mobile-cart-bar');
@@ -2230,8 +2234,35 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   function renderProductGrid() {
     gridContainer.innerHTML = '';
     const hiddenCatIds = new Set(categorias.filter((c) => isHiddenPosCategoryName(c.nombre)).map((c) => c.id));
+    const selectedCatObj = selectedCategoriaId !== null ? categorias.find((c) => c.id === selectedCategoriaId) : null;
+    const isPastelesCat = normalizeSearchText(selectedCatObj?.nombre || '') === 'pasteles';
+    const matchesEventSearch = Boolean(searchQuery) && ('pasteles para eventos'.includes(searchQuery) || 'evento'.includes(searchQuery));
+
+    if (isPastelesCat || matchesEventSearch) {
+      const evCard = document.createElement('button');
+      evCard.type = 'button';
+      evCard.className = 'pos-product-card is-featured-evento';
+      const visual = document.createElement('div');
+      visual.className = 'product-card-visual';
+      const icon = createFoodIconSvg({ nombre: 'PASTEL EVENTO', destinoImpresion: 'Barra', categoriaNombre: 'PASTELES' }, 'product-visual-icon');
+      const destEl = document.createElement('span');
+      destEl.className = 'pos-dest-badge';
+      destEl.textContent = 'Evento';
+      visual.append(icon, destEl);
+      const nameEl = document.createElement('span');
+      nameEl.className = 'pos-product-name';
+      nameEl.textContent = 'Pasteles para eventos';
+      const priceEl = document.createElement('span');
+      priceEl.className = 'pos-product-price';
+      priceEl.textContent = 'Pedido abierto / Anticipo';
+      evCard.append(visual, nameEl, priceEl);
+      evCard.addEventListener('click', () => openPastelEventoModal());
+      gridContainer.appendChild(evCard);
+    }
+
     const list = productos.filter((p) => {
       if (hiddenCatIds.has(p.categoriaId)) return false;
+      if (String(p.codigo || '').trim() === '27999' || String(p.nombre || '').trim().toUpperCase() === 'PASTEL PARA EVENTO') return false;
       const matchesCat = selectedCategoriaId === null || p.categoriaId === selectedCategoriaId;
       const catName = categoriaNameMap.get(p.categoriaId) || normalizeSearchText(p.categoriaNombre);
       const matchesQ = !searchQuery ||
@@ -3785,6 +3816,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     resetOperationalCartState();
     refreshRecentTicketsBadge();
     await refreshEnRutaBadge();
+  await refreshProgramadosBadge();
     await refreshPendingBalances();
     openSaleCompletedModal(lastConfirmedFolio, savedOffline);
   }
@@ -3985,6 +4017,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       showToast('Folio cancelado y auditado', 'success');
       await loadPendingFolios();
       await refreshEnRutaBadge();
+  await refreshProgramadosBadge();
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -4254,6 +4287,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await refreshPendingBalances();
       renderPendingBalancesModal();
       await refreshEnRutaBadge();
+  await refreshProgramadosBadge();
       if (failCount === 0) {
         showToast(`${okCount} orden(es) cancelada(s) correctamente.`, 'success');
       } else {
@@ -4291,6 +4325,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       renderPendingBalancesModal();
       await refreshFoliosTable();
       await refreshEnRutaBadge();
+  await refreshProgramadosBadge();
       if (failCount === 0) {
         showToast(`${okCount} orden(es) liquidada(s) en Efectivo de forma individual.`, 'success');
       } else {
@@ -4534,6 +4569,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       renderPendingBalancesModal();
       await refreshFoliosTable();
       await refreshEnRutaBadge();
+      await refreshProgramadosBadge();
+      if (!panelProgramados?.classList.contains('hidden')) {
+        await loadProgramadosPendientes();
+      }
       showToast(`Folio #${updated.numeroFolioConsecutivo} marcado como Pagado.`, 'success');
       if (updated) {
         openTicketPreviewModal({ ...updated, cajera: session.nombre }, {
@@ -4774,6 +4813,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           await refreshPendingBalances();
           await loadPendingFolios();
           await refreshEnRutaBadge();
+  await refreshProgramadosBadge();
 
           const cambio = Math.max(0, recibido - due);
           renderLiquidatedConfirmation({
@@ -4862,11 +4902,11 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   function showPosPanel(targetPanel, activeTab) {
-    for (const p of [panelVenta, panelPendientes, panelCortes, panelSoporte]) {
-      p.classList.toggle('hidden', p !== targetPanel);
+    for (const p of [panelVenta, panelPendientes, panelProgramados, panelCortes, panelSoporte]) {
+      p?.classList.toggle('hidden', p !== targetPanel);
     }
-    for (const t of [tabVenta, tabPendientes, tabCortes, tabSoporte]) {
-      t.classList.toggle('active', t === activeTab);
+    for (const t of [tabVenta, tabPendientes, tabProgramados, tabCortes, tabSoporte]) {
+      t?.classList.toggle('active', t === activeTab);
     }
     mobileCartBar?.classList.toggle('hidden', targetPanel !== panelVenta);
   }
@@ -4875,6 +4915,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   tabPendientes.addEventListener('click', async () => {
     showPosPanel(panelPendientes, tabPendientes);
     await loadPendingFolios();
+  });
+  tabProgramados?.addEventListener('click', async () => {
+    showPosPanel(panelProgramados, tabProgramados);
+    await loadProgramadosPendientes();
   });
   tabCortes?.addEventListener('click', async () => {
     showPosPanel(panelCortes, tabCortes);
@@ -4886,6 +4930,639 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   document.getElementById('btn-refresh-folios')?.addEventListener('click', loadPendingFolios);
+  document.getElementById('btn-refresh-programados')?.addEventListener('click', loadProgramadosPendientes);
+
+  // === PASTELES PARA EVENTOS (PUNTO 3a) & PEDIDOS PENDIENTES (PUNTO 11) ===
+  const pastelEventoModal = document.getElementById('pastel-evento-modal');
+  const peItemsList = document.getElementById('pe-items-list');
+  const peTotalAmountEl = document.getElementById('pe-total-amount');
+  const peClienteNombre = document.getElementById('pe-cliente-nombre');
+  const peClienteTel = document.getElementById('pe-cliente-tel');
+  const peFechaEntrega = document.getElementById('pe-fecha-entrega');
+  const btnPeMostrador = document.getElementById('btn-pe-mostrador');
+  const btnPeDomicilio = document.getElementById('btn-pe-domicilio');
+  const peDomicilioFields = document.getElementById('pe-domicilio-fields');
+  const peDireccion = document.getElementById('pe-direccion');
+  const peCruces = document.getElementById('pe-cruces');
+  const peChkAnticipo = document.getElementById('pe-chk-anticipo');
+  const peChkContado = document.getElementById('pe-chk-contado');
+  const peAnticipoBox = document.getElementById('pe-anticipo-box');
+  const peAnticipoMonto = document.getElementById('pe-anticipo-monto');
+  const peSaldoRestante = document.getElementById('pe-saldo-restante');
+  const btnSavePeModal = document.getElementById('btn-save-pe-modal');
+
+  let peRows = [];
+  let peDeliveryMode = 'Mostrador';
+  let pePayMethod = 'Efectivo';
+
+  function getPastelEventoBaseProduct() {
+    return productos.find((p) => String(p.codigo || '').trim() === '27999' || String(p.nombre || '').trim().toUpperCase() === 'PASTEL PARA EVENTO') || null;
+  }
+
+  function updatePeTotals() {
+    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
+    if (peTotalAmountEl) peTotalAmountEl.textContent = formatMxn(total);
+    if (peChkAnticipo?.checked) {
+      const ant = Math.max(0, Number(peAnticipoMonto?.value || 0));
+      const rest = Math.max(0, total - ant);
+      if (peSaldoRestante) peSaldoRestante.textContent = formatMxn(rest);
+    } else if (peSaldoRestante) {
+      peSaldoRestante.textContent = formatMxn(0);
+    }
+  }
+
+  function renderPeRows() {
+    if (!peItemsList) return;
+    peItemsList.innerHTML = '';
+    peRows.forEach((row, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'pe-item-row';
+
+      const desc = document.createElement('textarea');
+      desc.className = 'input-compact pe-item-desc';
+      desc.rows = 2;
+      desc.maxLength = 400;
+      desc.placeholder = 'Ej. Pastel 3 leches 40 personas, relleno durazno, dedicatoria...';
+      desc.value = row.descripcion;
+      desc.addEventListener('input', () => {
+        row.descripcion = desc.value;
+      });
+
+      const price = document.createElement('input');
+      price.type = 'number';
+      price.step = '0.01';
+      price.min = '0';
+      price.inputMode = 'decimal';
+      price.className = 'input-compact';
+      price.placeholder = 'Precio $ (opc.)';
+      price.value = row.precio === '' ? '' : String(row.precio);
+      price.addEventListener('input', () => {
+        row.precio = price.value;
+        updatePeTotals();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-secondary btn-sm';
+      delBtn.textContent = '✕';
+      delBtn.disabled = peRows.length <= 1;
+      delBtn.addEventListener('click', () => {
+        if (peRows.length <= 1) return;
+        peRows.splice(idx, 1);
+        renderPeRows();
+        updatePeTotals();
+      });
+
+      wrap.append(desc, price, delBtn);
+      peItemsList.appendChild(wrap);
+    });
+  }
+
+  function setPeDeliveryMode(mode) {
+    peDeliveryMode = mode;
+    btnPeMostrador?.classList.toggle('btn-primary', mode === 'Mostrador');
+    btnPeMostrador?.classList.toggle('btn-auto', mode === 'Mostrador');
+    btnPeMostrador?.classList.toggle('btn-secondary', mode !== 'Mostrador');
+    btnPeDomicilio?.classList.toggle('btn-primary', mode === 'Domicilio');
+    btnPeDomicilio?.classList.toggle('btn-auto', mode === 'Domicilio');
+    btnPeDomicilio?.classList.toggle('btn-secondary', mode !== 'Domicilio');
+    peDomicilioFields?.classList.toggle('hidden', mode !== 'Domicilio');
+  }
+
+  function openPastelEventoModal() {
+    if (!pastelEventoModal) return;
+    peRows = [{ descripcion: '', precio: '' }];
+    if (peClienteNombre) peClienteNombre.value = '';
+    if (peClienteTel) peClienteTel.value = '';
+    if (peFechaEntrega) peFechaEntrega.value = '';
+    if (peDireccion) peDireccion.value = '';
+    if (peCruces) peCruces.value = '';
+    if (peAnticipoMonto) peAnticipoMonto.value = '';
+    if (peChkAnticipo) peChkAnticipo.checked = true;
+    if (peChkContado) peChkContado.checked = false;
+    peAnticipoBox?.classList.remove('hidden');
+    pePayMethod = 'Efectivo';
+    pastelEventoModal.querySelectorAll('.pe-method-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.peMethod === pePayMethod);
+    });
+    setPeDeliveryMode('Mostrador');
+    renderPeRows();
+    updatePeTotals();
+    if (!pastelEventoModal.open) pastelEventoModal.showModal();
+  }
+
+  document.getElementById('btn-pe-add-row')?.addEventListener('click', () => {
+    peRows.push({ descripcion: '', precio: '' });
+    renderPeRows();
+    updatePeTotals();
+  });
+  btnPeMostrador?.addEventListener('click', () => setPeDeliveryMode('Mostrador'));
+  btnPeDomicilio?.addEventListener('click', () => setPeDeliveryMode('Domicilio'));
+  peAnticipoMonto?.addEventListener('input', updatePeTotals);
+
+  peChkAnticipo?.addEventListener('change', () => {
+    if (peChkAnticipo.checked && peChkContado) peChkContado.checked = false;
+    if (!peChkAnticipo.checked && peChkContado) peChkContado.checked = true;
+    peAnticipoBox?.classList.toggle('hidden', !peChkAnticipo.checked);
+    updatePeTotals();
+  });
+  peChkContado?.addEventListener('change', () => {
+    if (peChkContado.checked && peChkAnticipo) peChkAnticipo.checked = false;
+    if (!peChkContado.checked && peChkAnticipo) peChkAnticipo.checked = true;
+    peAnticipoBox?.classList.toggle('hidden', !peChkAnticipo?.checked);
+    updatePeTotals();
+  });
+
+  pastelEventoModal?.querySelectorAll('.pe-method-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pePayMethod = btn.dataset.peMethod || 'Efectivo';
+      pastelEventoModal.querySelectorAll('.pe-method-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.peMethod === pePayMethod);
+      });
+    });
+  });
+
+  document.getElementById('btn-close-pe-modal')?.addEventListener('click', () => pastelEventoModal?.close());
+  document.getElementById('btn-cancel-pe-modal')?.addEventListener('click', () => pastelEventoModal?.close());
+  pastelEventoModal?.addEventListener('click', (e) => { if (e.target === pastelEventoModal) pastelEventoModal.close(); });
+
+  btnSavePeModal?.addEventListener('click', async () => {
+    const validRows = peRows
+      .map((r) => ({
+        descripcion: String(r.descripcion || '').trim(),
+        precio: Math.max(0, Number(r.precio || 0))
+      }))
+      .filter((r) => r.descripcion.length > 0);
+
+    if (!validRows.length) {
+      showToast('Captura al menos una partida con descripción del pastel o evento.', 'error');
+      return;
+    }
+    const nombre = (peClienteNombre?.value || '').trim();
+    const tel = (peClienteTel?.value || '').replace(/\D/g, '').slice(0, 10);
+    const fechaEnt = (peFechaEntrega?.value || '').trim();
+    if (!nombre) { showToast('Captura el nombre del cliente.', 'error'); peClienteNombre?.focus(); return; }
+    if (tel.length !== 10) { showToast('Captura el número de contacto de 10 dígitos.', 'error'); peClienteTel?.focus(); return; }
+    if (!fechaEnt) { showToast('Captura la fecha y hora de entrega.', 'error'); peFechaEntrega?.focus(); return; }
+
+    let dirFull = null;
+    if (peDeliveryMode === 'Domicilio') {
+      const d = (peDireccion?.value || '').trim();
+      const c = (peCruces?.value || '').trim();
+      if (!d || !c) {
+        showToast('En entrega a Domicilio captura dirección y dos cruces.', 'error');
+        return;
+      }
+      dirFull = `${d} (Cruces: ${c})`;
+    }
+
+    const total = Number(validRows.reduce((acc, r) => acc + r.precio, 0).toFixed(2));
+    const isContado = Boolean(peChkContado?.checked);
+    const anticipo = isContado ? total : Number(Math.max(0, Number(peAnticipoMonto?.value || 0)).toFixed(2));
+    if (anticipo > total && total > 0) {
+      showToast('El anticipo no puede ser mayor al monto total.', 'error');
+      peAnticipoMonto?.focus();
+      return;
+    }
+
+    const baseProd = getPastelEventoBaseProduct();
+    const payload = {
+      clienteUuid: createLocalUuid(),
+      clientRequestId: createLocalUuid(),
+      tipoCanal: peDeliveryMode,
+      casoOperativo: 'PasteleriaEspecial',
+      origenPedido: 'Mostrador',
+      esProgramado: true,
+      fechaHoraEntrega: fechaEnt,
+      requiereFactura: false,
+      condicionPago: isContado ? 'Contado' : 'Anticipo',
+      anticipo,
+      metodoPago: pePayMethod,
+      clienteNombre: nombre,
+      clienteTelefono: tel,
+      clienteDireccion: dirFull,
+      efectivoRecibido: pePayMethod === 'Efectivo' && anticipo > 0 ? anticipo : null,
+      cambio: pePayMethod === 'Efectivo' && anticipo > 0 ? 0 : null,
+      detalles: validRows.map((r) => ({
+        productoId: baseProd?.id ?? null,
+        descripcionLibre: r.descripcion.slice(0, 500),
+        cantidad: 1,
+        precioUnitario: r.precio
+      }))
+    };
+
+    btnSavePeModal.disabled = true;
+    try {
+      const res = await createFolio(payload);
+      const folio = res?.folio;
+      pastelEventoModal?.close();
+      showToast(`Pedido de evento #${folio?.numeroFolioConsecutivo || ''} guardado.`, 'success');
+      await refreshProgramadosBadge();
+      if (!panelProgramados?.classList.contains('hidden')) {
+        await loadProgramadosPendientes();
+      }
+      if (folio) {
+        openTicketPreviewModal({ ...folio, cajera: session.nombre }, {
+          onPrinted: () => refreshRecentTicketsBadge()
+        });
+      }
+    } catch (err) {
+      showToast(err?.message || 'No se pudo guardar el pedido de pastel para evento.', 'error');
+    } finally {
+      btnSavePeModal.disabled = false;
+    }
+  });
+
+  // === PEDIDOS PENDIENTES (PROGRAMADOS) ===
+  const programadosListEl = document.getElementById('pos-programados-list');
+  const darAnticipoModal = document.getElementById('dar-anticipo-modal');
+  const daSubtitle = document.getElementById('da-subtitle');
+  const daSaldoActual = document.getElementById('da-saldo-actual');
+  const daTotalAbonado = document.getElementById('da-total-abonado');
+  const daMontoInput = document.getElementById('da-monto-input');
+  const daNuevoSaldoHint = document.getElementById('da-nuevo-saldo-hint');
+  const btnExecDaModal = document.getElementById('btn-exec-da-modal');
+
+  let daTargetFolio = null;
+  let daMethod = 'Efectivo';
+
+  function openDarAnticipoModal(folio) {
+    if (!folio || !darAnticipoModal) return;
+    daTargetFolio = folio;
+    daMethod = 'Efectivo';
+    darAnticipoModal.querySelectorAll('.da-method-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.daMethod === daMethod);
+    });
+    if (daSubtitle) daSubtitle.textContent = `Folio #${folio.numeroFolioConsecutivo} · ${folio.clienteNombre || 'Cliente'}`;
+    if (daSaldoActual) daSaldoActual.textContent = formatMxn(folio.saldoPendiente);
+    if (daTotalAbonado) daTotalAbonado.textContent = `${formatMxn(folio.subtotal)} / ${formatMxn(folio.anticipo)}`;
+    if (daMontoInput) daMontoInput.value = '';
+    if (daNuevoSaldoHint) daNuevoSaldoHint.textContent = `Nuevo saldo restante: ${formatMxn(folio.saldoPendiente)}`;
+    if (!darAnticipoModal.open) darAnticipoModal.showModal();
+    setTimeout(() => daMontoInput?.focus(), 40);
+  }
+
+  darAnticipoModal?.querySelectorAll('.da-method-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      daMethod = b.dataset.daMethod || 'Efectivo';
+      darAnticipoModal.querySelectorAll('.da-method-btn').forEach((x) => {
+        x.classList.toggle('active', x.dataset.daMethod === daMethod);
+      });
+    });
+  });
+
+  daMontoInput?.addEventListener('input', () => {
+    if (!daTargetFolio || !daNuevoSaldoHint) return;
+    const due = Number(daTargetFolio.saldoPendiente || 0);
+    const abono = Math.max(0, Number(daMontoInput.value || 0));
+    daNuevoSaldoHint.textContent = `Nuevo saldo restante: ${formatMxn(Math.max(0, due - abono))}`;
+  });
+
+  document.getElementById('btn-close-da-modal')?.addEventListener('click', () => darAnticipoModal?.close());
+  document.getElementById('btn-cancel-da-modal')?.addEventListener('click', () => darAnticipoModal?.close());
+  darAnticipoModal?.addEventListener('click', (e) => { if (e.target === darAnticipoModal) darAnticipoModal.close(); });
+
+  btnExecDaModal?.addEventListener('click', async () => {
+    if (!daTargetFolio) return;
+    const due = Number(daTargetFolio.saldoPendiente || 0);
+    const monto = Number(daMontoInput?.value || 0);
+    if (!Number.isFinite(monto) || monto <= 0 || monto > due) {
+      showToast(`Captura un abono mayor a $0.00 y menor o igual a ${formatMxn(due)}.`, 'error');
+      return;
+    }
+    btnExecDaModal.disabled = true;
+    try {
+      const updated = await darAnticipoFolio(daTargetFolio.id, {
+        monto: Number(monto.toFixed(2)),
+        metodoPago: daMethod,
+        efectivoRecibido: daMethod === 'Efectivo' ? Number(monto.toFixed(2)) : null,
+        cambio: daMethod === 'Efectivo' ? 0 : null
+      });
+      darAnticipoModal?.close();
+      await loadProgramadosPendientes();
+      await refreshPendingBalances();
+      await refreshProgramadosBadge();
+      showToast(`Anticipo de ${formatMxn(monto)} registrado en Folio #${updated.numeroFolioConsecutivo}.`, 'success');
+      openTicketPreviewModal({ ...updated, cajera: session.nombre }, {
+        onPrinted: () => refreshRecentTicketsBadge()
+      });
+    } catch (err) {
+      showToast(err?.message || 'No se pudo registrar el anticipo.', 'error');
+    } finally {
+      btnExecDaModal.disabled = false;
+    }
+  });
+
+  // === AGREGAR MÁS PRODUCTOS / AJUSTAR PRECIOS EN PEDIDO PENDIENTE ===
+  const agregarPedidoModal = document.getElementById('agregar-pedido-modal');
+  const apSubtitle = document.getElementById('ap-subtitle');
+  const apExistingList = document.getElementById('ap-existing-list');
+  const apCatalogSearch = document.getElementById('ap-catalog-search');
+  const apCatalogResults = document.getElementById('ap-catalog-results');
+  const apNewList = document.getElementById('ap-new-list');
+  const apSummaryTotals = document.getElementById('ap-summary-totals');
+  const apKeptAnticipo = document.getElementById('ap-kept-anticipo');
+  const btnExecApModal = document.getElementById('btn-exec-ap-modal');
+
+  let apFolio = null;
+  let apExistingEdits = [];
+  let apNewRows = [];
+
+  function updateApTotals() {
+    if (!apFolio) return;
+    const sumEx = apExistingEdits.reduce((acc, e) => acc + (Number(e.cantidad || 1) * Math.max(0, Number(e.precioUnitario || 0))), 0);
+    const sumNew = apNewRows.reduce((acc, n) => acc + (Math.max(1, Number(n.cantidad || 1)) * Math.max(0, Number(n.precioUnitario || 0))), 0);
+    const newTotal = Number((sumEx + sumNew).toFixed(2));
+    const kept = Number(apFolio.anticipo || 0);
+    const newSaldo = Math.max(0, Number((newTotal - kept).toFixed(2)));
+    if (apSummaryTotals) apSummaryTotals.textContent = `${formatMxn(newTotal)} / Saldo: ${formatMxn(newSaldo)}`;
+    if (apKeptAnticipo) apKeptAnticipo.textContent = formatMxn(kept);
+  }
+
+  function renderApLists() {
+    if (apExistingList) {
+      apExistingList.innerHTML = '';
+      for (const item of apExistingEdits) {
+        const row = document.createElement('div');
+        row.className = 'pe-item-row';
+        const desc = document.createElement('input');
+        desc.type = 'text';
+        desc.className = 'input-compact';
+        desc.value = item.descripcion;
+        desc.addEventListener('input', () => {
+          item.descripcion = desc.value;
+          item.dirty = true;
+        });
+        const price = document.createElement('input');
+        price.type = 'number';
+        price.step = '0.01';
+        price.min = '0';
+        price.className = 'input-compact';
+        price.value = Number(item.precioUnitario).toFixed(2);
+        price.addEventListener('input', () => {
+          item.precioUnitario = Math.max(0, Number(price.value || 0));
+          item.dirty = true;
+          updateApTotals();
+        });
+        const qtyTag = document.createElement('span');
+        qtyTag.className = 'card-subtitle';
+        qtyTag.textContent = `x${Number(item.cantidad)}`;
+        row.append(desc, price, qtyTag);
+        apExistingList.appendChild(row);
+      }
+    }
+
+    if (apNewList) {
+      apNewList.innerHTML = '';
+      apNewRows.forEach((nr, idx) => {
+        const row = document.createElement('div');
+        row.className = 'pe-item-row';
+        const desc = document.createElement('input');
+        desc.type = 'text';
+        desc.className = 'input-compact';
+        desc.placeholder = 'Descripción / producto adicional...';
+        desc.value = nr.descripcionLibre;
+        desc.addEventListener('input', () => { nr.descripcionLibre = desc.value; });
+        const price = document.createElement('input');
+        price.type = 'number';
+        price.step = '0.01';
+        price.min = '0';
+        price.className = 'input-compact';
+        price.value = nr.precioUnitario === '' ? '' : String(nr.precioUnitario);
+        price.addEventListener('input', () => {
+          nr.precioUnitario = price.value;
+          updateApTotals();
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-secondary btn-sm';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          apNewRows.splice(idx, 1);
+          renderApLists();
+          updateApTotals();
+        });
+        row.append(desc, price, delBtn);
+        apNewList.appendChild(row);
+      });
+    }
+    updateApTotals();
+  }
+
+  function openAgregarPedidoModal(folio) {
+    if (!folio || !agregarPedidoModal) return;
+    apFolio = folio;
+    apExistingEdits = (folio.detalles || []).map((d) => ({
+      detalleId: d.id,
+      descripcion: d.descripcionLibre || d.productoNombre || 'Partida',
+      cantidad: Number(d.cantidad || 1),
+      precioUnitario: Number(d.precioUnitario || 0),
+      dirty: false
+    }));
+    apNewRows = [];
+    if (apCatalogSearch) apCatalogSearch.value = '';
+    apCatalogResults?.classList.add('hidden');
+    if (apSubtitle) apSubtitle.textContent = `Folio #${folio.numeroFolioConsecutivo} · ${folio.clienteNombre || 'Cliente'}`;
+    renderApLists();
+    if (!agregarPedidoModal.open) agregarPedidoModal.showModal();
+  }
+
+  apCatalogSearch?.addEventListener('input', () => {
+    if (!apCatalogResults) return;
+    const q = normalizeSearchText(apCatalogSearch.value || '');
+    if (q.length < 2) {
+      apCatalogResults.classList.add('hidden');
+      return;
+    }
+    const matches = productos
+      .filter((p) => p.activo !== false && normalizeSearchText(p.nombre).includes(q))
+      .slice(0, 8);
+    apCatalogResults.innerHTML = '';
+    if (!matches.length) {
+      apCatalogResults.classList.add('hidden');
+      return;
+    }
+    for (const p of matches) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ap-catalog-option';
+      btn.innerHTML = `<span>${p.nombre}</span><strong>${formatMxn(p.precio)}</strong>`;
+      btn.addEventListener('click', () => {
+        apNewRows.push({
+          productoId: p.id,
+          descripcionLibre: p.nombre,
+          cantidad: 1,
+          precioUnitario: Number(p.precio || 0)
+        });
+        apCatalogSearch.value = '';
+        apCatalogResults.classList.add('hidden');
+        renderApLists();
+      });
+      apCatalogResults.appendChild(btn);
+    }
+    apCatalogResults.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-ap-add-open')?.addEventListener('click', () => {
+    const baseProd = getPastelEventoBaseProduct();
+    apNewRows.push({
+      productoId: baseProd?.id ?? null,
+      descripcionLibre: '',
+      cantidad: 1,
+      precioUnitario: ''
+    });
+    renderApLists();
+  });
+
+  document.getElementById('btn-close-ap-modal')?.addEventListener('click', () => agregarPedidoModal?.close());
+  document.getElementById('btn-cancel-ap-modal')?.addEventListener('click', () => agregarPedidoModal?.close());
+  agregarPedidoModal?.addEventListener('click', (e) => { if (e.target === agregarPedidoModal) agregarPedidoModal.close(); });
+
+  btnExecApModal?.addEventListener('click', async () => {
+    if (!apFolio) return;
+    const preciosActualizados = apExistingEdits
+      .filter((e) => e.dirty)
+      .map((e) => ({
+        detalleId: e.detalleId,
+        precioUnitario: Math.max(0, Number(e.precioUnitario || 0)),
+        descripcionLibre: (e.descripcion || '').trim() || null
+      }));
+    const nuevasPartidas = apNewRows
+      .filter((n) => String(n.descripcionLibre || '').trim().length > 0)
+      .map((n) => ({
+        productoId: n.productoId ?? null,
+        descripcionLibre: String(n.descripcionLibre).trim().slice(0, 500),
+        cantidad: Math.max(1, Number(n.cantidad || 1)),
+        precioUnitario: Math.max(0, Number(n.precioUnitario || 0))
+      }));
+
+    if (!preciosActualizados.length && !nuevasPartidas.length) {
+      showToast('Agrega un producto o modifica un precio antes de guardar.', 'error');
+      return;
+    }
+
+    btnExecApModal.disabled = true;
+    try {
+      const updated = await agregarPartidasPedido(apFolio.id, {
+        preciosActualizados,
+        nuevasPartidas
+      });
+      agregarPedidoModal?.close();
+      await loadProgramadosPendientes();
+      await refreshPendingBalances();
+      await refreshProgramadosBadge();
+      showToast(`Pedido #${updated.numeroFolioConsecutivo} actualizado (Anticipo conservado).`, 'success');
+    } catch (err) {
+      showToast(err?.message || 'No se pudieron guardar los cambios del pedido.', 'error');
+    } finally {
+      btnExecApModal.disabled = false;
+    }
+  });
+
+  async function refreshProgramadosBadge() {
+    if (!badgeProgramadosEl || !navigator.onLine) return;
+    try {
+      const list = await fetchProgramadosPendientes();
+      const count = Array.isArray(list) ? list.length : 0;
+      badgeProgramadosEl.textContent = String(count);
+      badgeProgramadosEl.classList.toggle('hidden', count === 0);
+    } catch {
+      // ignore offline
+    }
+  }
+
+  async function loadProgramadosPendientes() {
+    if (!programadosListEl) return;
+    programadosListEl.innerHTML = '<p class="card-subtitle">Cargando pedidos programados...</p>';
+    try {
+      const folios = await fetchProgramadosPendientes();
+      if (badgeProgramadosEl) {
+        badgeProgramadosEl.textContent = String(folios.length);
+        badgeProgramadosEl.classList.toggle('hidden', folios.length === 0);
+      }
+      programadosListEl.innerHTML = '';
+      if (!folios.length) {
+        programadosListEl.innerHTML = '<p class="card-subtitle">No hay pedidos programados ni de eventos pendientes.</p>';
+        return;
+      }
+
+      const nowMs = Date.now();
+      for (const f of folios) {
+        const deliveryDate = f.fechaHoraEntrega ? new Date(f.fechaHoraEntrega) : new Date(f.fechaCreacion);
+        const hoursLeft = (deliveryDate.getTime() - nowMs) / 3600000;
+        const isUrgent = hoursLeft <= 24;
+
+        const card = document.createElement('div');
+        card.className = `programado-card ${isUrgent ? 'is-urgent' : ''}`;
+
+        const head = document.createElement('div');
+        head.className = 'programado-head';
+        const title = document.createElement('strong');
+        title.textContent = `Folio #${f.numeroFolioConsecutivo} · ${f.clienteNombre || 'Cliente'}${f.clienteTelefono ? ` (${f.clienteTelefono})` : ''}`;
+        const delivBadge = document.createElement('span');
+        delivBadge.className = 'programado-delivery-badge';
+        delivBadge.textContent = `📅 Entrega: ${deliveryDate.toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}`;
+        head.append(title, delivBadge);
+
+        const itemsMeta = document.createElement('div');
+        itemsMeta.className = 'pending-balance-meta';
+        const itemsText = (f.detalles || []).map((d) => {
+          const nm = d.descripcionLibre || d.productoNombre || 'Partida';
+          return Number(d.precioUnitario) === 0 ? `${nm} ($0.00 Pendiente cotizar)` : `${d.cantidad}x ${nm} (${formatMxn(d.importe)})`;
+        }).join(' · ');
+        itemsMeta.textContent = `${f.tipoCanal}${f.clienteDireccion ? ` (${f.clienteDireccion})` : ''} — ${itemsText}`;
+
+        const amounts = document.createElement('div');
+        amounts.className = 'pending-balance-amounts';
+        amounts.innerHTML = `
+          <span>Total: <strong>${formatMxn(f.subtotal)}</strong></span>
+          <span>Abonado: <strong>${formatMxn(f.anticipo)}</strong></span>
+          <span class="pending-balance-due">Saldo pendiente: ${formatMxn(f.saldoPendiente)}</span>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'programado-actions';
+
+        if (Number(f.saldoPendiente || 0) > 0) {
+          const btnAbono = document.createElement('button');
+          btnAbono.type = 'button';
+          btnAbono.className = 'btn btn-secondary btn-sm';
+          btnAbono.textContent = 'Dar anticipo';
+          btnAbono.addEventListener('click', () => openDarAnticipoModal(f));
+
+          const btnLiq = document.createElement('button');
+          btnLiq.type = 'button';
+          btnLiq.className = 'btn btn-primary btn-sm btn-auto';
+          btnLiq.textContent = 'Liquidar';
+          btnLiq.addEventListener('click', () => openConfirmPayMethodModal(f));
+
+          actions.append(btnAbono, btnLiq);
+        }
+
+        const btnAdd = document.createElement('button');
+        btnAdd.type = 'button';
+        btnAdd.className = 'btn btn-secondary btn-sm';
+        btnAdd.textContent = 'Agregar más productos';
+        btnAdd.addEventListener('click', () => openAgregarPedidoModal(f));
+
+        const btnPrint = document.createElement('button');
+        btnPrint.type = 'button';
+        btnPrint.className = 'btn btn-secondary btn-sm';
+        btnPrint.textContent = 'Ver Ticket';
+        btnPrint.addEventListener('click', () => {
+          openTicketPreviewModal({ ...f, cajera: session.nombre }, {
+            onPrinted: () => refreshRecentTicketsBadge()
+          });
+        });
+
+        actions.append(btnAdd, btnPrint);
+        card.append(head, itemsMeta, amounts, actions);
+        programadosListEl.appendChild(card);
+      }
+    } catch (err) {
+      programadosListEl.innerHTML = `<p class="card-subtitle">Error al cargar pedidos: ${err?.message || 'Sin conexión'}</p>`;
+    }
+  }
 
   let recentTicketsCache = [];
 
@@ -5326,6 +6003,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   renderPosBankChips();
   await refreshStatusPill();
   await refreshEnRutaBadge();
+  await refreshProgramadosBadge();
   await refreshPendingBalances();
   renderCategoryPills();
   renderProductGrid();

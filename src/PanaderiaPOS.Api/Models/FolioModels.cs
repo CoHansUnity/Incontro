@@ -84,6 +84,23 @@ public sealed record EditarFolioRequest(
 
 public sealed record CancelarFolioRequest(string Motivo);
 
+public sealed record DarAnticipoRequest(
+    decimal Monto,
+    string MetodoPago,
+    decimal? EfectivoRecibido = null,
+    decimal? Cambio = null,
+    string? Motivo = null);
+
+public sealed record ActualizarPartidaPrecioInput(
+    int DetalleId,
+    decimal PrecioUnitario,
+    string? DescripcionLibre = null);
+
+public sealed record AgregarPartidasPedidoRequest(
+    IReadOnlyList<FolioDetalleInput>? NuevasPartidas = null,
+    IReadOnlyList<ActualizarPartidaPrecioInput>? PreciosActualizados = null,
+    string? Motivo = null);
+
 public sealed record FolioDetalleDto(
     int Id,
     int FolioId,

@@ -3019,6 +3019,187 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   }
 }
 
+.pos-product-card.is-featured-evento {
+  background: linear-gradient(135deg, #fff6ef 0%, #ffe8d6 100%);
+  border: 2px solid #c85a32;
+}
+
+.pos-product-card.is-featured-evento .pos-product-name {
+  color: #8b3617;
+  font-weight: 800;
+}
+
+.pe-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 68vh;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.pe-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pe-item-row {
+  display: grid;
+  grid-template-columns: 1fr 120px auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.pe-item-desc {
+  min-height: 44px;
+  resize: vertical;
+}
+
+.pe-items-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed rgba(44, 34, 30, 0.16);
+}
+
+.pe-total-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.pe-total-wrap strong {
+  font-size: 1.25rem;
+  color: #8b4513;
+}
+
+.pe-method-btn,
+.da-method-btn {
+  padding: 0.65rem 0.45rem;
+  border-radius: 10px;
+  border: 1.5px solid #e5dfd5;
+  background: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #2c221e;
+  cursor: pointer;
+}
+
+.pe-method-btn.active,
+.da-method-btn.active {
+  border-color: #c85a32;
+  background: #fff3ec;
+  color: #8b3617;
+}
+
+.pe-pay-checks {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0.65rem 0;
+  flex-wrap: wrap;
+}
+
+.pe-saldo-box {
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: #faf6f0;
+  border: 1px solid #dfd5c8;
+  font-weight: 800;
+  color: #8b3617;
+}
+
+.programados-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.programado-card {
+  background: #ffffff;
+  border: 1.5px solid #e5dfd5;
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.programado-card.is-urgent {
+  border-color: #ea580c;
+  background: #fffaf5;
+}
+
+.programado-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.programado-delivery-badge {
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.programado-card.is-urgent .programado-delivery-badge {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.programado-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+
+.ap-catalog-picker {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.ap-catalog-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  background: #ffffff;
+  border: 1.5px solid #dfd5c8;
+  border-radius: 10px;
+  max-height: 180px;
+  overflow-y: auto;
+  box-shadow: 0 10px 24px rgba(28, 22, 19, 0.14);
+}
+
+.ap-catalog-option {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-bottom: 1px solid #f3ede4;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.86rem;
+}
+
+.ap-catalog-option:hover {
+  background: #fff6f0;
+}
+
 
 
 

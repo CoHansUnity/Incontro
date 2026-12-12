@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=80';
+import { apiRequest } from './httpClient.js?v=81';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -69,6 +69,24 @@ export async function cancelarFolio(id, motivo) {
 export async function verificarTransferencia(id) {
   return apiRequest(`/api/folios/${id}/verificar-transferencia`, {
     method: 'PATCH'
+  });
+}
+
+export async function fetchProgramadosPendientes() {
+  return apiRequest('/api/folios/programados-pendientes');
+}
+
+export async function darAnticipoFolio(id, payload) {
+  return apiRequest(`/api/folios/${id}/anticipo`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function agregarPartidasPedido(id, payload) {
+  return apiRequest(`/api/folios/${id}/partidas`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
   });
 }
 

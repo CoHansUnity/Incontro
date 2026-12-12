@@ -41,6 +41,61 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/programados-pendientes", async (FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<FolioDto> result = await folioService.GetProgramadosPendientesAsync(ct);
+            return Results.Ok(result);
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/{id:int}/anticipo", async (
+            int id,
+            DarAnticipoRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.DarAnticipoAsync(id, req, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/{id:int}/partidas", async (
+            int id,
+            AgregarPartidasPedidoRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.AgregarPartidasPedidoAsync(id, req, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapGet("/mesas-abiertas", async (FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<FolioDto> mesas = await folioService.GetMesasAbiertasAsync(ct);

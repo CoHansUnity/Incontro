@@ -20,6 +20,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
   let tempAdminPass = 'E2eAdmin!2026';
   let createdAdminId = null;
   let createdCashierId = null;
+  let createdTomaOrdenesId = null;
   let createdProduct = null;
   let createdClient = null;
 
@@ -45,6 +46,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
         if (text.includes('ERR_CONNECTION_REFUSED')) return;
         if (text.includes('Failed to load resource: the server responded with a status of 403')) return;
         if (text.includes('Failed to load resource: the server responded with a status of 404')) return;
+        if (text.includes('Failed to load resource: the server responded with a status of 409')) return;
         consoleErrors.push(text);
       }
     });
@@ -54,7 +56,10 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     page.on('response', async (res) => {
       const url = res.url();
       if (res.status() === 404 && url.includes('/downloads/')) return;
-      if (res.status() === 403 && (url.includes('/api/superadmin/usuarios') || url.includes('/api/admin/dashboard'))) {
+      if (res.status() === 403 && (url.includes('/api/superadmin/usuarios') || url.includes('/api/admin/dashboard') || url.includes('/api/auth/login'))) {
+        return;
+      }
+      if (res.status() === 409 && url.includes('/api/superadmin/usuarios')) {
         return;
       }
       if (res.status() >= 400 && !url.includes('/impresora') && !url.includes('/print') && !url.includes(':5155') && !url.includes(':9105')) {
@@ -100,7 +105,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
         }).catch(() => {});
       }
 
-      for (const uid of [createdCashierId, createdAdminId]) {
+      for (const uid of [createdTomaOrdenesId, createdCashierId, createdAdminId]) {
         if (uid) {
           await request.delete(`/api/superadmin/usuarios/${uid}`, {
             headers: authHeaders
@@ -403,20 +408,22 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
   });
 
-  test('6. Usuarios y Cajeras: sin SuperAdmin, alta, edición, cambio de PIN y desactivación', async () => {
+  test('6. Usuarios y Cajeras: sin SuperAdmin, TomaOrdenes, PIN único (409), login bloqueado (403) y alta/baja', async ({ request }) => {
     await page.locator('#tab-admin-usuarios').click();
     await expect(page.locator('#admin-panel-usuarios')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#admin-users-scroll-wrap')).toHaveClass(/audit-folios-scroll/);
     await expect(page.locator('#admin-panel-usuarios .audit-page-size-select')).toHaveValue('50');
 
     const roles = await page.locator('#au-rol option').allTextContents();
-    expect(roles).toEqual(['Cajera', 'Administrador']);
+    expect(roles).toEqual(['Cajera', 'Toma de Órdenes (Piso / Cocina)', 'Administrador']);
+    await expect(page.locator('#au-rol option[value="TomaOrdenes"]')).toHaveCount(1);
     const tableText = await page.locator('#admin-users-tbody').innerText();
     expect(tableText).not.toContain('SuperAdmin');
 
+    const firstPin = randomNonTrivialPin();
     await page.locator('#au-nombre').fill('Cajera Admin E2E');
     await page.locator('#au-rol').selectOption('Cajera');
-    await page.locator('#au-pin').fill(randomNonTrivialPin());
+    await page.locator('#au-pin').fill(firstPin);
 
     const [createUsrRes] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/api/superadmin/usuarios') && r.request().method() === 'POST'),
@@ -425,6 +432,36 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     expect(createUsrRes.status()).toBe(201);
     const usrJson = await createUsrRes.json();
     createdCashierId = usrJson.id;
+
+    // Verificar validación de PIN único (409) al intentar crear TomaOrdenes con el mismo PIN activo
+    await page.locator('#au-nombre').fill('TomaOrdenes E2E');
+    await page.locator('#au-rol').selectOption('TomaOrdenes');
+    await page.locator('#au-pin').fill(firstPin);
+    const [dupPinRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/superadmin/usuarios') && r.request().method() === 'POST'),
+      page.locator('#admin-create-user-form button[type="submit"]').click()
+    ]);
+    expect(dupPinRes.status()).toBe(409);
+
+    // Crear TomaOrdenes con PIN único de 6 dígitos
+    let tomaPin = randomNonTrivialPin();
+    if (tomaPin === firstPin) tomaPin = String(Number(firstPin) + 1);
+    await page.locator('#au-pin').fill(tomaPin);
+    const [createTomaRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/superadmin/usuarios') && r.request().method() === 'POST'),
+      page.locator('#admin-create-user-form button[type="submit"]').click()
+    ]);
+    expect(createTomaRes.status()).toBe(201);
+    const tomaJson = await createTomaRes.json();
+    createdTomaOrdenesId = tomaJson.id;
+
+    // Verificar que TomaOrdenes recibe HTTP 403 al intentar iniciar sesión directa en /api/auth/login
+    const loginHeaders = TERMINAL_TOKEN ? { 'X-Terminal-Token': TERMINAL_TOKEN } : {};
+    const tomaLoginRes = await request.post('/api/auth/login', {
+      headers: loginHeaders,
+      data: { pin: tomaPin }
+    });
+    expect(tomaLoginRes.status()).toBe(403);
 
     const usrRow = page.locator('#admin-users-tbody tr', { hasText: 'Cajera Admin E2E' }).first();
     await expect(usrRow).toBeVisible({ timeout: 5000 });
@@ -454,12 +491,21 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     ]);
     expect(pinRes.status()).toBe(200);
 
-    // Desactivar
+    // Desactivar Cajera y TomaOrdenes
     const [estadoRes] = await Promise.all([
       page.waitForResponse((r) => r.url().includes(`/api/superadmin/usuarios/${createdCashierId}/estado`) && r.request().method() === 'PATCH'),
       editedRow.locator('button:has-text("Desactivar")').click()
     ]);
     expect(estadoRes.status()).toBe(200);
+
+    const tomaRow = page.locator('#admin-users-tbody tr', { hasText: 'TomaOrdenes E2E' }).first();
+    if (await tomaRow.isVisible().catch(() => false)) {
+      const [tomaEstadoRes] = await Promise.all([
+        page.waitForResponse((r) => r.url().includes(`/api/superadmin/usuarios/${createdTomaOrdenesId}/estado`) && r.request().method() === 'PATCH'),
+        tomaRow.locator('button:has-text("Desactivar")').click()
+      ]);
+      expect(tomaEstadoRes.status()).toBe(200);
+    }
   });
 
   test('7. Sistema y Soporte: Terminales, Impresoras, Soporte y Diagnóstico HA (SuperAdmin)', async () => {

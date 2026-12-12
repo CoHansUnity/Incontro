@@ -1940,7 +1940,7 @@ public sealed class FolioService
     private static async Task<FolioDto?> LoadFolioByIdAsync(SqlConnection conn, SqlTransaction? tx, int folioId, CancellationToken ct)
     {
         const string headSql = """
-            SELECT [Id], [NumeroFolioConsecutivo], [ClienteUuid], [TipoCanal], [Estado],
+            SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[ClienteUuid], f.[TipoCanal], f.[Estado],
                    [Subtotal], [Anticipo], [SaldoPendiente], [MetodoPago],
                    [FechaCreacion], [FechaCierre], [CajeraId],
                    [ClienteId], [ClienteNombre], [ClienteTelefono], [ClienteDireccion],

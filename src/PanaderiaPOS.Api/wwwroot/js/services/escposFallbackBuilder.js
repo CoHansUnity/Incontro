@@ -113,6 +113,13 @@ function isTakeout(canal) {
 }
 
 function parseTransferNotes(folio) {
+  const tdPagos = folio?.ticketDocument?.pagos;
+  if (tdPagos) {
+    return {
+      monto: tdPagos.montoTransferido !== null && tdPagos.montoTransferido !== undefined ? Number(tdPagos.montoTransferido) : null,
+      propina: tdPagos.propinaRepartidor !== null && tdPagos.propinaRepartidor !== undefined ? Number(tdPagos.propinaRepartidor) : null
+    };
+  }
   let monto = folio?.montoTransferido !== null && folio?.montoTransferido !== undefined
     ? Number(folio.montoTransferido)
     : null;

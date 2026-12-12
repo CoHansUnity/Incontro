@@ -86,7 +86,8 @@ public sealed record EjecutarCorteRequest(
 
 public sealed record EjecutarCorteResponse(
     CorteResumenDto Corte,
-    string? AdvertenciaPendientes);
+    string? AdvertenciaPendientes,
+    TicketDocumentDto? TicketDocument = null);
 
 public sealed record MovimientoInternoDto(
     int Id,

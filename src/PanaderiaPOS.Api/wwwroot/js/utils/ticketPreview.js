@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=91';
-import { showToast } from '../ui/toast.js?v=91';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=92';
+import { showToast } from '../ui/toast.js?v=92';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -71,11 +71,12 @@ function isTakeoutChannel(canal) {
 }
 
 export function normalizeFolioForTicket(raw) {
+  const td = raw?.ticketDocument || null;
   const consecutivo = raw?.numeroFolioConsecutivo ?? raw?.consecutivo ?? null;
-  const total = Number(raw?.total ?? raw?.subtotal ?? 0);
-  const subtotal = Number(raw?.subtotal ?? raw?.total ?? 0);
-  const anticipo = Number(raw?.anticipo ?? 0);
-  const saldoPendiente = Number(raw?.saldoPendiente ?? Math.max(0, total - anticipo));
+  const total = Number(td?.totalesDesglose?.total ?? raw?.total ?? raw?.subtotal ?? 0);
+  const subtotal = Number(raw?.subtotal ?? td?.totalesDesglose?.total ?? raw?.total ?? 0);
+  const anticipo = Number(td?.totalesDesglose?.anticipo ?? raw?.anticipo ?? 0);
+  const saldoPendiente = Number(td?.totalesDesglose?.saldoPendiente ?? raw?.saldoPendiente ?? Math.max(0, total - anticipo));
   const detalles = Array.isArray(raw?.detalles)
     ? raw.detalles.map((d) => {
         const cantidad = Number(d.cantidad ?? 1);
@@ -119,20 +120,25 @@ export function normalizeFolioForTicket(raw) {
     tomadoPorNombre: raw?.tomadoPorNombre ?? null,
     estado: raw?.estado || 'Pagada',
     estadoPago: raw?.estadoPago || (saldoPendiente > 0 ? 'Anticipo' : 'Pagado'),
-    metodoPago: raw?.metodoPago || 'Efectivo',
+    metodoPago: td?.pagos?.formaPago || raw?.metodoPago || 'Efectivo',
     metodoPagoLiquidacion: raw?.metodoPagoLiquidacion ?? null,
-    pagos: Array.isArray(raw?.pagos) ? raw.pagos : [],
-    bancoTransferencia: raw?.bancoTransferencia ?? raw?.banco ?? null,
-    referenciaTransferencia: raw?.referenciaTransferencia ?? null,
+    pagos: Array.isArray(td?.pagos?.pagosDetalle) && td.pagos.pagosDetalle.length
+      ? td.pagos.pagosDetalle
+      : (Array.isArray(raw?.pagos) ? raw.pagos : []),
+    bancoTransferencia: td?.pagos?.bancoTransferencia ?? raw?.bancoTransferencia ?? raw?.banco ?? null,
+    referenciaTransferencia: td?.pagos?.referenciaTransferencia ?? raw?.referenciaTransferencia ?? null,
     notas: raw?.notas ?? null,
-    montoTransferido: raw?.montoTransferido ?? null,
-    propinaRepartidor: raw?.propinaRepartidor ?? null,
+    montoTransferido: td?.pagos?.montoTransferido ?? raw?.montoTransferido ?? null,
+    propinaRepartidor: td?.pagos?.propinaRepartidor ?? raw?.propinaRepartidor ?? null,
+    totalEnLetras: td?.totalesDesglose?.totalEnLetras ?? null,
+    pieLegal: Array.isArray(td?.pieLegal) ? td.pieLegal : null,
+    ticketDocument: td,
     subtotal,
     total,
     anticipo,
     saldoPendiente,
-    efectivoRecibido: raw?.efectivoRecibido ?? null,
-    cambio: raw?.cambio ?? null,
+    efectivoRecibido: td?.pagos?.efectivoRecibido ?? raw?.efectivoRecibido ?? null,
+    cambio: td?.pagos?.cambio ?? raw?.cambio ?? null,
     detalles
   };
 }

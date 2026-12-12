@@ -30,25 +30,33 @@ public static class ImpresoraEndpoints
         app.MapGet("/api/folios/{id:int}/escpos", async (
             int id,
             ImpresoraService service,
+            ILoggerFactory loggerFactory,
             CancellationToken ct) =>
         {
             var found = await service.GetFolioWithCashierAsync(id, ct);
             if (found is null)
                 return Results.NotFound(new { message = "Folio no encontrado." });
 
+            ILogger logger = loggerFactory.CreateLogger("ImpresoraEndpoints");
             ImpresoraConfigDto cfg = await service.GetConfigAsync(ct);
             byte[] raw = EscPosPayloadBuilder.BuildFolioTicketBytes(
                 found.Value.Folio,
                 found.Value.CajeraNombre,
                 cfg.CorteParcial,
-                cfg.ImprimirComandas);
+                cfg.ImprimirComandas,
+                logger);
+            TicketDocumentDto doc = EscPosPayloadBuilder.BuildFolioTicketDocument(
+                found.Value.Folio,
+                found.Value.CajeraNombre,
+                logger);
 
             return Results.Ok(new EscPosFolioResponse(
                 Convert.ToBase64String(raw),
                 cfg.IpImpresora,
                 cfg.Puerto,
                 cfg.ModoImpresion,
-                found.Value.Folio.NumeroFolioConsecutivo));
+                found.Value.Folio.NumeroFolioConsecutivo,
+                doc));
         })
         .WithTags("Impresora")
         .RequireAuthorization("PosAccess");
@@ -64,12 +72,14 @@ public static class ImpresoraEndpoints
 
             ImpresoraConfigDto cfg = await service.GetConfigAsync(ct);
             byte[] raw = EscPosPayloadBuilder.BuildCorteBytes(corte);
+            TicketDocumentDto doc = EscPosPayloadBuilder.BuildCorteTicketDocument(corte);
 
             return Results.Ok(new EscPosCorteResponse(
                 Convert.ToBase64String(raw),
                 cfg.IpImpresora,
                 cfg.Puerto,
-                cfg.ModoImpresion));
+                cfg.ModoImpresion,
+                doc));
         })
         .WithTags("Impresora")
         .RequireAuthorization("PosAccess");

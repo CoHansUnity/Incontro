@@ -160,11 +160,16 @@ public static class EscPosTicketBuilder
         WriteLine(FormatTotal("TOTAL:", $"${req.Subtotal:0.00}"));
         WriteBytes(BoldOff);
 
-        foreach (string line in WrapText($"SON: {ConvertAmountToSpanishWords(req.Subtotal)}", LineWidth))
+        string totalLetras = !string.IsNullOrWhiteSpace(req.TicketDocument?.TotalesDesglose?.TotalEnLetras)
+            ? req.TicketDocument.TotalesDesglose.TotalEnLetras
+            : ConvertAmountToSpanishWords(req.Subtotal);
+        foreach (string line in WrapText($"SON: {totalLetras}", LineWidth))
             WriteLine(line);
 
         WriteLine(new string('-', LineWidth));
-        string metodo = string.IsNullOrWhiteSpace(req.MetodoPago) ? "Efectivo" : req.MetodoPago.Trim();
+        string metodo = !string.IsNullOrWhiteSpace(req.TicketDocument?.Pagos?.FormaPago)
+            ? req.TicketDocument.Pagos.FormaPago.Trim()
+            : (string.IsNullOrWhiteSpace(req.MetodoPago) ? "Efectivo" : req.MetodoPago.Trim());
         string metodoDisplay = string.Equals(metodo, "Transferencia", StringComparison.OrdinalIgnoreCase)
             ? "Transferencia"
             : metodo.ToUpperInvariant();

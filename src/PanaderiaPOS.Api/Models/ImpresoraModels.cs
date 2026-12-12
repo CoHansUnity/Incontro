@@ -25,13 +25,15 @@ public sealed record EscPosFolioResponse(
     string PrinterIp,
     int PrinterPort,
     string ModoImpresion,
-    int Folio);
+    int Folio,
+    TicketDocumentDto? TicketDocument = null);
 
 public sealed record EscPosCorteResponse(
     string Base64,
     string PrinterIp,
     int PrinterPort,
-    string ModoImpresion);
+    string ModoImpresion,
+    TicketDocumentDto? TicketDocument = null);
 
 public sealed record ForwardRemotePrintRequest(
     string Base64,

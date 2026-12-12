@@ -23,9 +23,10 @@ public static class FolioEndpoints
             try
             {
                 (FolioDto folio, bool deduplicated) = await folioService.CreateFolioAsync(req, cajeraId, operatorName, ct);
+                TicketDocumentDto ticketDocument = EscPosPayloadBuilder.BuildFolioTicketDocument(folio, operatorName);
                 return deduplicated
-                    ? Results.Ok(new { folio, deduplicated = true })
-                    : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
+                    ? Results.Ok(new { folio, deduplicated = true, ticketDocument })
+                    : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false, ticketDocument });
             }
             catch (FolioConcurrenciaException ex)
             {
@@ -486,9 +487,10 @@ public static class FolioEndpoints
             try
             {
                 (FolioDto folio, bool deduplicated) = await folioService.CreateFolioAsync(req, cajeraId, operatorName, ct);
+                TicketDocumentDto ticketDocument = EscPosPayloadBuilder.BuildFolioTicketDocument(folio, operatorName);
                 return deduplicated
-                    ? Results.Ok(new { folio, deduplicated = true })
-                    : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false });
+                    ? Results.Ok(new { folio, deduplicated = true, ticketDocument })
+                    : Results.Created($"/api/folios/{folio.Id}", new { folio, deduplicated = false, ticketDocument });
             }
             catch (FolioConcurrenciaException ex)
             {

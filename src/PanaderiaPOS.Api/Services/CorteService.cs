@@ -144,7 +144,7 @@ public sealed class CorteService
             ? $"Atención: quedaron {saved.FoliosPendientesCount} folio(s) pendientes (EnRuta/Abierta) sin liquidar."
             : null;
 
-        return new EjecutarCorteResponse(saved, warning);
+        return new EjecutarCorteResponse(saved, warning, EscPosPayloadBuilder.BuildCorteTicketDocument(saved));
     }
 
     public async Task<IReadOnlyList<CorteResumenDto>> GetHistorialAsync(

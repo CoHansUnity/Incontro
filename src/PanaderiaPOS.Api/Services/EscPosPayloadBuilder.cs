@@ -29,7 +29,8 @@ public static class EscPosPayloadBuilder
         FolioDto folio,
         string? cajeraNombre,
         bool corteParcial = true,
-        bool imprimirComandas = true)
+        bool imprimirComandas = true,
+        ILogger? logger = null)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         Encoding cp850 = Encoding.GetEncoding(850);
@@ -250,7 +251,10 @@ public static class EscPosPayloadBuilder
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    logger?.LogWarning(ex, "Error al parsear DetallesPastelJson para Folio #{NumeroFolio}", folio.NumeroFolioConsecutivo);
+                }
             }
         }
 
@@ -377,6 +381,169 @@ public static class EscPosPayloadBuilder
 
         WriteBytes(CutPaper);
         return ms.ToArray();
+    }
+
+    public static TicketDocumentDto BuildFolioTicketDocument(
+        FolioDto folio,
+        string? cajeraNombre,
+        ILogger? logger = null)
+    {
+        var encabezado = new TicketEncabezadoDto(
+            "INCONTRO",
+            "IMA9612046S8",
+            [
+                "FRAY ANDRES DE URDANETA NO. 1970-B",
+                "COL. JARDINES DE LA CRUZ 2DA. SECCION",
+                "GUADALAJARA, JALISCO, MEXICO CP 44950"
+            ]);
+
+        bool isDomicilio = string.Equals(folio.CasoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(folio.TipoCanal, "Domicilio", StringComparison.OrdinalIgnoreCase);
+
+        var pastelLineas = new List<string>();
+        if (string.Equals(folio.CasoOperativo, "PasteleriaEspecial", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(folio.DetallesPastelJson))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(folio.DetallesPastelJson);
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    string val = prop.Value.GetString() ?? prop.Value.ToString();
+                    if (!string.IsNullOrWhiteSpace(val))
+                        pastelLineas.Add($"{prop.Name.ToUpperInvariant()}: {val}");
+                }
+            }
+            catch (Exception ex)
+            {
+                logger?.LogWarning(ex, "Error al parsear DetallesPastelJson en BuildFolioTicketDocument para Folio #{NumeroFolio}", folio.NumeroFolioConsecutivo);
+            }
+        }
+
+        var meta = new TicketMetadatosFolioDto(
+            $"#{folio.NumeroFolioConsecutivo:D4}",
+            folio.FechaCreacion.ToString("dd/MM/yyyy hh:mm:ss tt", CultureInfo.InvariantCulture),
+            string.IsNullOrWhiteSpace(cajeraNombre) ? "Cajera" : cajeraNombre.Trim(),
+            string.IsNullOrWhiteSpace(folio.TomadoPorNombre) ? (string.IsNullOrWhiteSpace(cajeraNombre) ? "Cajera" : cajeraNombre.Trim()) : folio.TomadoPorNombre.Trim(),
+            folio.TipoCanal,
+            folio.NumeroMesa,
+            isDomicilio,
+            folio.ClienteNombre,
+            folio.ClienteTelefono,
+            folio.ClienteDireccion,
+            folio.EsProgramado,
+            folio.FechaHoraEntrega?.ToString("dd/MM/yyyy hh:mm tt", CultureInfo.InvariantCulture),
+            folio.CasoOperativo,
+            pastelLineas,
+            folio.RequiereFactura,
+            folio.FacturaNombre,
+            folio.FacturaTelefono,
+            folio.Estado);
+
+        var partidas = folio.Detalles.Select(d => new TicketPartidaDto(
+            d.Cantidad,
+            d.ProductoNombre ?? "Artículo",
+            d.DescripcionLibre,
+            d.PrecioUnitario,
+            d.Importe,
+            d.DestinoImpresion ?? "Cocina")).ToList();
+
+        string? saldoEtiqueta = null;
+        if (folio.Anticipo > 0m && folio.SaldoPendiente > 0m)
+            saldoEtiqueta = "SALDO PENDIENTE:";
+        else if (folio.SaldoPendiente > 0m)
+            saldoEtiqueta = isDomicilio ? "TOTAL A COBRAR:" : "POR COBRAR:";
+
+        var totales = new TicketTotalesDesgloseDto(
+            folio.Subtotal,
+            ConvertAmountToSpanishWords(folio.Subtotal),
+            folio.Anticipo,
+            folio.SaldoPendiente,
+            saldoEtiqueta);
+
+        var (montoTransferido, propinaRepartidor) = ParseTransferNotes(folio.Notas);
+        var pagosDetalle = (folio.Pagos ?? [])
+            .Select(p => new TicketPagoItemDto(p.MetodoPago, p.Monto))
+            .ToList();
+
+        string formaPago = pagosDetalle.Count > 1
+            ? string.Join(" / ", pagosDetalle.Select(p => p.MetodoPago).Distinct(StringComparer.OrdinalIgnoreCase))
+            : (folio.MetodoPagoLiquidacion ?? folio.MetodoPago ?? "Efectivo");
+
+        var pagos = new TicketPagosDto(
+            formaPago,
+            pagosDetalle,
+            folio.EfectivoRecibido,
+            folio.Cambio,
+            montoTransferido,
+            propinaRepartidor ?? 0m,
+            folio.BancoTransferencia,
+            folio.ReferenciaTransferencia,
+            folio.PagoConEfectivo,
+            folio.VueltoDomicilio);
+
+        var pie = new List<string> { "ESTE NO ES UN COMPROBANTE FISCAL", "GRACIAS POR SU PREFERENCIA" };
+        if (folio.RequiereFactura)
+            pie.Insert(0, "*** FACTURA SOLICITADA ***");
+
+        return new TicketDocumentDto("Folio", encabezado, meta, partidas, totales, pagos, pie, null);
+    }
+
+    public static TicketDocumentDto BuildCorteTicketDocument(CorteResumenDto corte)
+    {
+        var encabezado = new TicketEncabezadoDto(
+            "INCONTRO",
+            "IMA9612046S8",
+            [
+                "FRAY ANDRES DE URDANETA NO. 1970-B",
+                "COL. JARDINES DE LA CRUZ 2DA. SECCION",
+                "GUADALAJARA, JALISCO, MEXICO CP 44950"
+            ]);
+
+        decimal totalGeneral = corte.TotalEfectivo + corte.TotalTransferencia + corte.TotalTarjeta;
+        decimal efectivoEsperado = corte.EfectivoEsperado > 0m || corte.FondoInicial > 0m || corte.EntradasEfectivo > 0m || corte.SalidasEfectivo > 0m
+            ? corte.EfectivoEsperado
+            : (corte.FondoInicial + corte.TotalEfectivo + corte.EntradasEfectivo - corte.SalidasEfectivo);
+
+        var corteResumen = new TicketCorteResumenDto(
+            corte.Id,
+            string.Equals(corte.TipoCorte, "Z", StringComparison.OrdinalIgnoreCase) ? "Z" : "X",
+            corte.TurnoEtiqueta,
+            corte.FechaCorte.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+            corte.Usuario,
+            corte.FolioInicial,
+            corte.FolioFinal,
+            corte.FoliosPagadosCount,
+            corte.FoliosPendientesCount,
+            corte.FoliosCanceladosCount,
+            corte.FondoInicial,
+            corte.TotalMostrador,
+            corte.TotalDomicilio,
+            corte.TotalEfectivo,
+            corte.TotalTransferencia,
+            corte.TotalTarjeta,
+            corte.TotalPrecioAbierto,
+            totalGeneral,
+            corte.EntradasEfectivo,
+            corte.SalidasEfectivo,
+            efectivoEsperado,
+            corte.FondoSalidaContado,
+            corte.Diferencia,
+            corte.TotalFacturacionDescontada,
+            corte.FacturasPedidas ?? [],
+            corte.SaldosPendientesPorCobrar,
+            corte.FoliosConSaldoPendienteCount,
+            corte.Notas);
+
+        return new TicketDocumentDto(
+            "Corte",
+            encabezado,
+            null,
+            [],
+            null,
+            null,
+            ["DOCUMENTO DE CONTROL INTERNO", "INCONTRO POS"],
+            corteResumen);
     }
 
     public static byte[] BuildCorteBytes(CorteResumenDto corte)

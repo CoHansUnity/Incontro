@@ -32,7 +32,8 @@ public sealed record PrintTicketRequest(
     string? TitularTransferencia = null,
     bool TransferenciaVerificada = true,
     decimal? EfectivoRecibido = null,
-    decimal? Cambio = null);
+    decimal? Cambio = null,
+    AgentTicketDocumentDto? TicketDocument = null);
 
 public sealed record PrintCorteRequest(
     string TipoCorte,
@@ -59,4 +60,27 @@ public sealed record PrintCorteRequest(
     decimal? DeclaradoEfectivo = null,
     decimal? DeclaradoTarjeta = null,
     decimal? DeclaradoTransferencia = null,
-    decimal? DeclaradoOtros = null);
+    decimal? DeclaradoOtros = null,
+    AgentTicketDocumentDto? TicketDocument = null);
+
+public sealed record AgentTicketTotalesDto(
+    decimal Total,
+    string TotalEnLetras,
+    decimal Anticipo,
+    decimal SaldoPendiente,
+    string? SaldoEtiqueta);
+
+public sealed record AgentTicketPagosDto(
+    string FormaPago,
+    decimal? EfectivoRecibido,
+    decimal? Cambio,
+    decimal? MontoTransferido,
+    decimal PropinaRepartidor,
+    string? BancoTransferencia,
+    string? ReferenciaTransferencia);
+
+public sealed record AgentTicketDocumentDto(
+    string TipoDocumento,
+    AgentTicketTotalesDto? TotalesDesglose = null,
+    AgentTicketPagosDto? Pagos = null,
+    IReadOnlyList<string>? PieLegal = null);

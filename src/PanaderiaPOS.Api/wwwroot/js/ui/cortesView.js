@@ -5,13 +5,13 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=91';
-import { verificarTransferencia } from '../api/folioApi.js?v=91';
-import { printCorteByConfig } from '../services/printClient.js?v=91';
-import { showToast } from './toast.js?v=91';
-import { uiModal } from './uiModal.js?v=91';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=91';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=91';
+} from '../api/corteApi.js?v=92';
+import { verificarTransferencia } from '../api/folioApi.js?v=92';
+import { printCorteByConfig } from '../services/printClient.js?v=92';
+import { showToast } from './toast.js?v=92';
+import { uiModal } from './uiModal.js?v=92';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=92';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=92';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -598,6 +598,9 @@ export async function mountPosCortesPanel(container) {
       if (tipo === 'Z') {
         try { localStorage.removeItem('incontro_turno_local'); } catch {}
         window.dispatchEvent(new CustomEvent('incontro:corte-z-completado'));
+      }
+      if (res?.ticketDocument && res?.corte) {
+        res.corte.ticketDocument = res.ticketDocument;
       }
       currentPreview = res.corte;
       renderCorteSummaryBox(summaryBox, res.corte);

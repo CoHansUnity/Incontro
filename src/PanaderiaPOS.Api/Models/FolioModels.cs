@@ -72,6 +72,21 @@ public sealed record LiquidarFolioRequest(
     decimal? Cambio = null,
     IReadOnlyList<FolioPagoInput>? Pagos = null);
 
+public sealed record LiquidarLoteRequest(
+    IReadOnlyList<int> FolioIds,
+    string MetodoPago = "Efectivo",
+    string? ClientRequestId = null,
+    string? Motivo = null,
+    string? BancoTransferencia = null,
+    string? ReferenciaTransferencia = null,
+    string? TitularTransferencia = null,
+    bool TransferenciaVerificada = true);
+
+public sealed record LiquidarLoteResponse(
+    int LiquidadasCount,
+    decimal TotalLiquidado,
+    IReadOnlyList<FolioDto> Folios);
+
 public sealed record EditarFolioRequest(
     string Motivo,
     string? TipoCanal,

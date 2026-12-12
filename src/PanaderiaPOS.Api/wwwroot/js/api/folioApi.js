@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=88';
+import { apiRequest } from './httpClient.js?v=89';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -49,6 +49,13 @@ export async function liquidarFolio(id, metodoOrPayload, motivo = '') {
   return apiRequest(`/api/folios/${id}/liquidar`, {
     method: 'POST',
     body: JSON.stringify(bodyObj)
+  });
+}
+
+export async function liquidarFoliosLote(payload) {
+  return apiRequest('/api/folios/liquidar-lote', {
+    method: 'POST',
+    body: JSON.stringify(payload)
   });
 }
 

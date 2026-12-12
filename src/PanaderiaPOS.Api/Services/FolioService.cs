@@ -760,6 +760,140 @@ public sealed class FolioService
         }
     }
 
+    public async Task<LiquidarLoteResponse> LiquidarLoteAsync(
+        LiquidarLoteRequest req,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        if (req.FolioIds is null || req.FolioIds.Count == 0)
+            throw new ArgumentException("Debes seleccionar al menos un folio para liquidar.");
+
+        var distinctIds = req.FolioIds.Where(id => id > 0).Distinct().ToList();
+        if (distinctIds.Count == 0)
+            throw new ArgumentException("Los IDs de folios seleccionados no son válidos.");
+
+        if (!ValidMetodosPago.Contains(req.MetodoPago))
+            throw new ArgumentException("MetodoPago debe ser 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+
+        string metodoPago = NormalizeMetodoPago(req.MetodoPago);
+        bool isCash = string.Equals(metodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase);
+        bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
+        string? banco = NormalizeBancoName(req.BancoTransferencia);
+        string? referencia = NullIfEmpty(req.ReferenciaTransferencia);
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+
+        try
+        {
+            TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, tx, ct);
+            if (openTurno is null)
+                throw new TurnoNoAbiertoException();
+
+            if (banco is not null)
+            {
+                await EnsureBancoExistsAsync(conn, tx, banco, ct);
+            }
+
+            const string updSql = """
+                UPDATE [pos].[Folios]
+                SET [SaldoPendiente] = 0,
+                    [Estado] = N'Pagada',
+                    [EstadoPago] = N'Pagado',
+                    [FechaCierre] = ISNULL([FechaCierre], SYSDATETIME()),
+                    [FechaLiquidacion] = GETUTCDATE(),
+                    [MetodoPagoLiquidacion] = @MetodoPago,
+                    [BancoLiquidacion] = @Banco,
+                    [ReferenciaLiquidacion] = @Referencia,
+                    [UsuarioLiquidacion] = @Usuario,
+                    [EfectivoRecibido] = CASE WHEN @IsCash = 1 THEN [SaldoPendiente] ELSE [EfectivoRecibido] END,
+                    [Cambio] = CASE WHEN @IsCash = 1 THEN 0 ELSE [Cambio] END,
+                    [BancoTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Banco, [BancoTransferencia]) ELSE [BancoTransferencia] END,
+                    [ReferenciaTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Referencia, [ReferenciaTransferencia]) ELSE [ReferenciaTransferencia] END,
+                    [TitularTransferencia] = CASE WHEN @IsTransfer = 1 THEN COALESCE(@Titular, [TitularTransferencia]) ELSE [TitularTransferencia] END,
+                    [TransferenciaVerificada] = CASE WHEN @IsTransfer = 1 THEN @Verificada ELSE [TransferenciaVerificada] END
+                WHERE [Id] = @Id;
+                """;
+
+            const string insertPagoSql = """
+                INSERT INTO [pos].[FolioPagos]
+                    ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [Banco], [Referencia])
+                VALUES
+                    (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 0, GETUTCDATE(), @UsuarioNombre, @Banco, @Referencia);
+                """;
+
+            decimal totalLiquidado = 0m;
+            var updatedFolios = new List<FolioDto>(distinctIds.Count);
+
+            foreach (int folioId in distinctIds)
+            {
+                FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                    ?? throw new KeyNotFoundException($"Folio #{folioId} no encontrado.");
+
+                if (before.Estado == "Cancelada")
+                    throw new InvalidOperationException($"El folio #{before.NumeroFolioConsecutivo} está cancelado y no se puede liquidar.");
+
+                if (before.SaldoPendiente <= 0m && before.EstadoPago == "Pagado" && before.Estado == "Pagada")
+                    throw new InvalidOperationException($"El folio #{before.NumeroFolioConsecutivo} ya se encuentra liquidado al 100%.");
+
+                decimal saldo = before.SaldoPendiente > 0m ? before.SaldoPendiente : before.Subtotal;
+
+                await using (var cmd = new SqlCommand(updSql, conn, tx))
+                {
+                    cmd.Parameters.AddWithValue("@Id", folioId);
+                    cmd.Parameters.AddWithValue("@MetodoPago", metodoPago);
+                    cmd.Parameters.AddWithValue("@IsCash", isCash);
+                    cmd.Parameters.AddWithValue("@IsTransfer", isTransfer);
+                    cmd.Parameters.AddWithValue("@Banco", (object?)banco ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Referencia", (object?)referencia ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Titular", (object?)NullIfEmpty(req.TitularTransferencia) ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Verificada", req.TransferenciaVerificada);
+                    cmd.Parameters.AddWithValue("@Usuario", usuario);
+                    await cmd.ExecuteNonQueryAsync(ct);
+                }
+
+                await using (var pCmd = new SqlCommand(insertPagoSql, conn, tx))
+                {
+                    pCmd.Parameters.AddWithValue("@FolioId", folioId);
+                    pCmd.Parameters.AddWithValue("@MetodoPago", metodoPago);
+                    pCmd.Parameters.AddWithValue("@Monto", saldo);
+                    pCmd.Parameters.AddWithValue("@MontoRecibido", isCash ? saldo : DBNull.Value);
+                    pCmd.Parameters.AddWithValue("@Cambio", isCash ? 0m : DBNull.Value);
+                    pCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
+                    pCmd.Parameters.AddWithValue("@Banco", (object?)banco ?? DBNull.Value);
+                    pCmd.Parameters.AddWithValue("@Referencia", (object?)referencia ?? DBNull.Value);
+                    await pCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                totalLiquidado += saldo;
+                FolioDto? updated = await LoadFolioByIdAsync(conn, tx, folioId, ct);
+                if (updated is not null)
+                {
+                    await InsertAuditoriaAsync(
+                        conn,
+                        tx,
+                        folioId,
+                        "LIQUIDACION_LOTE",
+                        JsonSerializer.Serialize(before),
+                        JsonSerializer.Serialize(updated),
+                        string.IsNullOrWhiteSpace(req.Motivo) ? $"Liquidación en lote ({metodoPago})" : req.Motivo.Trim(),
+                        usuario,
+                        ct);
+                    updatedFolios.Add(updated);
+                }
+            }
+
+            await tx.CommitAsync(ct);
+            return new LiquidarLoteResponse(updatedFolios.Count, totalLiquidado, updatedFolios);
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
     public async Task<FolioDto> EditarFolioAsync(
         int folioId,
         EditarFolioRequest req,

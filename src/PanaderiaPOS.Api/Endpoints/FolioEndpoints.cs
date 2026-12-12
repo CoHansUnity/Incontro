@@ -288,6 +288,33 @@ public static class FolioEndpoints
         group.MapPatch("/{id:int}/liquidar", HandleLiquidar).RequireAuthorization("PosAccess");
         group.MapPost("/{id:int}/liquidar", HandleLiquidar).RequireAuthorization("PosAccess");
 
+        group.MapPost("/liquidar-lote", async (
+            LiquidarLoteRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                LiquidarLoteResponse result = await folioService.LiquidarLoteAsync(req, operatorName, ct);
+                return Results.Ok(result);
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapPatch("/{id:int}/editar", async (
             int id,
             EditarFolioRequest req,

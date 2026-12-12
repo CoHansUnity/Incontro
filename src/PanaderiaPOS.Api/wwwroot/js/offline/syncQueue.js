@@ -1,5 +1,6 @@
-import { createCliente } from '../api/clientesApi.js?v=88';
-import { sqliteClient } from './sqliteClient.js?v=88';
+import { abrirTurnoCaja } from '../api/cajaApi.js?v=89';
+import { createCliente } from '../api/clientesApi.js?v=89';
+import { sqliteClient } from './sqliteClient.js?v=89';
 
 export class SyncQueue {
   async enqueue(entityType, entityLocalId, operation, payload) {
@@ -45,10 +46,47 @@ export class SyncQueue {
 
   async flushPendingFolios(createFolioFn) {
     if (!navigator.onLine) return { synced: 0 };
-    const entries = await this.listPending();
+    const priorityOf = (entry) => {
+      if (entry.entityType === 'TurnoCaja') return 0;
+      if (entry.entityType === 'Cliente') return 1;
+      if (entry.entityType === 'Folio') return 2;
+      return 3;
+    };
+    const entries = (await this.listPending()).sort((a, b) => {
+      const pa = priorityOf(a);
+      const pb = priorityOf(b);
+      if (pa !== pb) return pa - pb;
+      return Number(a.id || 0) - Number(b.id || 0);
+    });
     let synced = 0;
 
     for (const entry of entries) {
+      if (entry.entityType === 'TurnoCaja' && (entry.operation === 'OPEN' || entry.operation === 'POST')) {
+        try {
+          const payload = JSON.parse(entry.payloadJson);
+          const res = await abrirTurnoCaja(payload);
+          if (res?.turno) {
+            try {
+              localStorage.setItem('incontro_turno_local', JSON.stringify({
+                turno: res.turno,
+                fecha: new Date().toISOString().slice(0, 10),
+                ultimoCorteZId: res.ultimoCorteZId ?? null
+              }));
+            } catch {}
+          }
+          window.dispatchEvent(new CustomEvent('incontro:turno-sincronizado', { detail: res || null }));
+          await this.removeEntry(entry.id);
+          synced += 1;
+        } catch (err) {
+          if (err?.status === 409) {
+            await this.removeEntry(entry.id);
+            window.dispatchEvent(new CustomEvent('incontro:turno-sincronizado', { detail: err?.payload?.turnoActual || null }));
+            synced += 1;
+          }
+        }
+        continue;
+      }
+
       if (entry.entityType === 'Cliente' && entry.operation === 'CREATE') {
         try {
           const payload = JSON.parse(entry.payloadJson);

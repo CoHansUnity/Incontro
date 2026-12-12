@@ -127,6 +127,13 @@ public sealed record AgregarPartidasPedidoRequest(
     IReadOnlyList<ActualizarPartidaPrecioInput>? PreciosActualizados = null,
     string? Motivo = null);
 
+public sealed record ValidarPagoCajaRequest(
+    string? MetodoPagoFinal = null,
+    decimal? EfectivoRecibido = null,
+    decimal? Cambio = null,
+    string? BancoTransferencia = null,
+    string? ReferenciaTransferencia = null);
+
 public sealed record SolicitarFacturaRequest(
     string Nombre,
     string Telefono);
@@ -210,7 +217,9 @@ public sealed record FolioDto(
     string? RowVersion = null,
     string? NombreClienteOrden = null,
     int? UsuarioVendedorId = null,
-    string? VendedorNombre = null);
+    string? VendedorNombre = null,
+    bool ValidadoPorCaja = true,
+    string? MetodoPagoReportado = null);
 
 public sealed record ConfirmarEntregaResponse(
     FolioDto Folio,
@@ -264,7 +273,9 @@ public sealed record FolioRecienteDto(
     string? RowVersion = null,
     string? NombreClienteOrden = null,
     int? UsuarioVendedorId = null,
-    string? VendedorNombre = null);
+    string? VendedorNombre = null,
+    bool ValidadoPorCaja = true,
+    string? MetodoPagoReportado = null);
 
 public sealed record BancoDto(
     int Id,

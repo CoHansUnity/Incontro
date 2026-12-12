@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=105';
+import { apiRequest } from './httpClient.js?v=106';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -115,6 +115,17 @@ export async function agregarPartidasPedido(id, payload) {
   return apiRequest(`/api/folios/${id}/partidas`, {
     method: 'POST',
     body: JSON.stringify(payload)
+  });
+}
+
+export async function fetchPendientesValidacion() {
+  return apiRequest('/api/folios/pendientes-validacion');
+}
+
+export async function validarPagoFolioCaja(id, payload) {
+  return apiRequest(`/api/folios/${id}/validar-pago`, {
+    method: 'POST',
+    body: JSON.stringify(payload || {})
   });
 }
 

@@ -5,14 +5,14 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=105';
-import { verificarTransferencia } from '../api/folioApi.js?v=105';
-import { printCorteByConfig } from '../services/printClient.js?v=105';
-import { showToast } from './toast.js?v=105';
-import { uiModal } from './uiModal.js?v=105';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=105';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=105';
-import { createTablePagination } from '../utils/tablePagination.js?v=105';
+} from '../api/corteApi.js?v=106';
+import { verificarTransferencia } from '../api/folioApi.js?v=106';
+import { printCorteByConfig } from '../services/printClient.js?v=106';
+import { showToast } from './toast.js?v=106';
+import { uiModal } from './uiModal.js?v=106';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=106';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=106';
+import { createTablePagination } from '../utils/tablePagination.js?v=106';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -631,9 +631,17 @@ export async function mountPosCortesPanel(container) {
     const count = Number(preview?.foliosConSaldoPendienteCount ?? 0);
     const total = Number(preview?.saldosPendientesPorCobrar ?? 0);
     const domCount = Number(preview?.pendientesDomicilioCount ?? 0);
+    const valCount = Number(preview?.foliosPendientesValidacion ?? 0);
+    const parts = [];
     if (count > 0) {
       const domNote = domCount > 0 ? ` (incluyendo ${domCount} reparto(s) a domicilio)` : '';
-      pendingWarnText.textContent = `⚠ Atención: Hay ${count} pedido(s) Por Cobrar ($${total.toFixed(2)}) sin liquidar en caja${domNote}.`;
+      parts.push(`Hay ${count} pedido(s) Por Cobrar ($${total.toFixed(2)}) sin liquidar en caja${domNote}.`);
+    }
+    if (valCount > 0) {
+      parts.push(`Hay ${valCount} orden(es) de Toma de Órdenes pendientes de validar pago en caja.`);
+    }
+    if (parts.length > 0) {
+      pendingWarnText.textContent = `⚠ Atención: ${parts.join(' ')}`;
       pendingWarnBanner.classList.remove('hidden');
     } else {
       pendingWarnBanner.classList.add('hidden');

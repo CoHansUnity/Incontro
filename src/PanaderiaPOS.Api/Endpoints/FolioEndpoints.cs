@@ -50,6 +50,49 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/pendientes-validacion", async (FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<FolioDto> list = await folioService.GetPendientesValidacionAsync(ct);
+            return Results.Ok(list);
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/{id:int}/validar-pago", async (
+            int id,
+            ValidarPagoCajaRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out int cajeraId))
+                return Results.Unauthorized();
+
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.ValidarPagoCajaAsync(id, req, cajeraId, operatorName, ct);
+                TicketDocumentDto ticketDocument = EscPosPayloadBuilder.BuildFolioTicketDocument(updated, operatorName);
+                return Results.Ok(new { folio = updated, ticketDocument });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapGet("/facturas-pendientes", async (FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<FacturaPendienteDto> list = await folioService.GetFacturasPendientesAsync(ct);

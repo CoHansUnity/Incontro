@@ -297,13 +297,29 @@ public static class EscPosPayloadBuilder
         WriteLine();
 
         bool isMesaAbierta = string.Equals(folio.EstadoPago, "AbiertaMesa", StringComparison.OrdinalIgnoreCase);
-        if (isMesaAbierta)
+        bool isPendienteValidacion = string.Equals(folio.Estado, "PendienteValidacionCaja", StringComparison.OrdinalIgnoreCase);
+        bool soloComanda = isMesaAbierta || isPendienteValidacion;
+        if (soloComanda)
         {
             ms.SetLength(0);
         }
 
-        if (!imprimirComandas || folio.Detalles.Count == 0)
+        if ((!imprimirComandas && !isPendienteValidacion) || folio.Detalles.Count == 0)
         {
+            if (isPendienteValidacion)
+            {
+                WriteBytes(EscInit);
+                WriteBytes(AlignCenter);
+                WriteBytes(BoldOn);
+                WriteLine("PENDIENTE DE VALIDACION EN CAJA");
+                WriteBytes(BoldOff);
+                WriteBytes(AlignLeft);
+                WriteLine($"FOLIO: {folioNorm}   FECHA: {fechaStr}");
+                WriteLine($"VENDEDOR: {folio.VendedorNombre ?? cajero}");
+                if (!string.IsNullOrWhiteSpace(clienteOrden))
+                    WriteLine($"CLIENTE: {clienteOrden}");
+                WriteLine(new string('-', LineWidth));
+            }
             WriteBytes(corteParcial ? PartialCut : CutPaper);
             return ms.ToArray();
         }
@@ -321,12 +337,16 @@ public static class EscPosPayloadBuilder
 
         foreach ((string station, List<FolioDetalleDto> items) in stationGroups)
         {
-            if (!isMesaAbierta)
+            if (!soloComanda)
                 WriteBytes(corteParcial ? PartialCut : CutPaper);
 
             WriteBytes(EscInit);
             WriteBytes(AlignCenter);
             WriteBytes(BoldOn);
+            if (isPendienteValidacion)
+            {
+                WriteLine("PENDIENTE DE VALIDACION EN CAJA");
+            }
             if (!string.IsNullOrWhiteSpace(folio.NumeroMesa))
             {
                 WriteBytes(DoubleSizeOn);

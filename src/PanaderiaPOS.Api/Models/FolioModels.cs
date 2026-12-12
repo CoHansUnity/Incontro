@@ -38,7 +38,8 @@ public sealed record CreateFolioRequest(
     string? AutorizadoPorNombre = null,
     bool GuardarEnMesa = false,
     decimal? PorcentajeDescuento = null,
-    IReadOnlyList<FolioPagoInput>? Pagos = null);
+    IReadOnlyList<FolioPagoInput>? Pagos = null,
+    string? NombreClienteOrden = null);
 
 public sealed record FolioPagoInput(
     string MetodoPago,
@@ -205,7 +206,8 @@ public sealed record FolioDto(
     bool FacturaEmitida = false,
     string? FacturaNombre = null,
     string? FacturaTelefono = null,
-    string? RowVersion = null);
+    string? RowVersion = null,
+    string? NombreClienteOrden = null);
 
 public sealed record ConfirmarEntregaResponse(
     FolioDto Folio,
@@ -256,7 +258,8 @@ public sealed record FolioRecienteDto(
     bool FacturaEmitida = false,
     string? FacturaNombre = null,
     string? FacturaTelefono = null,
-    string? RowVersion = null);
+    string? RowVersion = null,
+    string? NombreClienteOrden = null);
 
 public sealed record BancoDto(
     int Id,

@@ -212,7 +212,7 @@ public sealed class FolioService
                     [CasoOperativo], [OrigenPedido], [EsProgramado], [FechaHoraEntrega], [NumeroMesa],
                     [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
                     [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
-                    [TomadoPorUsuarioId], [TomadoPorNombre]
+                    [TomadoPorUsuarioId], [TomadoPorNombre], [NombreClienteOrden]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
@@ -225,7 +225,7 @@ public sealed class FolioService
                     @CasoOperativo, @OrigenPedido, @EsProgramado, @FechaHoraEntrega, @NumeroMesa,
                     @PagoConEfectivo, @VueltoDomicilio, @RequiereFactura, @CondicionPago,
                     @DetallesPastelJson, @AutorizadoPorUsuarioId, @AutorizadoPorNombre,
-                    @TomadoPorUsuarioId, @TomadoPorNombre
+                    @TomadoPorUsuarioId, @TomadoPorNombre, @NombreClienteOrden
                 );
                 """;
 
@@ -295,6 +295,8 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@AutorizadoPorNombre", (object?)NullIfEmpty(req.AutorizadoPorNombre) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@TomadoPorUsuarioId", cajeraId);
                 cmd.Parameters.AddWithValue("@TomadoPorNombre", string.IsNullOrWhiteSpace(usuario) ? "Cajera" : usuario.Trim());
+                string? nombreClienteOrden = TruncateOptional(req.NombreClienteOrden, 120);
+                cmd.Parameters.AddWithValue("@NombreClienteOrden", (object?)nombreClienteOrden ?? DBNull.Value);
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
@@ -1147,7 +1149,8 @@ public sealed class FolioService
                    f.[EfectivoRecibido], f.[Cambio],
                    ISNULL(f.[RequiereFactura], 0) AS RequiereFactura,
                    ISNULL(f.[FacturaEmitida], 0) AS FacturaEmitida,
-                   f.[FacturaNombre], f.[FacturaTelefono]
+                   f.[FacturaNombre], f.[FacturaTelefono],
+                   f.[NombreClienteOrden]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
             WHERE CAST(f.[FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
@@ -1160,7 +1163,8 @@ public sealed class FolioService
             string Canal, string? MetodoPago, string EstadoPago, string Estado,
             decimal Subtotal, decimal Anticipo, decimal SaldoPendiente,
             decimal? EfectivoRecibido, decimal? Cambio,
-            bool RequiereFactura, bool FacturaEmitida, string? FacturaNombre, string? FacturaTelefono)>();
+            bool RequiereFactura, bool FacturaEmitida, string? FacturaNombre, string? FacturaTelefono,
+            string? NombreClienteOrden)>();
 
         await using (var cmd = new SqlCommand(sql, conn))
         {
@@ -1188,7 +1192,8 @@ public sealed class FolioService
                     !r.IsDBNull(16) && r.GetBoolean(16),
                     !r.IsDBNull(17) && r.GetBoolean(17),
                     r.IsDBNull(18) ? null : r.GetString(18),
-                    r.IsDBNull(19) ? null : r.GetString(19)));
+                    r.IsDBNull(19) ? null : r.GetString(19),
+                    r.IsDBNull(20) ? null : r.GetString(20)));
             }
         }
 
@@ -1252,7 +1257,8 @@ public sealed class FolioService
                 h.RequiereFactura,
                 h.FacturaEmitida,
                 h.FacturaNombre,
-                h.FacturaTelefono));
+                h.FacturaTelefono,
+                NombreClienteOrden: h.NombreClienteOrden));
         }
 
         return result;
@@ -1751,7 +1757,7 @@ public sealed class FolioService
                    [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
                    [TomadoPorUsuarioId], [TomadoPorNombre], [Entregado],
                    [FechaHoraConfirmacionEntrega], [EntregadoPorUsuarioId], [EntregadoPorNombre],
-                   [RowVersion]
+                   [RowVersion], [NombreClienteOrden]
             FROM [pos].[Folios]
             WHERE [Id] = @Id;
             """;
@@ -1813,7 +1819,8 @@ public sealed class FolioService
                 r.IsDBNull(45) ? null : r.GetDateTime(45),
                 r.IsDBNull(46) ? null : r.GetInt32(46),
                 r.IsDBNull(47) ? null : r.GetString(47),
-                RowVersion: r.IsDBNull(48) ? null : Convert.ToBase64String((byte[])r[48]));
+                RowVersion: r.IsDBNull(48) ? null : Convert.ToBase64String((byte[])r[48]),
+                NombreClienteOrden: r.IsDBNull(49) ? null : r.GetString(49));
         }
 
         const string detSql = """
@@ -2178,5 +2185,12 @@ public sealed class FolioService
             await tx.RollbackAsync(ct);
             throw;
         }
+    }
+
+    private static string? TruncateOptional(string? value, int maxLen)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string trimmed = value.Trim();
+        return trimmed.Length <= maxLen ? trimmed : trimmed[..maxLen];
     }
 }

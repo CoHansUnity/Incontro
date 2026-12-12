@@ -10,7 +10,7 @@ public static class UsuariosEndpoints
 {
     private static readonly HashSet<string> ValidRoles = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Cajera", "Administrador", "SuperAdmin"
+        "Cajera", "TomaOrdenes", "Administrador", "SuperAdmin"
     };
 
     private static readonly HashSet<string> TrivialPins = new(StringComparer.Ordinal)
@@ -106,14 +106,14 @@ public static class UsuariosEndpoints
 
             string? rol = NormalizeRole(req.Rol);
             if (rol is null)
-                return Results.BadRequest(new { message = "Rol inválido. Usa Cajera, Administrador o SuperAdmin." });
+                return Results.BadRequest(new { message = "Rol inválido. Usa Cajera, TomaOrdenes, Administrador o SuperAdmin." });
 
             if (!user.IsInRole("SuperAdmin") && string.Equals(rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
                 return ForbiddenSuperAdmin();
 
             string? username = NullIfEmpty(req.Username);
-            if (username is not null && rol == "Cajera")
-                return Results.BadRequest(new { message = "El rol Cajera no admite usuario remoto." });
+            if (username is not null && (rol == "Cajera" || rol == "TomaOrdenes"))
+                return Results.BadRequest(new { message = $"El rol {rol} no admite usuario remoto." });
 
             if (username is not null && (string.IsNullOrWhiteSpace(req.Password) || req.Password.Length < 8))
                 return Results.BadRequest(new { message = "La contraseña remota debe tener al menos 8 caracteres." });
@@ -153,14 +153,14 @@ public static class UsuariosEndpoints
 
             string? rol = NormalizeRole(req.Rol);
             if (rol is null)
-                return Results.BadRequest(new { message = "Rol inválido. Usa Cajera, Administrador o SuperAdmin." });
+                return Results.BadRequest(new { message = "Rol inválido. Usa Cajera, TomaOrdenes, Administrador o SuperAdmin." });
 
             if (!user.IsInRole("SuperAdmin") && string.Equals(rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
                 return ForbiddenSuperAdmin();
 
             string? username = NullIfEmpty(req.Username);
-            if (username is not null && rol == "Cajera")
-                return Results.BadRequest(new { message = "El rol Cajera no admite usuario remoto." });
+            if (username is not null && (rol == "Cajera" || rol == "TomaOrdenes"))
+                return Results.BadRequest(new { message = $"El rol {rol} no admite usuario remoto." });
 
             if (!string.IsNullOrWhiteSpace(req.Password) && req.Password.Length < 8)
                 return Results.BadRequest(new { message = "La contraseña remota debe tener al menos 8 caracteres." });

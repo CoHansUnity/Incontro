@@ -75,6 +75,10 @@ public static class EscPosPayloadBuilder
         bool isDomicilio = string.Equals(folio.CasoOperativo, "Domicilio", StringComparison.OrdinalIgnoreCase) ||
                            string.Equals(folio.TipoCanal, "Domicilio", StringComparison.OrdinalIgnoreCase);
         bool isDomicilioPorCobrar = isDomicilio && folio.SaldoPendiente > 0m;
+        string? clienteOrden = !string.IsNullOrWhiteSpace(folio.NombreClienteOrden)
+            ? folio.NombreClienteOrden.Trim()
+            : (!string.IsNullOrWhiteSpace(folio.ClienteNombre) ? folio.ClienteNombre.Trim() : null);
+
         if (isDomicilio)
         {
             WriteBytes(AlignCenter);
@@ -87,9 +91,9 @@ public static class EscPosPayloadBuilder
             WriteBytes(BoldOn);
             WriteBytes(DoubleSizeOn);
             int largeWidth = Math.Max(16, LineWidth / 2);
-            if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
+            if (!string.IsNullOrWhiteSpace(clienteOrden))
             {
-                foreach (string ln in WrapText($"CLIENTE: {folio.ClienteNombre}", largeWidth))
+                foreach (string ln in WrapText($"CLIENTE: {clienteOrden}", largeWidth))
                     WriteLine(ln);
             }
             if (!string.IsNullOrWhiteSpace(folio.ClienteTelefono))
@@ -112,14 +116,24 @@ public static class EscPosPayloadBuilder
             WriteLine("*** PARA LLEVAR ***");
             WriteBytes(BoldOff);
             WriteBytes(AlignLeft);
-            if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
-                WriteLine($"CLIENTE: {folio.ClienteNombre}");
+            if (!string.IsNullOrWhiteSpace(clienteOrden))
+            {
+                WriteBytes(BoldOn);
+                WriteLine($"CLIENTE: {clienteOrden}");
+                WriteBytes(BoldOff);
+            }
             if (!string.IsNullOrWhiteSpace(folio.ClienteTelefono))
                 WriteLine($"TEL: {folio.ClienteTelefono}");
         }
         else
         {
             WriteLine("CANAL: MOSTRADOR");
+            if (!string.IsNullOrWhiteSpace(clienteOrden))
+            {
+                WriteBytes(BoldOn);
+                WriteLine($"CLIENTE: {clienteOrden}");
+                WriteBytes(BoldOff);
+            }
         }
 
         WriteLine(new string('-', LineWidth));
@@ -341,8 +355,12 @@ public static class EscPosPayloadBuilder
             WriteLine($"ESTACION: {station}   FOLIO: {folioNorm}");
             WriteLine($"FECHA: {fechaStr}");
             WriteLine($"CAJERO: {cajero}");
-            if (!string.IsNullOrWhiteSpace(folio.ClienteNombre))
-                WriteLine($"CLIENTE: {folio.ClienteNombre}");
+            if (!string.IsNullOrWhiteSpace(clienteOrden))
+            {
+                WriteBytes(BoldOn);
+                WriteLine($"CLIENTE: {clienteOrden}");
+                WriteBytes(BoldOff);
+            }
             if (folio.PagoConEfectivo.HasValue)
             {
                 WriteBytes(BoldOn);
@@ -428,7 +446,7 @@ public static class EscPosPayloadBuilder
             folio.TipoCanal,
             folio.NumeroMesa,
             isDomicilio,
-            folio.ClienteNombre,
+            !string.IsNullOrWhiteSpace(folio.NombreClienteOrden) ? folio.NombreClienteOrden.Trim() : folio.ClienteNombre,
             folio.ClienteTelefono,
             folio.ClienteDireccion,
             folio.EsProgramado,

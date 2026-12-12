@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=103';
-import { showToast } from '../ui/toast.js?v=103';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=104';
+import { showToast } from '../ui/toast.js?v=104';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -101,7 +101,9 @@ export function normalizeFolioForTicket(raw) {
     numeroFolioConsecutivo: consecutivo,
     fechaCreacion: raw?.fechaCreacion || new Date().toISOString(),
     cajera: raw?.cajera || raw?.cajeraNombre || 'Cajera',
-    clienteNombre: raw?.clienteNombre ?? raw?.cliente ?? null,
+    clienteNombre: (raw?.nombreClienteOrden && String(raw.nombreClienteOrden).trim())
+      ? String(raw.nombreClienteOrden).trim()
+      : (raw?.clienteNombre ?? raw?.cliente ?? null),
     clienteTelefono: raw?.clienteTelefono ?? null,
     clienteDireccion: raw?.clienteDireccion ?? null,
     tipoCanal: raw?.canal || raw?.tipoCanal || 'Mostrador',

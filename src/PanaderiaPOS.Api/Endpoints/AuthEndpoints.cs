@@ -88,6 +88,13 @@ public static class AuthEndpoints
                     statusCode: StatusCodes.Status401Unauthorized);
             }
 
+            if (string.Equals(matchedUser.Rol, "TomaOrdenes", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Json(
+                    new { message = "El rol Toma de Órdenes opera mediante PIN dentro de un turno activo en caja." },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
             lockoutService.Reset(clientIp);
             (bool leaseOk, string? leaseCode, string? leaseMsg, OfflineLeaseDto? lease) =
                 await licenciaService.IssueLeaseAsync(terminalToken, matchedUser.Id, ct);
@@ -142,8 +149,7 @@ public static class AuthEndpoints
                 SELECT [Id], [Nombre], [PinHash], [Rol], [Activo], [Username], [PasswordHash]
                 FROM [admin].[Usuarios]
                 WHERE [Activo] = 1
-                  AND [Username] = @Username
-                  AND [Rol] IN (N'Administrador', N'SuperAdmin');
+                  AND [Username] = @Username;
                 """;
 
             await using var cmd = new SqlCommand(sql, conn);
@@ -163,7 +169,17 @@ public static class AuthEndpoints
                     r.IsDBNull(6) ? null : r.GetString(6));
             }
 
-            if (user is null || string.IsNullOrWhiteSpace(user.PasswordHash) ||
+            if (user is not null && string.Equals(user.Rol, "TomaOrdenes", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Json(
+                    new { message = "El rol Toma de Órdenes opera mediante PIN dentro de un turno activo en caja." },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            if (user is null ||
+                (!string.Equals(user.Rol, "Administrador", StringComparison.OrdinalIgnoreCase) &&
+                 !string.Equals(user.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase)) ||
+                string.IsNullOrWhiteSpace(user.PasswordHash) ||
                 !PinHasher.VerifyPin(request.Password, user.PasswordHash))
             {
                 lockoutService.RegisterFailure(clientIp);

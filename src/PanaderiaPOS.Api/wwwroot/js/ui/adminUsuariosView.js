@@ -4,17 +4,17 @@ import {
   createUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=103';
-import { showToast } from './toast.js?v=103';
-import { uiModal } from './uiModal.js?v=103';
-import { createTablePagination } from '../utils/tablePagination.js?v=103';
+} from '../api/usuariosApi.js?v=104';
+import { showToast } from './toast.js?v=104';
+import { uiModal } from './uiModal.js?v=104';
+import { createTablePagination } from '../utils/tablePagination.js?v=104';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
   '222222', '333333', '444444', '555555', '666666', '888888', '999999'
 ]);
 
-const OPERATIONAL_ROLES = ['Cajera', 'Administrador'];
+const OPERATIONAL_ROLES = ['Cajera', 'TomaOrdenes', 'Administrador'];
 
 export function mountAdminUsuariosPanel(containerEl) {
   if (!containerEl) return { reload: async () => {} };
@@ -40,6 +40,7 @@ export function mountAdminUsuariosPanel(containerEl) {
           <input id="au-nombre" type="text" class="input-compact" placeholder="Nombre completo *" required />
           <select id="au-rol" class="input-compact" required>
             <option value="Cajera">Cajera</option>
+            <option value="TomaOrdenes">Toma de Órdenes (Piso / Cocina)</option>
             <option value="Administrador">Administrador</option>
           </select>
           <input
@@ -191,8 +192,8 @@ export function mountAdminUsuariosPanel(containerEl) {
             }
           ],
           validate: (v) => {
-            if (v.rol === 'Cajera' && v.username) {
-              return 'El rol Cajera no admite usuario remoto. Déjalo vacío.';
+            if ((v.rol === 'Cajera' || v.rol === 'TomaOrdenes') && v.username) {
+              return `El rol ${v.rol} no admite usuario remoto. Déjalo vacío.`;
             }
             return null;
           }
@@ -202,7 +203,7 @@ export function mountAdminUsuariosPanel(containerEl) {
           await updateUsuario(u.id, {
             nombre: values.nombre,
             rol: values.rol,
-            username: values.rol === 'Cajera' ? null : (values.username || null)
+            username: (values.rol === 'Cajera' || values.rol === 'TomaOrdenes') ? null : (values.username || null)
           });
           showToast('Usuario actualizado', 'success');
           await reload();

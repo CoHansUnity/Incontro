@@ -131,7 +131,8 @@ public sealed class ImpresoraService
                    f.[CondicionPago], f.[DetallesPastelJson], f.[AutorizadoPorUsuarioId],
                    f.[AutorizadoPorNombre], f.[TomadoPorUsuarioId], f.[TomadoPorNombre],
                    ISNULL(f.[Entregado], 0), f.[FechaHoraConfirmacionEntrega],
-                   f.[EntregadoPorUsuarioId], f.[EntregadoPorNombre]
+                   f.[EntregadoPorUsuarioId], f.[EntregadoPorNombre],
+                   f.[NombreClienteOrden]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
             WHERE f.[Id] = @Id;
@@ -195,7 +196,8 @@ public sealed class ImpresoraService
                 r.GetBoolean(45),
                 r.IsDBNull(46) ? null : r.GetDateTime(46),
                 r.IsDBNull(47) ? null : r.GetInt32(47),
-                r.IsDBNull(48) ? null : r.GetString(48));
+                r.IsDBNull(48) ? null : r.GetString(48),
+                NombreClienteOrden: r.IsDBNull(49) ? null : r.GetString(49));
         }
 
         const string detSql = """

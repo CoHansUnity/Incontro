@@ -844,6 +844,17 @@
     <div class="confirm-venta-grid">
       <!-- Columna Izquierda: Resumen de la Orden -->
       <section class="confirm-venta-col confirm-venta-summary-col" aria-label="Resumen de la orden">
+        <div class="pos-cliente-orden-wrap">
+          <label for="pos-cliente-orden-nombre" class="pos-cliente-orden-label">Nombre del cliente / orden (opcional)</label>
+          <input
+            id="pos-cliente-orden-nombre"
+            type="text"
+            maxlength="120"
+            class="pos-cliente-orden-input"
+            placeholder="Ej. Mesa 4, Laura, Para llevar..."
+            autocomplete="off"
+          />
+        </div>
         <div id="confirm-venta-meta" class="confirm-venta-meta"></div>
         <div id="confirm-venta-items" class="confirm-venta-items"></div>
         <div id="confirm-venta-summary-totals" class="confirm-venta-totals"></div>

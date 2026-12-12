@@ -1,8 +1,9 @@
-import { fetchCortesHistorial } from '../api/corteApi.js?v=98';
-import { downloadExcelAdministrativo, fetchPedidosProduccion } from '../api/reportesApi.js?v=98';
-import { openCortePreviewModal } from '../utils/ticketPreview.js?v=98';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=98';
-import { showToast } from './toast.js?v=98';
+import { fetchCortesHistorial } from '../api/corteApi.js?v=99';
+import { downloadExcelAdministrativo, fetchPedidosProduccion } from '../api/reportesApi.js?v=99';
+import { openCortePreviewModal } from '../utils/ticketPreview.js?v=99';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=99';
+import { showToast } from './toast.js?v=99';
+import { createTablePagination } from '../utils/tablePagination.js?v=99';
 
 function fmtMxn(v) {
   return `$${Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -95,6 +96,7 @@ export async function mountReportesAdminPanel(container) {
     b.dataset.filter = opt.key;
     b.addEventListener('click', () => {
       activeTipoFilter = opt.key;
+      cortesPagination.resetPage();
       for (const btn of tipoFilterBtns) {
         const active = btn.dataset.filter === activeTipoFilter;
         btn.className = `btn btn-sm ${active ? 'btn-primary btn-auto' : 'btn-secondary'}`;
@@ -117,7 +119,16 @@ export async function mountReportesAdminPanel(container) {
   `;
 
   const cortesWrap = document.createElement('div');
-  cortesWrap.className = 'table-wrap';
+  cortesWrap.className = 'table-wrap audit-folios-scroll';
+  const cortesPagination = createTablePagination({
+    scrollWrap: cortesWrap,
+    itemLabel: 'cortes',
+    defaultPageSize: 50,
+    ariaLabel: 'Cortes por página',
+    onPageChange: () => renderCortesTable()
+  });
+  tipoFilterWrap.appendChild(cortesPagination.pageSizeWrap);
+
   const cortesTable = document.createElement('table');
   cortesTable.className = 'data-table';
   cortesTable.innerHTML = `
@@ -141,19 +152,30 @@ export async function mountReportesAdminPanel(container) {
   const cortesTbody = document.createElement('tbody');
   cortesTable.appendChild(cortesTbody);
   cortesWrap.appendChild(cortesTable);
-  cortesSection.append(cortesToolbar, kpiGrid, cortesWrap);
+  cortesSection.append(cortesToolbar, kpiGrid, cortesWrap, cortesPagination.paginationBar);
 
   // ========================================================
   // BLOQUE 2: Control de Pedidos y Producción
   // ========================================================
   const pedidosSection = document.createElement('section');
   pedidosSection.className = 'stack-sm';
+  const pedidosToolbar = document.createElement('div');
+  pedidosToolbar.className = 'toolbar';
   const pedidosTitle = document.createElement('h4');
   pedidosTitle.className = 'card-title';
   pedidosTitle.textContent = '2. Control de Pedidos y Producción';
 
   const pedidosWrap = document.createElement('div');
-  pedidosWrap.className = 'table-wrap';
+  pedidosWrap.className = 'table-wrap audit-folios-scroll';
+  const pedidosPagination = createTablePagination({
+    scrollWrap: pedidosWrap,
+    itemLabel: 'pedidos',
+    defaultPageSize: 50,
+    ariaLabel: 'Pedidos por página',
+    onPageChange: () => renderPedidosTable()
+  });
+  pedidosToolbar.append(pedidosTitle, pedidosPagination.pageSizeWrap);
+
   const pedidosTable = document.createElement('table');
   pedidosTable.className = 'data-table';
   pedidosTable.innerHTML = `
@@ -175,7 +197,7 @@ export async function mountReportesAdminPanel(container) {
   const pedidosTbody = document.createElement('tbody');
   pedidosTable.appendChild(pedidosTbody);
   pedidosWrap.appendChild(pedidosTable);
-  pedidosSection.append(pedidosTitle, pedidosWrap);
+  pedidosSection.append(pedidosToolbar, pedidosWrap, pedidosPagination.paginationBar);
 
   container.append(header, cortesSection, pedidosSection);
 
@@ -201,8 +223,10 @@ export async function mountReportesAdminPanel(container) {
     if (kpiV) kpiV.textContent = fmtMxn(totalVentas);
     if (kpiD) kpiD.textContent = fmtMxn(totalDiff);
 
+    const { pageItems } = cortesPagination.paginate(filtered);
+
     cortesTbody.innerHTML = '';
-    if (!filtered.length) {
+    if (!pageItems.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 12;
@@ -212,7 +236,7 @@ export async function mountReportesAdminPanel(container) {
       return;
     }
 
-    for (const c of filtered) {
+    for (const c of pageItems) {
       const tr = document.createElement('tr');
       const vals = [
         `#${c.id}`,
@@ -246,7 +270,8 @@ export async function mountReportesAdminPanel(container) {
 
   function renderPedidosTable() {
     pedidosTbody.innerHTML = '';
-    if (!loadedPedidos.length) {
+    const { pageItems } = pedidosPagination.paginate(loadedPedidos);
+    if (!pageItems.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 10;
@@ -256,7 +281,7 @@ export async function mountReportesAdminPanel(container) {
       return;
     }
 
-    for (const p of loadedPedidos) {
+    for (const p of pageItems) {
       const tr = document.createElement('tr');
       const prodParts = [];
       if (Number(p.minis) > 0) prodParts.push(`${p.minis} Minis`);
@@ -312,6 +337,8 @@ export async function mountReportesAdminPanel(container) {
       ]);
       loadedCortes = Array.isArray(cortesRes) ? cortesRes : [];
       loadedPedidos = Array.isArray(pedidosRes?.pedidos) ? pedidosRes.pedidos : [];
+      cortesPagination.resetPage();
+      pedidosPagination.resetPage();
       renderCortesTable();
       renderPedidosTable();
     } catch (err) {

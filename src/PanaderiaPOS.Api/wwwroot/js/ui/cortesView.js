@@ -5,13 +5,14 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=98';
-import { verificarTransferencia } from '../api/folioApi.js?v=98';
-import { printCorteByConfig } from '../services/printClient.js?v=98';
-import { showToast } from './toast.js?v=98';
-import { uiModal } from './uiModal.js?v=98';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=98';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=98';
+} from '../api/corteApi.js?v=99';
+import { verificarTransferencia } from '../api/folioApi.js?v=99';
+import { printCorteByConfig } from '../services/printClient.js?v=99';
+import { showToast } from './toast.js?v=99';
+import { uiModal } from './uiModal.js?v=99';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=99';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=99';
+import { createTablePagination } from '../utils/tablePagination.js?v=99';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -767,7 +768,7 @@ export async function mountAdminCortesPanel(container) {
   toolbar.append(title, controls);
 
   const wrap = document.createElement('div');
-  wrap.className = 'table-wrap';
+  wrap.className = 'table-wrap audit-folios-scroll';
   const table = document.createElement('table');
   table.className = 'data-table';
   table.innerHTML = `
@@ -788,6 +789,17 @@ export async function mountAdminCortesPanel(container) {
   const tbody = document.createElement('tbody');
   table.appendChild(tbody);
   wrap.appendChild(table);
+
+  let cachedHistorial = [];
+  const historialPagination = createTablePagination({
+    scrollWrap: wrap,
+    itemLabel: 'cortes',
+    defaultPageSize: 50,
+    ariaLabel: 'Cortes por página',
+    onPageChange: () => renderHistorialRows()
+  });
+  controls.insertBefore(historialPagination.pageSizeWrap, filterBtn);
+
   const transferencias = createTransferenciasSection(() => ({
     desde: desdeInput.value,
     hasta: hastaInput.value
@@ -796,49 +808,59 @@ export async function mountAdminCortesPanel(container) {
     desde: desdeInput.value,
     hasta: hastaInput.value
   }));
-  container.append(toolbar, auditoria.section, wrap, transferencias.section);
+  container.append(toolbar, auditoria.section, wrap, historialPagination.paginationBar, transferencias.section);
+
+  function renderHistorialRows() {
+    tbody.innerHTML = '';
+    const { pageItems } = historialPagination.paginate(cachedHistorial);
+    if (!pageItems.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 9;
+      td.textContent = 'No hay cortes registrados en el rango seleccionado.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    for (const r of pageItems) {
+      const tr = document.createElement('tr');
+      const vals = [
+        r.tipoCorte,
+        new Date(r.fechaCorte).toLocaleString(),
+        `#${r.folioInicial}-#${r.folioFinal}`,
+        `$${Number(r.totalMostrador).toFixed(2)}`,
+        `$${Number(r.totalDomicilio).toFixed(2)}`,
+        `$${Number(r.totalEfectivo).toFixed(2)}`,
+        `$${(Number(r.totalTransferencia) + Number(r.totalTarjeta)).toFixed(2)}`,
+        r.usuario
+      ];
+      for (const v of vals) {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      }
+      const actionTd = document.createElement('td');
+      const viewCorteBtn = document.createElement('button');
+      viewCorteBtn.type = 'button';
+      viewCorteBtn.className = 'btn btn-secondary btn-sm';
+      viewCorteBtn.textContent = 'Ver / Imprimir Corte 80mm';
+      viewCorteBtn.addEventListener('click', () => openCortePreviewModal(r));
+      actionTd.appendChild(viewCorteBtn);
+      tr.appendChild(actionTd);
+      tbody.appendChild(tr);
+    }
+  }
 
   async function loadHistorial() {
     tbody.innerHTML = '';
+    historialPagination.resetPage();
     try {
       const rows = await fetchCortesHistorial(desdeInput.value, hastaInput.value);
-      if (!rows.length) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 9;
-        td.textContent = 'No hay cortes registrados en el rango seleccionado.';
-        tr.appendChild(td);
-        tbody.appendChild(tr);
-      } else {
-        for (const r of rows) {
-          const tr = document.createElement('tr');
-          const vals = [
-            r.tipoCorte,
-            new Date(r.fechaCorte).toLocaleString(),
-            `#${r.folioInicial}-#${r.folioFinal}`,
-            `$${Number(r.totalMostrador).toFixed(2)}`,
-            `$${Number(r.totalDomicilio).toFixed(2)}`,
-            `$${Number(r.totalEfectivo).toFixed(2)}`,
-            `$${(Number(r.totalTransferencia) + Number(r.totalTarjeta)).toFixed(2)}`,
-            r.usuario
-          ];
-          for (const v of vals) {
-            const td = document.createElement('td');
-            td.textContent = v;
-            tr.appendChild(td);
-          }
-          const actionTd = document.createElement('td');
-          const viewCorteBtn = document.createElement('button');
-          viewCorteBtn.type = 'button';
-          viewCorteBtn.className = 'btn btn-secondary btn-sm';
-          viewCorteBtn.textContent = 'Ver / Imprimir Corte 80mm';
-          viewCorteBtn.addEventListener('click', () => openCortePreviewModal(r));
-          actionTd.appendChild(viewCorteBtn);
-          tr.appendChild(actionTd);
-          tbody.appendChild(tr);
-        }
-      }
+      cachedHistorial = Array.isArray(rows) ? rows : [];
+      renderHistorialRows();
     } catch (err) {
+      cachedHistorial = [];
+      historialPagination.setEmpty();
       showToast(err.message || 'Error al cargar historial de cortes', 'error');
     }
     await Promise.allSettled([auditoria.reload(), transferencias.reload()]);

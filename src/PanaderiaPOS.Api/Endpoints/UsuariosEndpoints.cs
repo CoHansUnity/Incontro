@@ -53,19 +53,27 @@ public static class UsuariosEndpoints
         });
 
         RouteGroupBuilder usersGroup = app.MapGroup("/api/superadmin/usuarios")
-            .RequireAuthorization("SuperAdminAccess")
-            .WithTags("SuperAdmin");
+            .RequireAuthorization("AdminAccess")
+            .WithTags("Usuarios");
 
-        usersGroup.MapGet("/", async (SqlConnectionFactory dbFactory, CancellationToken ct) =>
+        usersGroup.MapGet("/", async (ClaimsPrincipal user, SqlConnectionFactory dbFactory, CancellationToken ct) =>
         {
             await using SqlConnection conn = dbFactory.CreateConnection();
             await conn.OpenAsync(ct);
 
-            const string sql = """
-                SELECT [Id], [Nombre], [Rol], [Activo], [Username], [PuedeAutorizarDescuentos]
-                FROM [admin].[Usuarios]
-                ORDER BY [Rol] DESC, [Nombre];
-                """;
+            bool isSuperAdmin = user.IsInRole("SuperAdmin");
+            string sql = isSuperAdmin
+                ? """
+                  SELECT [Id], [Nombre], [Rol], [Activo], [Username], [PuedeAutorizarDescuentos]
+                  FROM [admin].[Usuarios]
+                  ORDER BY [Rol] DESC, [Nombre];
+                  """
+                : """
+                  SELECT [Id], [Nombre], [Rol], [Activo], [Username], [PuedeAutorizarDescuentos]
+                  FROM [admin].[Usuarios]
+                  WHERE [Rol] <> N'SuperAdmin'
+                  ORDER BY [Rol] DESC, [Nombre];
+                  """;
 
             var users = new List<UsuarioPublicDto>();
             await using var cmd = new SqlCommand(sql, conn);
@@ -86,6 +94,7 @@ public static class UsuariosEndpoints
 
         usersGroup.MapPost("/", async (
             CreateUsuarioRequest req,
+            ClaimsPrincipal user,
             SqlConnectionFactory dbFactory,
             CancellationToken ct) =>
         {
@@ -98,6 +107,9 @@ public static class UsuariosEndpoints
             string? rol = NormalizeRole(req.Rol);
             if (rol is null)
                 return Results.BadRequest(new { message = "Rol inválido. Usa Cajera, Administrador o SuperAdmin." });
+
+            if (!user.IsInRole("SuperAdmin") && string.Equals(rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+                return ForbiddenSuperAdmin();
 
             string? username = NullIfEmpty(req.Username);
             if (username is not null && rol == "Cajera")
@@ -132,6 +144,7 @@ public static class UsuariosEndpoints
         usersGroup.MapPut("/{id:int}", async (
             int id,
             UpdateUsuarioRequest req,
+            ClaimsPrincipal user,
             SqlConnectionFactory dbFactory,
             CancellationToken ct) =>
         {
@@ -141,6 +154,9 @@ public static class UsuariosEndpoints
             string? rol = NormalizeRole(req.Rol);
             if (rol is null)
                 return Results.BadRequest(new { message = "Rol inválido. Usa Cajera, Administrador o SuperAdmin." });
+
+            if (!user.IsInRole("SuperAdmin") && string.Equals(rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+                return ForbiddenSuperAdmin();
 
             string? username = NullIfEmpty(req.Username);
             if (username is not null && rol == "Cajera")
@@ -155,6 +171,9 @@ public static class UsuariosEndpoints
             UsuarioPublicDto? current = await GetByIdAsync(conn, id, ct);
             if (current is null)
                 return Results.NotFound(new { message = "Usuario no encontrado." });
+
+            if (!user.IsInRole("SuperAdmin") && string.Equals(current.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+                return ForbiddenSuperAdmin();
 
             if (current.Rol == "SuperAdmin" && current.Activo && rol != "SuperAdmin")
             {
@@ -185,6 +204,7 @@ public static class UsuariosEndpoints
         usersGroup.MapPatch("/{id:int}/pin", async (
             int id,
             ChangePinRequest req,
+            ClaimsPrincipal user,
             SqlConnectionFactory dbFactory,
             CancellationToken ct) =>
         {
@@ -197,6 +217,9 @@ public static class UsuariosEndpoints
             UsuarioPublicDto? current = await GetByIdAsync(conn, id, ct);
             if (current is null)
                 return Results.NotFound(new { message = "Usuario no encontrado." });
+
+            if (!user.IsInRole("SuperAdmin") && string.Equals(current.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+                return ForbiddenSuperAdmin();
 
             if (await IsPinInUseByActiveUserAsync(conn, req.Pin.Trim(), excludeUserId: id, ct))
                 return Results.Conflict(new { message = "Ese PIN ya está asignado a otro usuario activo." });
@@ -213,6 +236,7 @@ public static class UsuariosEndpoints
         usersGroup.MapPatch("/{id:int}/estado", async (
             int id,
             ChangeEstadoRequest req,
+            ClaimsPrincipal user,
             SqlConnectionFactory dbFactory,
             CancellationToken ct) =>
         {
@@ -222,6 +246,9 @@ public static class UsuariosEndpoints
             UsuarioPublicDto? current = await GetByIdAsync(conn, id, ct);
             if (current is null)
                 return Results.NotFound(new { message = "Usuario no encontrado." });
+
+            if (!user.IsInRole("SuperAdmin") && string.Equals(current.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+                return ForbiddenSuperAdmin();
 
             if (!req.Activo && current.Rol == "SuperAdmin" && current.Activo)
             {
@@ -241,6 +268,7 @@ public static class UsuariosEndpoints
         usersGroup.MapPatch("/{id:int}/autoriza-descuentos", async (
             int id,
             ChangeAutorizaDescuentosRequest req,
+            ClaimsPrincipal user,
             SqlConnectionFactory dbFactory,
             CancellationToken ct) =>
         {
@@ -250,6 +278,9 @@ public static class UsuariosEndpoints
             UsuarioPublicDto? current = await GetByIdAsync(conn, id, ct);
             if (current is null)
                 return Results.NotFound(new { message = "Usuario no encontrado." });
+
+            if (!user.IsInRole("SuperAdmin") && string.Equals(current.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+                return ForbiddenSuperAdmin();
 
             if (req.PuedeAutorizarDescuentos)
             {
@@ -329,6 +360,9 @@ public static class UsuariosEndpoints
             UsuarioPublicDto? current = await GetByIdAsync(conn, id, ct);
             if (current is null)
                 return Results.NotFound(new { message = "Usuario no encontrado." });
+
+            if (!user.IsInRole("SuperAdmin") && string.Equals(current.Rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
+                return ForbiddenSuperAdmin();
 
             if (current.Rol == "SuperAdmin" && current.Activo)
             {
@@ -533,4 +567,9 @@ public static class UsuariosEndpoints
         await using var cmd = new SqlCommand(sql, conn);
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
     }
+
+    private static IResult ForbiddenSuperAdmin() =>
+        Results.Json(
+            new { message = "No tienes permisos para consultar o modificar cuentas SuperAdmin." },
+            statusCode: StatusCodes.Status403Forbidden);
 }

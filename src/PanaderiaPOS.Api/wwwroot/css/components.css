@@ -469,6 +469,35 @@
   gap: 0.75rem;
 }
 
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.dash-kpi-card {
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dash-kpi-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.dash-kpi-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--brand-olive-dark);
+}
+
 @media print {
   .topbar,
   .pos-rail,

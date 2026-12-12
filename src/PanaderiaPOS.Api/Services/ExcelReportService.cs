@@ -64,8 +64,15 @@ public sealed class ExcelReportService
                    f.[Entregado], f.[FechaHoraConfirmacionEntrega], f.[NumeroMesa]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
-            WHERE CAST(f.[FechaCreacion] AS DATE) BETWEEN @Desde AND @Hasta
-               OR (f.[FechaHoraEntrega] IS NOT NULL AND CAST(f.[FechaHoraEntrega] AS DATE) BETWEEN @Desde AND @Hasta)
+            WHERE (
+                    f.[FechaHoraEntrega] IS NOT NULL
+                    OR f.[CasoOperativo] IN (N'Domicilio', N'PasteleriaEspecial', N'Especial')
+                    OR NULLIF(LTRIM(RTRIM(f.[DetallesPastelJson])), N'') IS NOT NULL
+                  )
+              AND (
+                    CAST(f.[FechaCreacion] AS DATE) BETWEEN @Desde AND @Hasta
+                    OR (f.[FechaHoraEntrega] IS NOT NULL AND CAST(f.[FechaHoraEntrega] AS DATE) BETWEEN @Desde AND @Hasta)
+                  )
             ORDER BY f.[NumeroFolioConsecutivo] ASC, f.[Id] ASC;
             """;
 

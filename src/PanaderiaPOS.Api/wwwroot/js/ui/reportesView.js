@@ -1,8 +1,8 @@
-import { fetchCortesHistorial } from '../api/corteApi.js?v=87';
-import { downloadExcelAdministrativo, fetchPedidosProduccion } from '../api/reportesApi.js?v=87';
-import { openCortePreviewModal } from '../utils/ticketPreview.js?v=87';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=87';
-import { showToast } from './toast.js?v=87';
+import { fetchCortesHistorial } from '../api/corteApi.js?v=88';
+import { downloadExcelAdministrativo, fetchPedidosProduccion } from '../api/reportesApi.js?v=88';
+import { openCortePreviewModal } from '../utils/ticketPreview.js?v=88';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=88';
+import { showToast } from './toast.js?v=88';
 
 function fmtMxn(v) {
   return `$${Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

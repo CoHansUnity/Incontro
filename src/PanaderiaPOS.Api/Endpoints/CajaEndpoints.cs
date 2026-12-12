@@ -38,6 +38,10 @@ public static class CajaEndpoints
                 }
                 return Results.Ok(response);
             }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Conflict(new { message = ex.Message });
+            }
             catch (ArgumentException ex)
             {
                 return Results.BadRequest(new { message = ex.Message });
@@ -57,6 +61,10 @@ public static class CajaEndpoints
             {
                 CrearMovimientoCajaResponse result = await service.RegistrarMovimientoAsync(req, cajeroId, cajeroNombre, ct);
                 return Results.Created($"/api/caja/movimientos/{result.Movimiento.Id}", result);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Conflict(new { message = ex.Message });
             }
             catch (ArgumentException ex)
             {

@@ -21,7 +21,7 @@ public sealed class CorteService
     {
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
-        return await ComputeCutSummaryAsync(conn, "X", usuario, notas: null, ct);
+        return await ComputeCutSummaryAsync(conn, null, "X", usuario, notas: null, ct);
     }
 
     public async Task<EjecutarCorteResponse> EjecutarCorteAsync(
@@ -38,82 +38,98 @@ public sealed class CorteService
 
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
 
-        CorteResumenDto summary = await ComputeCutSummaryAsync(conn, tipo, usuario, req.Notas, ct);
+        CorteResumenDto summary;
         decimal? fondoContado = req.FondoSalidaContado;
-        decimal diferencia = fondoContado.HasValue
-            ? (fondoContado.Value - summary.EfectivoEsperado)
-            : 0m;
-
+        decimal diferencia;
         string turnoEtiqueta = !string.IsNullOrWhiteSpace(req.TurnoEtiqueta)
             ? req.TurnoEtiqueta.Trim()
             : (tipo == "Z" ? "Cierre del Día" : (DateTime.Now.Hour < 15 ? "Matutino" : "Vespertino"));
+        int id;
+        DateTime fecha;
 
-        const string insertSql = """
-            INSERT INTO [pos].[CortesCaja] (
-                [TipoCorte], [FolioInicial], [FolioFinal],
-                [TotalMostrador], [TotalDomicilio],
-                [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
-                [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
-                [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado], [TurnoEtiqueta]
-            )
-            OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
-            VALUES (
-                @TipoCorte, @FolioInicial, @FolioFinal,
-                @TotalMostrador, @TotalDomicilio,
-                @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
-                @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
-                @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado, @TurnoEtiqueta
-            );
-            """;
-
-        await using var cmd = new SqlCommand(insertSql, conn);
-        cmd.Parameters.AddWithValue("@TipoCorte", summary.TipoCorte);
-        cmd.Parameters.AddWithValue("@FolioInicial", summary.FolioInicial);
-        cmd.Parameters.AddWithValue("@FolioFinal", summary.FolioFinal);
-        cmd.Parameters.AddWithValue("@TotalMostrador", summary.TotalMostrador);
-        cmd.Parameters.AddWithValue("@TotalDomicilio", summary.TotalDomicilio);
-        cmd.Parameters.AddWithValue("@TotalEfectivo", summary.TotalEfectivo);
-        cmd.Parameters.AddWithValue("@TotalTransferencia", summary.TotalTransferencia);
-        cmd.Parameters.AddWithValue("@TotalTarjeta", summary.TotalTarjeta);
-        cmd.Parameters.AddWithValue("@TotalPrecioAbierto", summary.TotalPrecioAbierto);
-        cmd.Parameters.AddWithValue("@FoliosPagadosCount", summary.FoliosPagadosCount);
-        cmd.Parameters.AddWithValue("@FoliosPendientesCount", summary.FoliosPendientesCount);
-        cmd.Parameters.AddWithValue("@FoliosCanceladosCount", summary.FoliosCanceladosCount);
-        cmd.Parameters.AddWithValue("@Usuario", usuario);
-        cmd.Parameters.AddWithValue("@Notas", (object?)req.Notas?.Trim() ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@TurnoId", (object?)summary.TurnoId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@FondoInicial", summary.FondoInicial);
-        cmd.Parameters.AddWithValue("@FondoSalidaContado", (object?)fondoContado ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@TurnoEtiqueta", turnoEtiqueta);
-
-        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
-        await r.ReadAsync(ct);
-        int id = r.GetInt32(0);
-        DateTime fecha = r.GetDateTime(1);
-        await r.CloseAsync();
-
-        if (tipo == "Z" && summary.TurnoId.HasValue)
+        try
         {
-            const string closeShiftSql = """
-                UPDATE [pos].[TurnosCaja]
-                SET [Estado] = N'Cerrado',
-                    [FechaCierre] = GETUTCDATE(),
-                    [FondoSalidaContado] = @FondoContado,
-                    [DesgloseCierreJson] = @DesgloseCierre,
-                    [EfectivoEsperado] = @EfectivoEsperado,
-                    [Diferencia] = @Diferencia,
-                    [CorteZId] = @CorteZId
-                WHERE [Id] = @TurnoId;
+            summary = await ComputeCutSummaryAsync(conn, tx, tipo, usuario, req.Notas, ct);
+            diferencia = fondoContado.HasValue
+                ? (fondoContado.Value - summary.EfectivoEsperado)
+                : 0m;
+
+            const string insertSql = """
+                INSERT INTO [pos].[CortesCaja] (
+                    [TipoCorte], [FolioInicial], [FolioFinal],
+                    [TotalMostrador], [TotalDomicilio],
+                    [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
+                    [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
+                    [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado], [TurnoEtiqueta]
+                )
+                OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
+                VALUES (
+                    @TipoCorte, @FolioInicial, @FolioFinal,
+                    @TotalMostrador, @TotalDomicilio,
+                    @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
+                    @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
+                    @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado, @TurnoEtiqueta
+                );
                 """;
-            await using var closeCmd = new SqlCommand(closeShiftSql, conn);
-            closeCmd.Parameters.AddWithValue("@FondoContado", (object?)fondoContado ?? DBNull.Value);
-            closeCmd.Parameters.AddWithValue("@DesgloseCierre", (object?)req.DesgloseCierreJson ?? DBNull.Value);
-            closeCmd.Parameters.AddWithValue("@EfectivoEsperado", summary.EfectivoEsperado);
-            closeCmd.Parameters.AddWithValue("@Diferencia", diferencia);
-            closeCmd.Parameters.AddWithValue("@CorteZId", id);
-            closeCmd.Parameters.AddWithValue("@TurnoId", summary.TurnoId.Value);
-            await closeCmd.ExecuteNonQueryAsync(ct);
+
+            await using var cmd = new SqlCommand(insertSql, conn, tx);
+            cmd.Parameters.AddWithValue("@TipoCorte", summary.TipoCorte);
+            cmd.Parameters.AddWithValue("@FolioInicial", summary.FolioInicial);
+            cmd.Parameters.AddWithValue("@FolioFinal", summary.FolioFinal);
+            cmd.Parameters.AddWithValue("@TotalMostrador", summary.TotalMostrador);
+            cmd.Parameters.AddWithValue("@TotalDomicilio", summary.TotalDomicilio);
+            cmd.Parameters.AddWithValue("@TotalEfectivo", summary.TotalEfectivo);
+            cmd.Parameters.AddWithValue("@TotalTransferencia", summary.TotalTransferencia);
+            cmd.Parameters.AddWithValue("@TotalTarjeta", summary.TotalTarjeta);
+            cmd.Parameters.AddWithValue("@TotalPrecioAbierto", summary.TotalPrecioAbierto);
+            cmd.Parameters.AddWithValue("@FoliosPagadosCount", summary.FoliosPagadosCount);
+            cmd.Parameters.AddWithValue("@FoliosPendientesCount", summary.FoliosPendientesCount);
+            cmd.Parameters.AddWithValue("@FoliosCanceladosCount", summary.FoliosCanceladosCount);
+            cmd.Parameters.AddWithValue("@Usuario", usuario);
+            cmd.Parameters.AddWithValue("@Notas", (object?)req.Notas?.Trim() ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@TurnoId", (object?)summary.TurnoId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@FondoInicial", summary.FondoInicial);
+            cmd.Parameters.AddWithValue("@FondoSalidaContado", (object?)fondoContado ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@TurnoEtiqueta", turnoEtiqueta);
+
+            await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
+            {
+                await r.ReadAsync(ct);
+                id = r.GetInt32(0);
+                fecha = r.GetDateTime(1);
+            }
+
+            if (tipo == "Z" && summary.TurnoId.HasValue)
+            {
+                const string closeShiftSql = """
+                    UPDATE [pos].[TurnosCaja]
+                    SET [Estado] = N'Cerrado',
+                        [FechaCierre] = GETUTCDATE(),
+                        [FondoSalidaContado] = @FondoContado,
+                        [DesgloseCierreJson] = @DesgloseCierre,
+                        [EfectivoEsperado] = @EfectivoEsperado,
+                        [Diferencia] = @Diferencia,
+                        [CorteZId] = @CorteZId
+                    WHERE [Id] = @TurnoId;
+                    """;
+                await using var closeCmd = new SqlCommand(closeShiftSql, conn, tx);
+                closeCmd.Parameters.AddWithValue("@FondoContado", (object?)fondoContado ?? DBNull.Value);
+                closeCmd.Parameters.AddWithValue("@DesgloseCierre", (object?)req.DesgloseCierreJson ?? DBNull.Value);
+                closeCmd.Parameters.AddWithValue("@EfectivoEsperado", summary.EfectivoEsperado);
+                closeCmd.Parameters.AddWithValue("@Diferencia", diferencia);
+                closeCmd.Parameters.AddWithValue("@CorteZId", id);
+                closeCmd.Parameters.AddWithValue("@TurnoId", summary.TurnoId.Value);
+                await closeCmd.ExecuteNonQueryAsync(ct);
+            }
+
+            await tx.CommitAsync(ct);
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
         }
 
         CorteResumenDto saved = summary with
@@ -298,6 +314,7 @@ public sealed class CorteService
 
     private static async Task<CorteResumenDto> ComputeCutSummaryAsync(
         SqlConnection conn,
+        SqlTransaction? tx,
         string tipoCorte,
         string usuario,
         string? notas,
@@ -305,7 +322,7 @@ public sealed class CorteService
     {
         DateTime sinceUtcOrLocal = DateTime.Today;
         const string lastZSql = "SELECT TOP 1 [FechaCorte] FROM [pos].[CortesCaja] WHERE [TipoCorte] = 'Z' ORDER BY [FechaCorte] DESC, [Id] DESC;";
-        await using (var zCmd = new SqlCommand(lastZSql, conn))
+        await using (var zCmd = new SqlCommand(lastZSql, conn, tx))
         {
             object? zObj = await zCmd.ExecuteScalarAsync(ct);
             if (zObj is not null && zObj != DBNull.Value)
@@ -338,7 +355,7 @@ public sealed class CorteService
         int folioIni = 0, folioFin = 0, pagados = 0, pendientes = 0, cancelados = 0;
         decimal totalMostrador = 0, totalDomicilio = 0, totalEfectivo = 0, totalTransferencia = 0, totalTarjeta = 0;
 
-        await using (var cmd = new SqlCommand(aggSql, conn))
+        await using (var cmd = new SqlCommand(aggSql, conn, tx))
         {
             cmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
             await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
@@ -368,7 +385,7 @@ public sealed class CorteService
             """;
 
         decimal totalPrecioAbierto = 0;
-        await using (var opCmd = new SqlCommand(openPriceSql, conn))
+        await using (var opCmd = new SqlCommand(openPriceSql, conn, tx))
         {
             opCmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
             totalPrecioAbierto = Convert.ToDecimal(await opCmd.ExecuteScalarAsync(ct));
@@ -399,7 +416,7 @@ public sealed class CorteService
         decimal ventasLiquidadasHoy = 0, anticiposRecibidosHoy = 0, liquidacionesCobradasHoy = 0, saldosPendientesPorCobrar = 0;
         int foliosConSaldoPendienteCount = 0, pendientesDomicilioCount = 0;
 
-        await using (var exCmd = new SqlCommand(extraSql, conn))
+        await using (var exCmd = new SqlCommand(extraSql, conn, tx))
         {
             exCmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
             await using SqlDataReader er = await exCmd.ExecuteReaderAsync(ct);
@@ -419,13 +436,15 @@ public sealed class CorteService
 
         AuditoriaFoliosRangoDto auditoriaHoy = await ComputeAuditoriaFoliosRangoAsync(
             conn,
+            tx,
             DateOnly.FromDateTime(DateTime.Today),
             DateOnly.FromDateTime(DateTime.Today),
             ct);
 
-        TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, ct);
+        TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, tx, ct);
         IReadOnlyList<MovimientoCajaDto> movsCaja = await CajaService.GetMovimientosForShiftAsync(
             conn,
+            tx,
             openTurno?.Id,
             sinceUtcOrLocal,
             ct);
@@ -450,7 +469,7 @@ public sealed class CorteService
             """;
 
         var facturasPedidas = new List<FacturaCorteItemDto>();
-        await using (var fCmd = new SqlCommand(facturasSql, conn))
+        await using (var fCmd = new SqlCommand(facturasSql, conn, tx))
         {
             fCmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
             await using SqlDataReader fr = await fCmd.ExecuteReaderAsync(ct);
@@ -509,11 +528,12 @@ public sealed class CorteService
     {
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
-        return await ComputeAuditoriaFoliosRangoAsync(conn, desde, hasta, ct);
+        return await ComputeAuditoriaFoliosRangoAsync(conn, null, desde, hasta, ct);
     }
 
     private static async Task<AuditoriaFoliosRangoDto> ComputeAuditoriaFoliosRangoAsync(
         SqlConnection conn,
+        SqlTransaction? tx,
         DateOnly desde,
         DateOnly hasta,
         CancellationToken ct)
@@ -541,7 +561,7 @@ public sealed class CorteService
         var rawItems = new List<FolioAuditoriaItemDto>();
         var idToIndex = new Dictionary<int, int>();
 
-        await using (var cmd = new SqlCommand(foliosSql, conn))
+        await using (var cmd = new SqlCommand(foliosSql, conn, tx))
         {
             cmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
             cmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
@@ -597,7 +617,7 @@ public sealed class CorteService
             ORDER BY d.[Id] ASC;
             """;
 
-        await using (var dCmd = new SqlCommand(detSql, conn))
+        await using (var dCmd = new SqlCommand(detSql, conn, tx))
         {
             dCmd.Parameters.AddWithValue("@Desde", desde.ToDateTime(TimeOnly.MinValue));
             dCmd.Parameters.AddWithValue("@Hasta", hasta.ToDateTime(TimeOnly.MinValue));
@@ -641,7 +661,7 @@ public sealed class CorteService
             FROM [pos].[Folios]
             WHERE [NumeroFolioConsecutivo] BETWEEN @FolioIni AND @FolioFin;
             """;
-        await using (var sCmd = new SqlCommand(seqSql, conn))
+        await using (var sCmd = new SqlCommand(seqSql, conn, tx))
         {
             sCmd.Parameters.AddWithValue("@FolioIni", folioInicial);
             sCmd.Parameters.AddWithValue("@FolioFin", folioFinal);

@@ -17,7 +17,7 @@ public sealed class CajaService
     {
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
-        return await BuildTurnoActualAsync(conn, ct);
+        return await BuildTurnoActualAsync(conn, null, ct);
     }
 
     public async Task<(bool Conflict, TurnoActualResponse Response)> AbrirTurnoAsync(
@@ -31,54 +31,75 @@ public sealed class CajaService
 
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
 
-        string? reqId = string.IsNullOrWhiteSpace(req.ClientRequestId) ? null : req.ClientRequestId.Trim();
-        if (reqId is not null)
+        try
         {
-            const string idempSql = """
-                SELECT TOP 1 [Id]
-                FROM [pos].[TurnosCaja]
-                WHERE [ClientRequestId] = @ReqId;
-                """;
-            await using var idCmd = new SqlCommand(idempSql, conn);
-            idCmd.Parameters.AddWithValue("@ReqId", reqId);
-            object? existingId = await idCmd.ExecuteScalarAsync(ct);
-            if (existingId is not null && existingId != DBNull.Value)
+            string? reqId = string.IsNullOrWhiteSpace(req.ClientRequestId) ? null : req.ClientRequestId.Trim();
+            if (reqId is not null)
             {
-                return (false, await BuildTurnoActualAsync(conn, ct));
+                const string idempSql = """
+                    SELECT TOP 1 [Id]
+                    FROM [pos].[TurnosCaja]
+                    WHERE [ClientRequestId] = @ReqId;
+                    """;
+                await using var idCmd = new SqlCommand(idempSql, conn, tx);
+                idCmd.Parameters.AddWithValue("@ReqId", reqId);
+                object? existingId = await idCmd.ExecuteScalarAsync(ct);
+                if (existingId is not null && existingId != DBNull.Value)
+                {
+                    TurnoActualResponse existingResp = await BuildTurnoActualAsync(conn, tx, ct);
+                    await tx.CommitAsync(ct);
+                    return (false, existingResp);
+                }
             }
-        }
 
-        TurnoCajaDto? openTurno = await GetOpenTurnoAsync(conn, ct);
-        if (openTurno is not null)
+            TurnoCajaDto? openTurno = await GetOpenTurnoAsync(conn, tx, ct);
+            if (openTurno is not null)
+            {
+                TurnoActualResponse conflictResp = await BuildTurnoActualAsync(conn, tx, ct);
+                await tx.CommitAsync(ct);
+                return (true, conflictResp);
+            }
+
+            const string insertSql = """
+                INSERT INTO [pos].[TurnosCaja] (
+                    [CajeroId], [CajeroNombre], [TerminalNombre], [FondoInicial],
+                    [DesgloseAperturaJson], [NotaApertura], [Estado], [ClientRequestId]
+                )
+                VALUES (
+                    @CajeroId, @CajeroNombre, @TerminalNombre, @FondoInicial,
+                    @DesgloseJson, @Nota, N'Abierto', @ClientRequestId
+                );
+                """;
+
+            await using (var cmd = new SqlCommand(insertSql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@CajeroId", cajeroId);
+                cmd.Parameters.AddWithValue("@CajeroNombre", cajeroNombre);
+                cmd.Parameters.AddWithValue("@TerminalNombre", (object?)req.TerminalNombre?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@FondoInicial", req.FondoInicial);
+                cmd.Parameters.AddWithValue("@DesgloseJson", (object?)req.DesgloseAperturaJson ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Nota", (object?)req.NotaApertura?.Trim() ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ClientRequestId", (object?)reqId ?? DBNull.Value);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            TurnoActualResponse createdResp = await BuildTurnoActualAsync(conn, tx, ct);
+            await tx.CommitAsync(ct);
+            return (false, createdResp);
+        }
+        catch (SqlException ex) when (ex.Number is 2601 or 2627)
         {
-            return (true, await BuildTurnoActualAsync(conn, ct));
+            await tx.RollbackAsync(ct);
+            TurnoActualResponse currentResp = await BuildTurnoActualAsync(conn, null, ct);
+            return (true, currentResp);
         }
-
-        const string insertSql = """
-            INSERT INTO [pos].[TurnosCaja] (
-                [CajeroId], [CajeroNombre], [TerminalNombre], [FondoInicial],
-                [DesgloseAperturaJson], [NotaApertura], [Estado], [ClientRequestId]
-            )
-            VALUES (
-                @CajeroId, @CajeroNombre, @TerminalNombre, @FondoInicial,
-                @DesgloseJson, @Nota, N'Abierto', @ClientRequestId
-            );
-            """;
-
-        await using (var cmd = new SqlCommand(insertSql, conn))
+        catch
         {
-            cmd.Parameters.AddWithValue("@CajeroId", cajeroId);
-            cmd.Parameters.AddWithValue("@CajeroNombre", cajeroNombre);
-            cmd.Parameters.AddWithValue("@TerminalNombre", (object?)req.TerminalNombre?.Trim() ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@FondoInicial", req.FondoInicial);
-            cmd.Parameters.AddWithValue("@DesgloseJson", (object?)req.DesgloseAperturaJson ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@Nota", (object?)req.NotaApertura?.Trim() ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@ClientRequestId", (object?)reqId ?? DBNull.Value);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await tx.RollbackAsync(ct);
+            throw;
         }
-
-        return (false, await BuildTurnoActualAsync(conn, ct));
     }
 
     public async Task<CrearMovimientoCajaResponse> RegistrarMovimientoAsync(
@@ -118,7 +139,7 @@ public sealed class CajaService
             {
                 MovimientoCajaDto existing = ReadMovimiento(er);
                 await er.CloseAsync();
-                TurnoActualResponse state = await BuildTurnoActualAsync(conn, ct);
+                TurnoActualResponse state = await BuildTurnoActualAsync(conn, null, ct);
                 string b64 = Convert.ToBase64String(EscPosPayloadBuilder.BuildMovimientoCajaBytes(existing));
                 return new CrearMovimientoCajaResponse(existing, b64, state.EfectivoEsperado);
             }
@@ -153,7 +174,7 @@ public sealed class CajaService
             saved = ReadMovimiento(r);
         }
 
-        TurnoActualResponse turnoState = await BuildTurnoActualAsync(conn, ct);
+        TurnoActualResponse turnoState = await BuildTurnoActualAsync(conn, null, ct);
         string escposBase64 = Convert.ToBase64String(EscPosPayloadBuilder.BuildMovimientoCajaBytes(saved));
         return new CrearMovimientoCajaResponse(saved, escposBase64, turnoState.EfectivoEsperado);
     }
@@ -197,8 +218,16 @@ public sealed class CajaService
             r.IsDBNull(15) ? null : r.GetString(15));
     }
 
+    internal static Task<IReadOnlyList<MovimientoCajaDto>> GetMovimientosForShiftAsync(
+        SqlConnection conn,
+        int? turnoId,
+        DateTime sinceLocal,
+        CancellationToken ct)
+        => GetMovimientosForShiftAsync(conn, null, turnoId, sinceLocal, ct);
+
     internal static async Task<IReadOnlyList<MovimientoCajaDto>> GetMovimientosForShiftAsync(
         SqlConnection conn,
+        SqlTransaction? tx,
         int? turnoId,
         DateTime sinceLocal,
         CancellationToken ct)
@@ -212,7 +241,7 @@ public sealed class CajaService
             """;
 
         var list = new List<MovimientoCajaDto>();
-        await using var cmd = new SqlCommand(sql, conn);
+        await using var cmd = new SqlCommand(sql, conn, tx);
         cmd.Parameters.AddWithValue("@TurnoId", (object?)turnoId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@SinceLocal", sinceLocal);
 
@@ -224,14 +253,14 @@ public sealed class CajaService
         return list;
     }
 
-    private static async Task<TurnoActualResponse> BuildTurnoActualAsync(SqlConnection conn, CancellationToken ct)
+    private static async Task<TurnoActualResponse> BuildTurnoActualAsync(SqlConnection conn, SqlTransaction? tx, CancellationToken ct)
     {
-        TurnoCajaDto? turno = await GetOpenTurnoAsync(conn, ct);
+        TurnoCajaDto? turno = await GetOpenTurnoAsync(conn, tx, ct);
         DateTime sinceLocal = turno is not null
             ? turno.FechaApertura.AddHours(-6)
             : DateTime.Today;
 
-        IReadOnlyList<MovimientoCajaDto> movs = await GetMovimientosForShiftAsync(conn, turno?.Id, sinceLocal, ct);
+        IReadOnlyList<MovimientoCajaDto> movs = await GetMovimientosForShiftAsync(conn, tx, turno?.Id, sinceLocal, ct);
         decimal totalEntradas = movs.Where(m => m.Tipo == "Entrada").Sum(m => m.Monto);
         decimal totalSalidas = movs.Where(m => m.Tipo == "Salida").Sum(m => m.Monto);
 
@@ -268,7 +297,7 @@ public sealed class CajaService
             """;
 
         decimal ventasEfectivo = 0m;
-        await using (var cashCmd = new SqlCommand(cashSql, conn))
+        await using (var cashCmd = new SqlCommand(cashSql, conn, tx))
         {
             cashCmd.Parameters.AddWithValue("@SinceLocal", sinceLocal);
             ventasEfectivo = Convert.ToDecimal(await cashCmd.ExecuteScalarAsync(ct));
@@ -285,7 +314,7 @@ public sealed class CajaService
             WHERE [TipoCorte] = 'Z'
             ORDER BY [FechaCorte] DESC, [Id] DESC;
             """;
-        await using (var zCmd = new SqlCommand(lastZSql, conn))
+        await using (var zCmd = new SqlCommand(lastZSql, conn, tx))
         await using (SqlDataReader zr = await zCmd.ExecuteReaderAsync(ct))
         {
             if (await zr.ReadAsync(ct))

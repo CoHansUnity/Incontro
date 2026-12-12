@@ -1,22 +1,27 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=90';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=90';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=90';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=90';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=90';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=90';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=90';
-import { sqliteClient } from '../offline/sqliteClient.js?v=90';
-import { syncQueue } from '../offline/syncQueue.js?v=90';
-import { CartManager } from './cartManager.js?v=90';
-import { mountPosCortesPanel } from './cortesView.js?v=90';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=90';
-import { createOpenPriceNumpadController } from './numpadController.js?v=90';
-import { mountSoporteView } from './soporteView.js?v=90';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=90';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=90';
-import { showToast } from './toast.js?v=90';
-import { uiModal } from './uiModal.js?v=90';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=90';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=91';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=91';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=91';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=91';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=91';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=91';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=91';
+import { sqliteClient } from '../offline/sqliteClient.js?v=91';
+import { syncQueue } from '../offline/syncQueue.js?v=91';
+import { CartManager } from './cartManager.js?v=91';
+import { mountPosCortesPanel } from './cortesView.js?v=91';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=91';
+import { createOpenPriceNumpadController } from './numpadController.js?v=91';
+import { mountSoporteView } from './soporteView.js?v=91';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=91';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=91';
+import { showToast } from './toast.js?v=91';
+import { uiModal } from './uiModal.js?v=91';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=91';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=91';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=91';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=91';
+import { createModifiersModal } from './pos/modifiersModal.js?v=91';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=91';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +31,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=90';
+} from '../utils/ticketPreview.js?v=91';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -62,12 +67,29 @@ function createCategorySvg(destinoOrName = '', className = 'cat-card-icon') {
   return svg;
 }
 
+let activePosAbortController = null;
+
 export async function renderPosView(container, session, onLogout, onQueueChanged, onNavigate, onSessionChanged) {
+  if (activePosAbortController) {
+    activePosAbortController.abort();
+  }
+  activePosAbortController = new AbortController();
+  const viewSignal = activePosAbortController.signal;
+  const activeIntervals = new Set();
+  const registerInterval = (id) => {
+    activeIntervals.add(id);
+    return id;
+  };
+  viewSignal.addEventListener('abort', () => {
+    for (const id of activeIntervals) clearInterval(id);
+    activeIntervals.clear();
+  }, { once: true });
+
   const appShell = container.closest('.app-shell');
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=90');
+  const response = await fetch('/views/pos.html?v=91');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -182,7 +204,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   window.addEventListener('online', () => {
     refreshStatusPill();
     reconcileAuditMirror24h();
-  });
+  }, { signal: viewSignal });
 
   async function refreshEnRutaBadge() {
     if (!enRutaBadgeEl) return;
@@ -835,380 +857,12 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     pizzaModal?.close();
   });
 
-  // === MODIFICADOR DE REFRESCOS ===
-  const refrescoModal = document.getElementById('refresco-modifier-modal');
-  const refrescoSizeGrid = document.getElementById('refresco-size-grid');
-  const refrescoFlavorGrid = document.getElementById('refresco-flavor-grid');
-  const refrescoNoteInput = document.getElementById('refresco-note-input');
-  const refrescoSummary = document.getElementById('refresco-selection-summary');
-  const btnAddRefrescoToCart = document.getElementById('btn-add-refresco-to-cart');
-
-  let refrescoSelectedSizeProd = null;
-  let refrescoSelectedFlavor = null;
-
-  function isRefrescoModifierProduct(prod) {
-    if (!prod || prod.esPrecioAbierto) return false;
-    return /^REFRESCO\b/i.test(String(prod.nombre || '').trim());
-  }
-
-  function getRefrescoSizeProducts() {
-    return productos
-      .filter((p) => p.activo !== false && isRefrescoModifierProduct(p))
-      .sort((a, b) => Number(a.precio || 0) - Number(b.precio || 0));
-  }
-
-  function getRefrescoFlavors() {
-    const cat = categorias.find((c) => String(c.nombre || '').trim().toUpperCase() === 'SABORES REFRESCO');
-    if (!cat) return [];
-    return productos
-      .filter((p) => p.activo !== false && p.categoriaId === cat.id)
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }
-
-  function updateRefrescoSummary() {
-    const ready = Boolean(refrescoSelectedSizeProd && refrescoSelectedFlavor);
-    if (btnAddRefrescoToCart) btnAddRefrescoToCart.disabled = !ready;
-    if (!refrescoSummary) return;
-    if (!refrescoSelectedSizeProd) {
-      refrescoSummary.textContent = 'Selecciona un tamaño de refresco';
-      return;
-    }
-    if (!refrescoSelectedFlavor) {
-      refrescoSummary.textContent = `${refrescoSelectedSizeProd.nombre} (${formatMxn(refrescoSelectedSizeProd.precio)}) · Falta elegir sabor`;
-      return;
-    }
-    const note = (refrescoNoteInput?.value || '').trim();
-    refrescoSummary.textContent = `${refrescoSelectedSizeProd.nombre} (${formatMxn(refrescoSelectedSizeProd.precio)}) · Sabor: ${refrescoSelectedFlavor}${note ? ` · Nota: ${note}` : ''}`;
-  }
-
-  function renderRefrescoSizeButtons() {
-    if (!refrescoSizeGrid) return;
-    refrescoSizeGrid.innerHTML = '';
-    for (const sp of getRefrescoSizeProducts()) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `pizza-size-btn ${refrescoSelectedSizeProd?.id === sp.id ? 'active' : ''}`;
-      btn.innerHTML = `<span>${sp.nombre.replace(/^REFRESCO\s+/i, '')}</span><span class="pizza-size-price">${formatMxn(sp.precio)}</span>`;
-      btn.addEventListener('click', () => {
-        refrescoSelectedSizeProd = sp;
-        renderRefrescoSizeButtons();
-        updateRefrescoSummary();
-      });
-      refrescoSizeGrid.appendChild(btn);
-    }
-  }
-
-  function renderRefrescoFlavorButtons() {
-    if (!refrescoFlavorGrid) return;
-    refrescoFlavorGrid.innerHTML = '';
-    const flavors = getRefrescoFlavors();
-    if (!flavors.length) {
-      const p = document.createElement('p');
-      p.className = 'card-subtitle';
-      p.textContent = 'No hay sabores activos en la categoría SABORES REFRESCO.';
-      refrescoFlavorGrid.appendChild(p);
-      return;
-    }
-    for (const fl of flavors) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `pizza-flavor-btn ${refrescoSelectedFlavor === fl.nombre ? 'active' : ''}`;
-      btn.textContent = fl.nombre;
-      btn.addEventListener('click', () => {
-        refrescoSelectedFlavor = fl.nombre;
-        renderRefrescoFlavorButtons();
-        updateRefrescoSummary();
-      });
-      refrescoFlavorGrid.appendChild(btn);
-    }
-  }
-
-  function openRefrescoModifierModal(prod) {
-    if (!refrescoModal) return;
-    refrescoSelectedSizeProd = prod;
-    refrescoSelectedFlavor = null;
-    if (refrescoNoteInput) refrescoNoteInput.value = '';
-    renderRefrescoSizeButtons();
-    renderRefrescoFlavorButtons();
-    updateRefrescoSummary();
-    if (!refrescoModal.open) refrescoModal.showModal();
-  }
-
-  refrescoNoteInput?.addEventListener('input', updateRefrescoSummary);
-  document.getElementById('btn-close-refresco-modal')?.addEventListener('click', () => refrescoModal?.close());
-  document.getElementById('btn-cancel-refresco-modal')?.addEventListener('click', () => refrescoModal?.close());
-  refrescoModal?.addEventListener('click', (e) => { if (e.target === refrescoModal) refrescoModal.close(); });
-  btnAddRefrescoToCart?.addEventListener('click', () => {
-    if (!refrescoSelectedSizeProd || !refrescoSelectedFlavor) return;
-    const note = (refrescoNoteInput?.value || '').replace(/\|/g, ' ').trim();
-    const parts = [refrescoSelectedSizeProd.nombre, `Sabor: ${refrescoSelectedFlavor}`];
-    if (note) parts.push(`Nota: ${note}`);
-    cart.addCatalogProduct(refrescoSelectedSizeProd, {
-      descripcionLibre: parts.join(' | '),
-      saborLabel: refrescoSelectedFlavor,
-      notaCocina: note || null
-    });
-    renderCart();
-    refrescoModal?.close();
-  });
-
-  // === MATRIZ DE BAGUETTES ===
-  const baguetteModal = document.getElementById('baguette-modifier-modal');
-  const baguetteVariantGrid = document.getElementById('baguette-variant-grid');
-  const baguetteExtrasGrid = document.getElementById('baguette-extras-grid');
-  const baguetteKitchenNote = document.getElementById('baguette-kitchen-note');
-  const baguetteSummary = document.getElementById('baguette-selection-summary');
-  const btnAddBaguetteToCart = document.getElementById('btn-add-baguette-to-cart');
-
-  const BAGUETTE_EXTRA_NAMES = new Set([
-    'ADEREZO/PARMESANO',
-    'QUESO BLANCO/AMARILLO/GOUDA',
-    'C/FRIA SANDWICH',
-    'CF BAGUETTE O ENS',
-    'CARNE RES',
-    'CARNE POLLO',
-    'LATA ATUN',
-    'PORCION PIERNA'
-  ]);
-
-  let baguetteSelectedProd = null;
-  let baguetteSelectedExtras = [];
-
-  function isBaguetteModifierProduct(prod) {
-    if (!prod || prod.esPrecioAbierto) return false;
-    const catName = String(categoriaNameMap.get(prod.categoriaId) || prod.categoriaNombre || '').toUpperCase();
-    if (!catName.includes('BAGUETTE')) return false;
-    return /^BAGUETTE\b/i.test(String(prod.nombre || '').trim());
-  }
-
-  function getBaguetteVariants() {
-    return productos
-      .filter((p) => p.activo !== false && isBaguetteModifierProduct(p))
-      .sort((a, b) => Number(a.precio || 0) - Number(b.precio || 0));
-  }
-
-  function getBaguetteExtraProducts() {
-    const extCat = categorias.find((c) => String(c.nombre || '').trim().toUpperCase() === 'EXTRAS/MEDIAS');
-    return productos
-      .filter((p) => {
-        if (p.activo === false) return false;
-        if (extCat && p.categoriaId !== extCat.id) return false;
-        return BAGUETTE_EXTRA_NAMES.has(String(p.nombre || '').trim().toUpperCase());
-      })
-      .sort((a, b) => Number(a.precio || 0) - Number(b.precio || 0));
-  }
-
-  function updateBaguetteSummary() {
-    if (!baguetteSelectedProd || !baguetteSummary) return;
-    const extrasSum = baguetteSelectedExtras.reduce((acc, ex) => acc + Number(ex.precio || 0), 0);
-    const total = Number(baguetteSelectedProd.precio || 0) + extrasSum;
-    const extrasText = baguetteSelectedExtras.length
-      ? ` · Extras: ${baguetteSelectedExtras.map((e) => e.nombre).join(', ')}`
-      : '';
-    const note = (baguetteKitchenNote?.value || '').trim();
-    baguetteSummary.textContent = `${baguetteSelectedProd.nombre} (${formatMxn(total)})${extrasText}${note ? ` · Nota: ${note}` : ''}`;
-  }
-
-  function renderBaguetteVariantButtons() {
-    if (!baguetteVariantGrid) return;
-    baguetteVariantGrid.innerHTML = '';
-    for (const vp of getBaguetteVariants()) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `pizza-size-btn ${baguetteSelectedProd?.id === vp.id ? 'active' : ''}`;
-      btn.innerHTML = `<span>${vp.nombre}</span><span class="pizza-size-price">${formatMxn(vp.precio)}</span>`;
-      btn.addEventListener('click', () => {
-        baguetteSelectedProd = vp;
-        renderBaguetteVariantButtons();
-        updateBaguetteSummary();
-      });
-      baguetteVariantGrid.appendChild(btn);
-    }
-  }
-
-  function renderBaguetteExtrasButtons() {
-    if (!baguetteExtrasGrid) return;
-    baguetteExtrasGrid.innerHTML = '';
-    for (const ex of getBaguetteExtraProducts()) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const isActive = baguetteSelectedExtras.some((x) => x.id === ex.id);
-      btn.className = `extra-chip-btn ${isActive ? 'active' : ''}`;
-      btn.innerHTML = `<span>${ex.nombre}</span><span class="extra-chip-price">+${formatMxn(ex.precio)}</span>`;
-      btn.addEventListener('click', () => {
-        if (isActive) {
-          baguetteSelectedExtras = baguetteSelectedExtras.filter((x) => x.id !== ex.id);
-        } else {
-          baguetteSelectedExtras = [...baguetteSelectedExtras, ex];
-        }
-        renderBaguetteExtrasButtons();
-        updateBaguetteSummary();
-      });
-      baguetteExtrasGrid.appendChild(btn);
-    }
-  }
-
-  function openBaguetteModifierModal(prod) {
-    if (!baguetteModal) return;
-    baguetteSelectedProd = prod;
-    baguetteSelectedExtras = [];
-    if (baguetteKitchenNote) baguetteKitchenNote.value = '';
-    renderBaguetteVariantButtons();
-    renderBaguetteExtrasButtons();
-    updateBaguetteSummary();
-    if (!baguetteModal.open) baguetteModal.showModal();
-  }
-
-  baguetteKitchenNote?.addEventListener('input', updateBaguetteSummary);
-  document.getElementById('btn-close-baguette-modal')?.addEventListener('click', () => baguetteModal?.close());
-  document.getElementById('btn-cancel-baguette-modal')?.addEventListener('click', () => baguetteModal?.close());
-  baguetteModal?.addEventListener('click', (e) => { if (e.target === baguetteModal) baguetteModal.close(); });
-  btnAddBaguetteToCart?.addEventListener('click', () => {
-    if (!baguetteSelectedProd) return;
-    const extrasSum = baguetteSelectedExtras.reduce((acc, ex) => acc + Number(ex.precio || 0), 0);
-    const totalUnitPrice = Number(baguetteSelectedProd.precio || 0) + extrasSum;
-    const note = (baguetteKitchenNote?.value || '').replace(/\|/g, ' ').trim();
-    const parts = [baguetteSelectedProd.nombre];
-    if (baguetteSelectedExtras.length) parts.push(`Extras: ${baguetteSelectedExtras.map((e) => e.nombre).join(', ')}`);
-    if (note) parts.push(`Nota: ${note}`);
-    cart.addCatalogProduct(baguetteSelectedProd, {
-      descripcionLibre: parts.length > 1 ? parts.join(' | ') : null,
-      precioUnitario: totalUnitPrice,
-      notaCocina: note || null
-    });
-    renderCart();
-    baguetteModal?.close();
-  });
-
-  // === VENTA POR GRAMOS EXACTOS (PRODUCTOS POR KG) ===
-  const pesoModal = document.getElementById('peso-gramos-modal');
-  const pesoModalTitle = document.getElementById('peso-modal-title');
-  const pesoModalSubtitle = document.getElementById('peso-modal-subtitle');
-  const pesoGramsDisplay = document.getElementById('peso-grams-display');
-  const pesoCalcDisplay = document.getElementById('peso-calc-display');
-  const btnConfirmPesoModal = document.getElementById('btn-confirm-peso-modal');
-
-  let pesoTargetProd = null;
-  let pesoEditCartIndex = null;
-  let pesoDigits = '';
-
-  function isWeightProduct(prod) {
-    if (!prod || prod.esPrecioAbierto) return false;
-    const up = String(prod.nombre || '').trim().toUpperCase();
-    const catName = String(categoriaNameMap.get(prod.categoriaId) || prod.categoriaNombre || '').toUpperCase();
-    if (catName.includes('CAJAS') || catName.includes('TISANA')) return false;
-    if (up === 'PLANCHUELA') return true;
-    return /\bKG\b/.test(up);
-  }
-
-  function updatePesoDisplay() {
-    const grams = Math.max(0, parseInt(pesoDigits || '0', 10));
-    const kg = Math.round((grams / 1000) * 1000) / 1000;
-    const priceKg = Number(pesoTargetProd?.precio ?? (pesoEditCartIndex !== null ? cart.items[pesoEditCartIndex]?.precioUnitario : 0));
-    const amount = Number((kg * priceKg).toFixed(2));
-    if (pesoGramsDisplay) pesoGramsDisplay.textContent = `${grams} g`;
-    if (pesoCalcDisplay) pesoCalcDisplay.textContent = `${kg.toFixed(3)} kg · ${formatMxn(amount)}`;
-    if (btnConfirmPesoModal) btnConfirmPesoModal.disabled = grams <= 0;
-  }
-
-  function openPesoGramosModal(prod, editIdx = null) {
-    if (!pesoModal) return;
-    pesoTargetProd = prod;
-    pesoEditCartIndex = editIdx;
-    const existingGrams = editIdx !== null ? cart.items[editIdx]?.gramos : null;
-    pesoDigits = existingGrams ? String(existingGrams) : '';
-    const titleName = prod?.nombre || cart.items[editIdx]?.productoNombre || 'Producto por Kilo';
-    const priceKg = Number(prod?.precio ?? cart.items[editIdx]?.precioUnitario ?? 0);
-    if (pesoModalTitle) pesoModalTitle.textContent = `⚖️ ${titleName}`;
-    if (pesoModalSubtitle) pesoModalSubtitle.textContent = `Precio por kg: ${formatMxn(priceKg)} · Captura gramos exactos`;
-    if (btnConfirmPesoModal) btnConfirmPesoModal.textContent = editIdx !== null ? 'Actualizar gramos' : 'Agregar a cuenta';
-    updatePesoDisplay();
-    if (!pesoModal.open) pesoModal.showModal();
-  }
-
-  pesoModal?.querySelectorAll('.peso-quick-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      pesoDigits = String(btn.dataset.grams || '0');
-      updatePesoDisplay();
-    });
-  });
-
-  pesoModal?.querySelectorAll('.peso-pad-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const k = btn.dataset.key;
-      if (k === 'clear') pesoDigits = '';
-      else if (k === 'back') pesoDigits = pesoDigits.slice(0, -1);
-      else if (/^\d$/.test(k || '') && pesoDigits.length < 5) {
-        pesoDigits = (pesoDigits === '0' ? '' : pesoDigits) + k;
-      }
-      updatePesoDisplay();
-    });
-  });
-
-  document.getElementById('btn-close-peso-modal')?.addEventListener('click', () => pesoModal?.close());
-  document.getElementById('btn-cancel-peso-modal')?.addEventListener('click', () => pesoModal?.close());
-  pesoModal?.addEventListener('click', (e) => { if (e.target === pesoModal) pesoModal.close(); });
-  btnConfirmPesoModal?.addEventListener('click', () => {
-    const grams = parseInt(pesoDigits || '0', 10);
-    if (grams <= 0) return;
-    if (pesoEditCartIndex !== null) {
-      cart.updateWeightGrams(pesoEditCartIndex, grams);
-    } else if (pesoTargetProd) {
-      const kg = Math.round((grams / 1000) * 1000) / 1000;
-      cart.addCatalogProduct(pesoTargetProd, {
-        cantidad: kg,
-        isWeightItem: true,
-        gramos: grams,
-        descripcionLibre: `${pesoTargetProd.nombre} (${grams} g)`
-      });
-    }
-    renderCart();
-    pesoModal?.close();
-  });
-
-  // === COMENTARIOS ABIERTOS EN COMIDAS Y BEBIDAS ===
-  const itemNoteModal = document.getElementById('item-note-modal');
-  const itemNoteSubtitle = document.getElementById('item-note-modal-subtitle');
-  const itemNoteTextarea = document.getElementById('item-note-textarea');
-  let noteEditCartIndex = null;
-
-  function isFoodOrDrinkCartItem(item) {
-    if (!item) return false;
-    const cat = String(item.categoriaNombre || '').toUpperCase();
-    if (cat.includes('CAJAS') || cat.includes('DESECHABLE') || cat.includes('VELA') || cat.includes('TAZA') || cat.includes('VACIOS')) {
-      return false;
-    }
-    const name = String(item.productoNombre || item.descripcionLibre || '').toUpperCase();
-    if (/^(BOLSA|CAJA|PLATO|VELA|TAZA|BAGUETTERO)\b/.test(name)) return false;
-    return true;
-  }
-
-  function openItemNoteModal(idx) {
-    const item = cart.items[idx];
-    if (!item || !itemNoteModal) return;
-    noteEditCartIndex = idx;
-    if (itemNoteSubtitle) itemNoteSubtitle.textContent = item.productoNombre || item.descripcionLibre || 'Partida';
-    if (itemNoteTextarea) itemNoteTextarea.value = item.notaCocina || '';
-    if (!itemNoteModal.open) itemNoteModal.showModal();
-    setTimeout(() => itemNoteTextarea?.focus(), 40);
-  }
-
-  document.getElementById('btn-close-item-note-modal')?.addEventListener('click', () => itemNoteModal?.close());
-  document.getElementById('btn-clear-item-note')?.addEventListener('click', () => {
-    if (noteEditCartIndex !== null) {
-      cart.updateItemNote(noteEditCartIndex, '');
-      renderCart();
-    }
-    itemNoteModal?.close();
-  });
-  document.getElementById('btn-save-item-note')?.addEventListener('click', () => {
-    if (noteEditCartIndex !== null) {
-      cart.updateItemNote(noteEditCartIndex, itemNoteTextarea?.value || '');
-      renderCart();
-    }
-    itemNoteModal?.close();
-  });
-  itemNoteModal?.addEventListener('click', (e) => { if (e.target === itemNoteModal) itemNoteModal.close(); });
+  const {
+    isRefrescoModifierProduct, openRefrescoModifierModal,
+    isBaguetteModifierProduct, openBaguetteModifierModal,
+    isWeightProduct, openPesoGramosModal,
+    isFoodOrDrinkCartItem, openItemNoteModal
+  } = createModifiersModal({ productos, categorias, categoriaNameMap, cart, renderCart, formatMxn });
   const motivoModal = document.getElementById('folio-motivo-modal');
   const foliosBody = document.getElementById('pos-folios-body');
 
@@ -2108,7 +1762,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   pillsContainer?.addEventListener('scroll', updateCategoryScrollButtons, { passive: true });
-  window.addEventListener('resize', updateCategoryScrollButtons, { passive: true });
+  window.addEventListener('resize', updateCategoryScrollButtons, { passive: true, signal: viewSignal });
 
   pillsContainer?.addEventListener('wheel', (e) => {
     if (isCategoriesExpanded) return;
@@ -2138,14 +1792,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       didDragCategories = true;
     }
     pillsContainer.scrollLeft = dragStartScrollLeft - dx;
-  });
+  }, { signal: viewSignal });
 
   window.addEventListener('mouseup', () => {
     if (!isMouseDownOnCats) return;
     isMouseDownOnCats = false;
     pillsContainer?.classList.remove('is-dragging');
     setTimeout(() => { didDragCategories = false; }, 0);
-  });
+  }, { signal: viewSignal });
 
   catGridToggleBtn?.addEventListener('click', () => {
     isCategoriesExpanded = !isCategoriesExpanded;
@@ -2878,7 +2532,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!e.target.closest('.step2-name-autocomplete')) {
       hideStep2NameSuggestions();
     }
-  });
+  }, { signal: viewSignal });
 
   btnStep2ClearClient?.addEventListener('click', () => {
     clearDeliveryClientState({ keepPhoneInput: true });
@@ -3745,7 +3399,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       if (err?.status === 409 && err?.payload?.code === 'TURNO_NO_ABIERTO') {
         showToast(err.message || 'Debes realizar el arqueo inicial de caja antes de registrar ventas.', 'error');
         confirmarVentaModal?.close();
-        openMandatoryAperturaModal(turnoActualCache);
+        openMandatoryAperturaModal(getTurnoActualCache());
         return;
       }
       savedOffline = true;
@@ -3838,80 +3492,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     openSaleCompletedModal(lastConfirmedFolio, savedOffline);
   }
 
-  function openSaleCompletedModal(folio, isOffline) {
-    if (!saleCompletedModal || !folio) return;
-    const folioLabel = folio.numeroFolioConsecutivo
-      ? `#${String(folio.numeroFolioConsecutivo).padStart(4, '0')}`
-      : (folio.localId || 'OFFLINE');
-    if (saleCompletedTitle) {
-      saleCompletedTitle.textContent = `Venta Registrada · Folio ${folioLabel}`;
-    }
-    if (saleCompletedSubtitle) {
-      saleCompletedSubtitle.textContent = isOffline
-        ? 'Guardado en cola offline (se sincronizará al recuperar red)'
-        : 'Sincronizado correctamente en servidor';
-    }
-    if (saleCompletedBreakdown) {
-      saleCompletedBreakdown.innerHTML = '';
-      const lines = [`Total: ${formatMxn(folio.total)}`];
-      if (folio.anticipo > 0 && folio.saldoPendiente > 0) {
-        lines.push(`Anticipo: ${formatMxn(folio.anticipo)} · Saldo Pendiente: ${formatMxn(folio.saldoPendiente)}`);
-      }
-      lines.push(`Método: ${folio.metodoPago || 'Efectivo'}`);
-      if (folio.efectivoRecibido !== null && folio.efectivoRecibido !== undefined) {
-        lines.push(`Efectivo recibido: ${formatMxn(folio.efectivoRecibido)}`);
-      }
-      for (const text of lines) {
-        const row = document.createElement('div');
-        row.textContent = text;
-        saleCompletedBreakdown.appendChild(row);
-      }
-    }
-    if (saleCompletedChange) {
-      if (folio.metodoPago === 'Efectivo' && folio.cambio !== null && folio.cambio !== undefined) {
-        saleCompletedChange.textContent = `Cambio a entregar: ${formatMxn(folio.cambio)}`;
-        saleCompletedChange.classList.remove('hidden');
-      } else {
-        saleCompletedChange.classList.add('hidden');
-      }
-    }
-    if (typeof saleCompletedModal.showModal === 'function') {
-      if (!saleCompletedModal.open) saleCompletedModal.showModal();
-    } else {
-      saleCompletedModal.setAttribute('open', '');
-    }
-  }
-
-  saleDoneBtn?.addEventListener('click', () => saleCompletedModal?.close?.());
-  saleViewReceiptBtn?.addEventListener('click', () => {
-    if (!lastConfirmedFolio) return;
-    saleCompletedModal?.close?.();
-    openTicketPreviewModal(lastConfirmedFolio, {
-      onPrinted: () => refreshRecentTicketsBadge()
-    });
-  });
-  saleReprintBtn?.addEventListener('click', async () => {
-    if (!lastConfirmedFolio) return;
-    saleReprintBtn.disabled = true;
-    try {
-      const printRes = await printFolioByConfig(lastConfirmedFolio, lastConfirmedFolio.cajera || session.nombre, {
-        onBrowserOnly: () => openTicketPreviewModal(lastConfirmedFolio)
-      });
-      if (printRes?.printed) {
-        clearPendingPrint(lastConfirmedFolio);
-        showToast('Ticket reimpreso correctamente.', 'success');
-      } else {
-        markPendingPrint(lastConfirmedFolio);
-        showToast(printRes?.reason || 'Impresora no disponible.', 'error');
-      }
-      refreshRecentTicketsBadge();
-    } catch {
-      markPendingPrint(lastConfirmedFolio);
-      refreshRecentTicketsBadge();
-      showToast('PrintAgent no respondió en puerto 5155.', 'error');
-    } finally {
-      saleReprintBtn.disabled = false;
-    }
+  const { openSaleCompletedModal } = createCheckoutModal({
+    session, formatMxn, showToast, openTicketPreviewModal, refreshRecentTicketsBadge,
+    printFolioByConfig, clearPendingPrint, markPendingPrint, getLastConfirmedFolio: () => lastConfirmedFolio
   });
 
   async function loadPendingFolios() {
@@ -4360,7 +3943,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       if (err?.status === 409 && err?.payload?.code === 'TURNO_NO_ABIERTO') {
         showToast(err.message || 'Debes realizar el arqueo inicial de caja antes de cobrar.', 'error');
         bulkLiquidateModal?.close();
-        openMandatoryAperturaModal(turnoActualCache);
+        openMandatoryAperturaModal(getTurnoActualCache());
         return;
       }
       showToast(err.message || 'No se pudo completar la liquidación en lote.', 'error');
@@ -4979,766 +4562,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   document.getElementById('btn-refresh-programados')?.addEventListener('click', loadProgramadosPendientes);
   document.getElementById('btn-refresh-facturas')?.addEventListener('click', loadFacturasPendientes);
 
-  // === FACTURACIÓN EN TICKETS Y TABLERO FACTURAS PENDIENTES (PUNTO 9) ===
-  const solicitarFacturaModal = document.getElementById('solicitar-factura-modal');
-  const sfSubtitle = document.getElementById('sf-subtitle');
-  const sfTelefono = document.getElementById('sf-telefono');
-  const sfTelHint = document.getElementById('sf-tel-hint');
-  const sfNombre = document.getElementById('sf-nombre');
-  const btnExecSfModal = document.getElementById('btn-exec-sf-modal');
-  const facturasListEl = document.getElementById('pos-facturas-list');
-
-  let sfTargetFolio = null;
-
-  function syncSfTelMask() {
-    if (!sfTelefono) return '';
-    const digits = String(sfTelefono.value || '').replace(/\D/g, '').slice(0, 10);
-    if (sfTelefono.value !== digits) sfTelefono.value = digits;
-    if (sfTelHint) {
-      if (digits.length === 10) {
-        sfTelHint.textContent = '✓ Teléfono completo (10/10)';
-        sfTelHint.classList.remove('is-incomplete');
-        sfTelHint.classList.add('is-complete');
-      } else {
-        const missing = 10 - digits.length;
-        sfTelHint.textContent = `Faltan ${missing} ${missing === 1 ? 'dígito' : 'dígitos'} (${digits.length}/10)`;
-        sfTelHint.classList.add('is-incomplete');
-        sfTelHint.classList.remove('is-complete');
-      }
-    }
-    return digits;
-  }
-
-  async function lookupSfClientByPhone(digits) {
-    const matchDigits = (tel) => {
-      const clean = String(tel || '').replace(/\D/g, '');
-      return clean === digits || (clean.length > 10 && clean.endsWith(digits));
-    };
-    let found = clientes.find((c) => matchDigits(c.telefono));
-    if (!found && navigator.onLine) {
-      try {
-        const remote = await fetchClientes(digits, false);
-        if (Array.isArray(remote)) found = remote.find((c) => matchDigits(c.telefono));
-      } catch { /* ignore */ }
-    }
-    if (found?.nombre && sfNombre && !sfNombre.value.trim()) {
-      sfNombre.value = found.nombre;
-    }
-  }
-
-  function openSolicitarFacturaModal(folio) {
-    if (!folio || !solicitarFacturaModal) return;
-    sfTargetFolio = folio;
-    const totalAmt = Number(folio.total ?? folio.subtotal ?? 0);
-    if (sfSubtitle) {
-      sfSubtitle.textContent = `Folio #${folio.numeroFolioConsecutivo || folio.id} · Total: ${formatMxn(totalAmt)}`;
-    }
-    const cleanTel = String(folio.facturaTelefono || folio.clienteTelefono || '').replace(/\D/g, '').slice(-10);
-    if (sfTelefono) sfTelefono.value = cleanTel;
-    if (sfNombre) sfNombre.value = folio.facturaNombre || folio.clienteNombre || '';
-    syncSfTelMask();
-    if (!solicitarFacturaModal.open) solicitarFacturaModal.showModal();
-    setTimeout(() => {
-      if (cleanTel.length !== 10) sfTelefono?.focus();
-      else sfNombre?.focus();
-    }, 40);
-  }
-
-  sfTelefono?.addEventListener('input', () => {
-    const digits = syncSfTelMask();
-    if (digits.length === 10) void lookupSfClientByPhone(digits);
+  const { openSolicitarFacturaModal, loadFacturasPendientes } = createFoliosBoards({
+    clientes, fetchClientes, formatMxn, showToast, solicitarFacturaFolio,
+    fetchFacturasPendientes, marcarFacturaEmitidaFolio, refreshFacturasBadge,
+    refreshFoliosTable, panelFacturas
   });
-
-  document.getElementById('btn-close-sf-modal')?.addEventListener('click', () => solicitarFacturaModal?.close());
-  document.getElementById('btn-cancel-sf-modal')?.addEventListener('click', () => solicitarFacturaModal?.close());
-  solicitarFacturaModal?.addEventListener('click', (e) => { if (e.target === solicitarFacturaModal) solicitarFacturaModal.close(); });
-
-  btnExecSfModal?.addEventListener('click', async () => {
-    if (!sfTargetFolio?.id) return;
-    const tel = syncSfTelMask();
-    const nombre = (sfNombre?.value || '').trim();
-    if (tel.length !== 10) {
-      showToast('Captura un teléfono válido de 10 dígitos numéricos.', 'error');
-      sfTelefono?.focus();
-      return;
-    }
-    if (!nombre) {
-      showToast('Captura el nombre o razón social para facturación.', 'error');
-      sfNombre?.focus();
-      return;
-    }
-    btnExecSfModal.disabled = true;
-    try {
-      const updated = await solicitarFacturaFolio(sfTargetFolio.id, { nombre, telefono: tel });
-      sfTargetFolio.requiereFactura = true;
-      sfTargetFolio.facturaNombre = updated?.facturaNombre || nombre;
-      sfTargetFolio.facturaTelefono = updated?.facturaTelefono || tel;
-      solicitarFacturaModal?.close();
-      await refreshFacturasBadge();
-      renderRecentTicketsList();
-      await refreshFoliosTable();
-      if (!panelFacturas?.classList.contains('hidden')) await loadFacturasPendientes();
-      showToast(`Folio #${sfTargetFolio.numeroFolioConsecutivo} enviado a Facturación.`, 'success');
-    } catch (err) {
-      showToast(err?.message || 'No se pudo solicitar la factura.', 'error');
-    } finally {
-      btnExecSfModal.disabled = false;
-    }
+  const { openPastelEventoModal } = createPastelEventoModal({
+    productos, clientes, session, formatMxn, showToast, createLocalUuid,
+    splitAddressAndCruces, normalizeSearchText, fetchClientes, createCliente,
+    updateCliente, createFolio, refreshProgramadosBadge, refreshFacturasBadge,
+    loadProgramadosPendientes, openTicketPreviewModal, refreshRecentTicketsBadge, panelProgramados
   });
-
-  async function refreshFacturasBadge() {
-    if (!badgeFacturasEl || !navigator.onLine) return;
-    try {
-      const list = await fetchFacturasPendientes();
-      const count = Array.isArray(list) ? list.length : 0;
-      badgeFacturasEl.textContent = String(count);
-      badgeFacturasEl.classList.toggle('hidden', count === 0);
-    } catch { /* ignore */ }
-  }
-
-  async function loadFacturasPendientes() {
-    if (!facturasListEl) return;
-    facturasListEl.innerHTML = '<p class="card-subtitle">Cargando facturas pendientes...</p>';
-    try {
-      const list = await fetchFacturasPendientes();
-      if (badgeFacturasEl) {
-        badgeFacturasEl.textContent = String(list.length);
-        badgeFacturasEl.classList.toggle('hidden', list.length === 0);
-      }
-      facturasListEl.innerHTML = '';
-      if (!list.length) {
-        facturasListEl.innerHTML = '<p class="card-subtitle">No hay facturas pendientes por emitir.</p>';
-        return;
-      }
-
-      for (const f of list) {
-        const card = document.createElement('div');
-        card.className = 'programado-card';
-
-        const head = document.createElement('div');
-        head.className = 'programado-head';
-        const title = document.createElement('strong');
-        title.textContent = `Folio #${f.numeroFolioConsecutivo} · ${f.nombre}`;
-        const origBadge = document.createElement('span');
-        origBadge.className = 'programado-delivery-badge';
-        origBadge.textContent = `${f.origen} · ${new Date(f.fechaSolicitud).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}`;
-        head.append(title, origBadge);
-
-        const telRow = document.createElement('div');
-        telRow.className = 'factura-tel-row';
-        const telSpan = document.createElement('span');
-        telSpan.className = 'pending-balance-meta';
-        telSpan.textContent = `Tel: ${f.telefono || 'Sin teléfono'} · Total: ${formatMxn(f.total)}${f.metodoPago ? ` (${f.metodoPago})` : ''}`;
-        telRow.appendChild(telSpan);
-        if (f.telefono) {
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'btn btn-secondary btn-xs';
-          copyBtn.textContent = 'Copiar tel.';
-          copyBtn.addEventListener('click', async () => {
-            try {
-              await navigator.clipboard.writeText(f.telefono);
-              showToast(`Teléfono ${f.telefono} copiado.`, 'info');
-            } catch { /* ignore */ }
-          });
-          telRow.appendChild(copyBtn);
-        }
-
-        const actions = document.createElement('div');
-        actions.className = 'programado-actions';
-        const doneBtn = document.createElement('button');
-        doneBtn.type = 'button';
-        doneBtn.className = 'btn btn-primary btn-sm btn-auto';
-        doneBtn.textContent = '✓ Marcar como Facturada';
-        doneBtn.addEventListener('click', async () => {
-          doneBtn.disabled = true;
-          try {
-            await marcarFacturaEmitidaFolio(f.id);
-            await loadFacturasPendientes();
-            await refreshFacturasBadge();
-            showToast(`Folio #${f.numeroFolioConsecutivo} marcado como Facturado.`, 'success');
-          } catch (err) {
-            doneBtn.disabled = false;
-            showToast(err?.message || 'No se pudo marcar como facturada.', 'error');
-          }
-        });
-        actions.appendChild(doneBtn);
-
-        card.append(head, telRow, actions);
-        facturasListEl.appendChild(card);
-      }
-    } catch (err) {
-      facturasListEl.innerHTML = `<p class="card-subtitle">Error al cargar facturas: ${err?.message || 'Sin conexión'}</p>`;
-    }
-  }
-
-  // === PASTELES PARA EVENTOS (PUNTO 3a) & PEDIDOS PENDIENTES (PUNTO 11) ===
-  const pastelEventoModal = document.getElementById('pastel-evento-modal');
-  const peItemsList = document.getElementById('pe-items-list');
-  const peTotalAmountEl = document.getElementById('pe-total-amount');
-  const peClienteNombre = document.getElementById('pe-cliente-nombre');
-  const peClienteTel = document.getElementById('pe-cliente-tel');
-  const peTelHint = document.getElementById('pe-tel-hint');
-  const peNameSuggestions = document.getElementById('pe-name-suggestions');
-  const peClientLookupBar = document.getElementById('pe-client-lookup-bar');
-  const peClientFoundText = document.getElementById('pe-client-found-text');
-  const btnPeClearClient = document.getElementById('btn-pe-clear-client');
-  const peFechaEntrega = document.getElementById('pe-fecha-entrega');
-  const btnPeMostrador = document.getElementById('btn-pe-mostrador');
-  const btnPeDomicilio = document.getElementById('btn-pe-domicilio');
-  const peDomicilioFields = document.getElementById('pe-domicilio-fields');
-  const peDireccion = document.getElementById('pe-direccion');
-  const peCruces = document.getElementById('pe-cruces');
-  const peChkAnticipo = document.getElementById('pe-chk-anticipo');
-  const peChkContado = document.getElementById('pe-chk-contado');
-  const peAnticipoBox = document.getElementById('pe-anticipo-box');
-  const peAnticipoMonto = document.getElementById('pe-anticipo-monto');
-  const peSaldoRestante = document.getElementById('pe-saldo-restante');
-  const peMixtoBox = document.getElementById('pe-mixto-box');
-  const peMixtoM1 = document.getElementById('pe-mixto-m1');
-  const peMixtoA1 = document.getElementById('pe-mixto-a1');
-  const peMixtoM2 = document.getElementById('pe-mixto-m2');
-  const peMixtoA2 = document.getElementById('pe-mixto-a2');
-  const peMixtoStatus = document.getElementById('pe-mixto-status');
-  const btnSavePeModal = document.getElementById('btn-save-pe-modal');
-
-  let peRows = [];
-  let peDeliveryMode = 'Mostrador';
-  let pePayMethod = 'Efectivo';
-  let peSelectedClient = null;
-  let peLastTelLookup = '';
-  let peNameSearchTimer = null;
-  let peNameSearchSeq = 0;
-
-  function syncPeTelMask() {
-    if (!peClienteTel) return '';
-    const digits = String(peClienteTel.value || '').replace(/\D/g, '').slice(0, 10);
-    if (peClienteTel.value !== digits) peClienteTel.value = digits;
-    if (peTelHint) {
-      if (digits.length === 10) {
-        peTelHint.textContent = '✓ Teléfono completo (10/10)';
-        peTelHint.classList.remove('is-incomplete');
-        peTelHint.classList.add('is-complete');
-      } else {
-        const missing = 10 - digits.length;
-        peTelHint.textContent = `Faltan ${missing} ${missing === 1 ? 'dígito' : 'dígitos'} (${digits.length}/10)`;
-        peTelHint.classList.add('is-incomplete');
-        peTelHint.classList.remove('is-complete');
-      }
-    }
-    return digits;
-  }
-
-  function hidePeNameSuggestions() {
-    if (!peNameSuggestions) return;
-    peNameSuggestions.innerHTML = '';
-    peNameSuggestions.classList.add('hidden');
-  }
-
-  function applyClientToPe(cli, fromName = false) {
-    if (!cli) return;
-    peSelectedClient = cli;
-    const cleanTel = String(cli.telefono || '').replace(/\D/g, '').slice(-10);
-    if (cleanTel && peClienteTel) {
-      peClienteTel.value = cleanTel;
-      peLastTelLookup = cleanTel;
-    }
-    syncPeTelMask();
-    if (peClienteNombre) peClienteNombre.value = cli.nombre || '';
-    const parsed = splitAddressAndCruces(cli.direccion, cli.referenciasEntrega || cli.notas);
-    if (peDireccion) peDireccion.value = parsed.dir;
-    if (peCruces) peCruces.value = parsed.cruces;
-    if (peClientFoundText) {
-      peClientFoundText.textContent = fromName
-        ? `✓ Cliente seleccionado: ${cli.nombre}`
-        : `✓ Cliente registrado encontrado: ${cli.nombre}`;
-    }
-    peClientLookupBar?.classList.remove('hidden');
-    hidePeNameSuggestions();
-  }
-
-  function clearPeClientState({ keepPhone = false } = {}) {
-    peSelectedClient = null;
-    if (!keepPhone) {
-      peLastTelLookup = '';
-      if (peClienteTel) peClienteTel.value = '';
-      syncPeTelMask();
-    }
-    if (peClienteNombre) peClienteNombre.value = '';
-    if (peDireccion) peDireccion.value = '';
-    if (peCruces) peCruces.value = '';
-    peClientLookupBar?.classList.add('hidden');
-    hidePeNameSuggestions();
-  }
-
-  async function lookupPeClientByPhone(digits) {
-    const matchDigits = (tel) => {
-      const clean = String(tel || '').replace(/\D/g, '');
-      return clean === digits || (clean.length > 10 && clean.endsWith(digits));
-    };
-    let found = clientes.find((c) => matchDigits(c.telefono));
-    if (!found && navigator.onLine) {
-      try {
-        const remote = await fetchClientes(digits, false);
-        if (Array.isArray(remote)) {
-          const rf = remote.find((c) => matchDigits(c.telefono));
-          if (rf) {
-            found = rf;
-            const idx = clientes.findIndex((x) => x.id === rf.id);
-            if (idx >= 0) clientes[idx] = rf;
-            else clientes.push(rf);
-          }
-        }
-      } catch { /* ignore */ }
-    }
-    if (found) applyClientToPe(found, false);
-  }
-
-  function renderPeNameSuggestions(matches) {
-    if (!peNameSuggestions) return;
-    peNameSuggestions.innerHTML = '';
-    if (!matches.length) {
-      peNameSuggestions.classList.add('hidden');
-      return;
-    }
-    for (const cli of matches.slice(0, 8)) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'step2-name-option';
-      const parsed = splitAddressAndCruces(cli.direccion, cli.referenciasEntrega || cli.notas);
-      const addrText = [parsed.dir, parsed.cruces ? `Cruces: ${parsed.cruces}` : ''].filter(Boolean).join(' · ') || 'Sin dirección';
-      btn.innerHTML = `
-        <div class="step2-name-option-top">
-          <span class="step2-name-option-name">${cli.nombre || ''}</span>
-          <span class="step2-name-option-tel">${cli.telefono || 'Sin teléfono'}</span>
-        </div>
-        <span class="step2-name-option-addr">${addrText}</span>
-      `;
-      btn.addEventListener('click', () => applyClientToPe(cli, true));
-      peNameSuggestions.appendChild(btn);
-    }
-    peNameSuggestions.classList.remove('hidden');
-  }
-
-  async function searchPeClientsByName(rawQuery) {
-    const seq = ++peNameSearchSeq;
-    const normQ = normalizeSearchText(rawQuery);
-    if (normQ.length < 2) {
-      hidePeNameSuggestions();
-      return;
-    }
-    const byId = new Map();
-    for (const c of clientes) {
-      if (c.activo !== false && normalizeSearchText(c.nombre).includes(normQ)) {
-        byId.set(c.id, c);
-      }
-    }
-    renderPeNameSuggestions([...byId.values()]);
-    if (navigator.onLine) {
-      try {
-        const remote = await fetchClientes(rawQuery.trim(), false);
-        if (seq !== peNameSearchSeq) return;
-        if (Array.isArray(remote)) {
-          for (const rc of remote) {
-            if (rc.activo !== false && normalizeSearchText(rc.nombre).includes(normQ)) {
-              byId.set(rc.id, rc);
-              const idx = clientes.findIndex((x) => x.id === rc.id);
-              if (idx >= 0) clientes[idx] = rc;
-              else clientes.push(rc);
-            }
-          }
-          renderPeNameSuggestions([...byId.values()]);
-        }
-      } catch { /* ignore */ }
-    }
-  }
-
-  function syncPeMixtoMethod2Options() {
-    if (!peMixtoM1 || !peMixtoM2) return;
-    const m1 = peMixtoM1.value;
-    const prev = peMixtoM2.value;
-    const allowed = ['Efectivo', 'Tarjeta', 'Transferencia'].filter((m) => m !== m1);
-    peMixtoM2.innerHTML = '';
-    for (const m of allowed) {
-      const opt = document.createElement('option');
-      opt.value = m;
-      opt.textContent = m;
-      peMixtoM2.appendChild(opt);
-    }
-    peMixtoM2.value = allowed.includes(prev) ? prev : allowed[0];
-  }
-
-  function updatePeMixtoStatus() {
-    if (!peMixtoStatus) return false;
-    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
-    const isContado = Boolean(peChkContado?.checked);
-    const a1 = Math.max(0, Number(peMixtoA1?.value || 0));
-    const a2 = Math.max(0, Number(peMixtoA2?.value || 0));
-    const sum = Number((a1 + a2).toFixed(2));
-    const distinct = peMixtoM1?.value !== peMixtoM2?.value;
-
-    if (isContado) {
-      const diff = Number((total - sum).toFixed(2));
-      const valid = distinct && a1 > 0 && a2 > 0 && Math.abs(diff) <= 0.01 && total > 0;
-      peMixtoStatus.classList.toggle('is-valid', valid);
-      peMixtoStatus.classList.toggle('is-error', !valid);
-      peMixtoStatus.textContent = valid
-        ? `✓ Pago contado mixto: ${peMixtoM1.value} ${formatMxn(a1)} + ${peMixtoM2.value} ${formatMxn(a2)} = ${formatMxn(total)}`
-        : (diff > 0.01 ? `Faltan ${formatMxn(diff)} para cubrir ${formatMxn(total)}` : `Excede por ${formatMxn(Math.abs(diff))} (${formatMxn(total)})`);
-      return valid;
-    }
-
-    const validAnt = distinct && a1 > 0 && a2 > 0 && (total === 0 || sum <= total + 0.01);
-    if (peAnticipoMonto && pePayMethod === 'Mixto') {
-      peAnticipoMonto.value = sum > 0 ? sum.toFixed(2) : '';
-    }
-    peMixtoStatus.classList.toggle('is-valid', validAnt);
-    peMixtoStatus.classList.toggle('is-error', !validAnt);
-    peMixtoStatus.textContent = validAnt
-      ? `✓ Anticipo mixto: ${peMixtoM1.value} ${formatMxn(a1)} + ${peMixtoM2.value} ${formatMxn(a2)} = ${formatMxn(sum)}`
-      : (total > 0 && sum > total ? `El anticipo (${formatMxn(sum)}) supera el total (${formatMxn(total)})` : 'Captura montos > $0.00 en ambas formas de pago.');
-    return validAnt;
-  }
-
-  function syncPeMixtoVisibility() {
-    const isMixto = pePayMethod === 'Mixto';
-    peMixtoBox?.classList.toggle('hidden', !isMixto);
-    if (peAnticipoMonto) peAnticipoMonto.readOnly = isMixto;
-    if (isMixto) {
-      syncPeMixtoMethod2Options();
-      const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
-      if (peChkContado?.checked && total > 0) {
-        const half = Number((total / 2).toFixed(2));
-        if (peMixtoA1) peMixtoA1.value = half.toFixed(2);
-        if (peMixtoA2) peMixtoA2.value = (total - half).toFixed(2);
-      } else {
-        if (peMixtoA1 && !peMixtoA1.value) peMixtoA1.value = '';
-        if (peMixtoA2 && !peMixtoA2.value) peMixtoA2.value = '';
-      }
-      updatePeMixtoStatus();
-    }
-  }
-
-  peClienteTel?.addEventListener('input', () => {
-    const digits = syncPeTelMask();
-    if (digits.length === 10 && digits !== peLastTelLookup) {
-      peLastTelLookup = digits;
-      void lookupPeClientByPhone(digits);
-    } else if (digits.length < 10) {
-      peLastTelLookup = '';
-    }
-  });
-
-  peClienteNombre?.addEventListener('input', () => {
-    const val = peClienteNombre.value || '';
-    if (peNameSearchTimer) clearTimeout(peNameSearchTimer);
-    if (normalizeSearchText(val).length < 2) {
-      hidePeNameSuggestions();
-      return;
-    }
-    peNameSearchTimer = setTimeout(() => { void searchPeClientsByName(val); }, 250);
-  });
-
-  btnPeClearClient?.addEventListener('click', () => {
-    clearPeClientState({ keepPhone: false });
-    peClienteTel?.focus();
-  });
-
-  peMixtoM1?.addEventListener('change', () => { syncPeMixtoMethod2Options(); updatePeMixtoStatus(); updatePeTotals(); });
-  peMixtoM2?.addEventListener('change', () => { updatePeMixtoStatus(); updatePeTotals(); });
-  peMixtoA1?.addEventListener('input', () => {
-    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
-    if (peChkContado?.checked) {
-      const a1 = Math.max(0, Math.min(total, Number(peMixtoA1.value || 0)));
-      if (peMixtoA2) peMixtoA2.value = Math.max(0, total - a1).toFixed(2);
-    }
-    updatePeMixtoStatus();
-    updatePeTotals();
-  });
-  peMixtoA2?.addEventListener('input', () => {
-    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
-    if (peChkContado?.checked) {
-      const a2 = Math.max(0, Math.min(total, Number(peMixtoA2.value || 0)));
-      if (peMixtoA1) peMixtoA1.value = Math.max(0, total - a2).toFixed(2);
-    }
-    updatePeMixtoStatus();
-    updatePeTotals();
-  });
-
-  function getPastelEventoBaseProduct() {
-    return productos.find((p) => String(p.codigo || '').trim() === '27999' || String(p.nombre || '').trim().toUpperCase() === 'PASTEL PARA EVENTO') || null;
-  }
-
-  function updatePeTotals() {
-    if (pePayMethod === 'Mixto') updatePeMixtoStatus();
-    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
-    if (peTotalAmountEl) peTotalAmountEl.textContent = formatMxn(total);
-    if (peChkAnticipo?.checked) {
-      const ant = Math.max(0, Number(peAnticipoMonto?.value || 0));
-      const rest = Math.max(0, total - ant);
-      if (peSaldoRestante) peSaldoRestante.textContent = formatMxn(rest);
-    } else if (peSaldoRestante) {
-      peSaldoRestante.textContent = formatMxn(0);
-    }
-  }
-
-  function renderPeRows() {
-    if (!peItemsList) return;
-    peItemsList.innerHTML = '';
-    peRows.forEach((row, idx) => {
-      const wrap = document.createElement('div');
-      wrap.className = 'pe-item-row';
-
-      const desc = document.createElement('textarea');
-      desc.className = 'input-compact pe-item-desc';
-      desc.rows = 2;
-      desc.maxLength = 400;
-      desc.placeholder = 'Ej. Pastel 3 leches 40 personas, relleno durazno, dedicatoria...';
-      desc.value = row.descripcion;
-      desc.addEventListener('input', () => {
-        row.descripcion = desc.value;
-      });
-
-      const price = document.createElement('input');
-      price.type = 'number';
-      price.step = '0.01';
-      price.min = '0';
-      price.inputMode = 'decimal';
-      price.className = 'input-compact';
-      price.placeholder = 'Precio $ (opc.)';
-      price.value = row.precio === '' ? '' : String(row.precio);
-      price.addEventListener('input', () => {
-        row.precio = price.value;
-        updatePeTotals();
-      });
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'btn btn-secondary btn-sm';
-      delBtn.textContent = '✕';
-      delBtn.disabled = peRows.length <= 1;
-      delBtn.addEventListener('click', () => {
-        if (peRows.length <= 1) return;
-        peRows.splice(idx, 1);
-        renderPeRows();
-        updatePeTotals();
-      });
-
-      wrap.append(desc, price, delBtn);
-      peItemsList.appendChild(wrap);
-    });
-  }
-
-  function setPeDeliveryMode(mode) {
-    peDeliveryMode = mode;
-    btnPeMostrador?.classList.toggle('btn-primary', mode === 'Mostrador');
-    btnPeMostrador?.classList.toggle('btn-auto', mode === 'Mostrador');
-    btnPeMostrador?.classList.toggle('btn-secondary', mode !== 'Mostrador');
-    btnPeDomicilio?.classList.toggle('btn-primary', mode === 'Domicilio');
-    btnPeDomicilio?.classList.toggle('btn-auto', mode === 'Domicilio');
-    btnPeDomicilio?.classList.toggle('btn-secondary', mode !== 'Domicilio');
-    peDomicilioFields?.classList.toggle('hidden', mode !== 'Domicilio');
-  }
-
-  function openPastelEventoModal() {
-    if (!pastelEventoModal) return;
-    peRows = [{ descripcion: '', precio: '' }];
-    clearPeClientState({ keepPhone: false });
-    if (peFechaEntrega) peFechaEntrega.value = '';
-    if (peAnticipoMonto) peAnticipoMonto.value = '';
-    if (peMixtoA1) peMixtoA1.value = '';
-    if (peMixtoA2) peMixtoA2.value = '';
-    if (peChkAnticipo) peChkAnticipo.checked = true;
-    if (peChkContado) peChkContado.checked = false;
-    peAnticipoBox?.classList.remove('hidden');
-    pePayMethod = 'Efectivo';
-    pastelEventoModal.querySelectorAll('.pe-method-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.peMethod === pePayMethod);
-    });
-    syncPeMixtoVisibility();
-    setPeDeliveryMode('Mostrador');
-    renderPeRows();
-    updatePeTotals();
-    if (!pastelEventoModal.open) pastelEventoModal.showModal();
-  }
-
-  document.getElementById('btn-pe-add-row')?.addEventListener('click', () => {
-    peRows.push({ descripcion: '', precio: '' });
-    renderPeRows();
-    updatePeTotals();
-  });
-  btnPeMostrador?.addEventListener('click', () => setPeDeliveryMode('Mostrador'));
-  btnPeDomicilio?.addEventListener('click', () => setPeDeliveryMode('Domicilio'));
-  peAnticipoMonto?.addEventListener('input', updatePeTotals);
-
-  peChkAnticipo?.addEventListener('change', () => {
-    if (peChkAnticipo.checked && peChkContado) peChkContado.checked = false;
-    if (!peChkAnticipo.checked && peChkContado) peChkContado.checked = true;
-    peAnticipoBox?.classList.toggle('hidden', !peChkAnticipo.checked);
-    syncPeMixtoVisibility();
-    updatePeTotals();
-  });
-  peChkContado?.addEventListener('change', () => {
-    if (peChkContado.checked && peChkAnticipo) peChkAnticipo.checked = false;
-    if (!peChkContado.checked && peChkAnticipo) peChkAnticipo.checked = true;
-    peAnticipoBox?.classList.toggle('hidden', !peChkAnticipo?.checked);
-    syncPeMixtoVisibility();
-    updatePeTotals();
-  });
-
-  pastelEventoModal?.querySelectorAll('.pe-method-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      pePayMethod = btn.dataset.peMethod || 'Efectivo';
-      pastelEventoModal.querySelectorAll('.pe-method-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.peMethod === pePayMethod);
-      });
-      syncPeMixtoVisibility();
-      updatePeTotals();
-    });
-  });
-
-  document.getElementById('btn-close-pe-modal')?.addEventListener('click', () => pastelEventoModal?.close());
-  document.getElementById('btn-cancel-pe-modal')?.addEventListener('click', () => pastelEventoModal?.close());
-  pastelEventoModal?.addEventListener('click', (e) => { if (e.target === pastelEventoModal) pastelEventoModal.close(); });
-
-  btnSavePeModal?.addEventListener('click', async () => {
-    const validRows = peRows
-      .map((r) => ({
-        descripcion: String(r.descripcion || '').trim(),
-        precio: Math.max(0, Number(r.precio || 0))
-      }))
-      .filter((r) => r.descripcion.length > 0);
-
-    if (!validRows.length) {
-      showToast('Captura al menos una partida con descripción del pastel o evento.', 'error');
-      return;
-    }
-    const nombre = (peClienteNombre?.value || '').trim();
-    const tel = (peClienteTel?.value || '').replace(/\D/g, '').slice(0, 10);
-    const fechaEnt = (peFechaEntrega?.value || '').trim();
-    if (!nombre) { showToast('Captura el nombre del cliente.', 'error'); peClienteNombre?.focus(); return; }
-    if (tel.length !== 10) { showToast('Captura el número de contacto de 10 dígitos.', 'error'); peClienteTel?.focus(); return; }
-    if (!fechaEnt) { showToast('Captura la fecha y hora de entrega.', 'error'); peFechaEntrega?.focus(); return; }
-
-    let dirFull = null;
-    if (peDeliveryMode === 'Domicilio') {
-      const d = (peDireccion?.value || '').trim();
-      const c = (peCruces?.value || '').trim();
-      if (!d || !c) {
-        showToast('En entrega a Domicilio captura dirección y dos cruces.', 'error');
-        return;
-      }
-      dirFull = `${d} (Cruces: ${c})`;
-    }
-
-    const total = Number(validRows.reduce((acc, r) => acc + r.precio, 0).toFixed(2));
-    const isContado = Boolean(peChkContado?.checked);
-    let anticipo = isContado ? total : Number(Math.max(0, Number(peAnticipoMonto?.value || 0)).toFixed(2));
-    let pePagos = null;
-    let peMetodoLabel = pePayMethod;
-
-    if (pePayMethod === 'Mixto') {
-      if (!updatePeMixtoStatus()) {
-        showToast('Verifica los montos y métodos de pago en Pago Mixto.', 'error');
-        return;
-      }
-      const m1 = peMixtoM1.value;
-      const m2 = peMixtoM2.value;
-      const a1 = Number(Number(peMixtoA1.value).toFixed(2));
-      const a2 = Number(Number(peMixtoA2.value).toFixed(2));
-      anticipo = Number((a1 + a2).toFixed(2));
-      peMetodoLabel = `${m1} / ${m2}`;
-      pePagos = [
-        { metodoPago: m1, monto: a1, montoRecibido: m1 === 'Efectivo' ? a1 : null, cambio: m1 === 'Efectivo' ? 0 : null },
-        { metodoPago: m2, monto: a2, montoRecibido: m2 === 'Efectivo' ? a2 : null, cambio: m2 === 'Efectivo' ? 0 : null }
-      ];
-    }
-
-    if (anticipo > total && total > 0) {
-      showToast('El anticipo no puede ser mayor al monto total.', 'error');
-      peAnticipoMonto?.focus();
-      return;
-    }
-
-    // Auto-registro de cliente nuevo si no existe
-    let peCliId = peSelectedClient?.id > 0 ? peSelectedClient.id : null;
-    if (!peCliId) {
-      const existingCli = clientes.find((c) => {
-        const ct = String(c.telefono || '').replace(/\D/g, '');
-        return ct === tel || (ct.length > 10 && ct.endsWith(tel));
-      });
-      if (existingCli?.id > 0) peCliId = existingCli.id;
-    }
-    if (!peCliId && navigator.onLine) {
-      try {
-        const dirVal = (peDireccion?.value || '').trim();
-        const crucesVal = (peCruces?.value || '').trim();
-        const createdCli = await createCliente({
-          nombre,
-          telefono: tel,
-          direccion: dirVal || null,
-          referenciasEntrega: crucesVal || null,
-          activo: true
-        });
-        if (createdCli?.id) {
-          peCliId = createdCli.id;
-          clientes.push(createdCli);
-          void sqliteClient.saveLocalCliente(createdCli).catch(() => {});
-        }
-      } catch { /* do not block order */ }
-    }
-
-    const baseProd = getPastelEventoBaseProduct();
-    const payload = {
-      clienteUuid: createLocalUuid(),
-      clientRequestId: createLocalUuid(),
-      tipoCanal: peDeliveryMode,
-      casoOperativo: 'PasteleriaEspecial',
-      origenPedido: 'Mostrador',
-      esProgramado: true,
-      fechaHoraEntrega: fechaEnt,
-      requiereFactura: false,
-      condicionPago: isContado ? 'Contado' : 'Anticipo',
-      anticipo,
-      metodoPago: peMetodoLabel,
-      pagos: pePagos,
-      clienteId: peCliId,
-      clienteNombre: nombre,
-      clienteTelefono: tel,
-      clienteDireccion: dirFull,
-      efectivoRecibido: pePayMethod === 'Efectivo' && anticipo > 0 ? anticipo : null,
-      cambio: pePayMethod === 'Efectivo' && anticipo > 0 ? 0 : null,
-      detalles: validRows.map((r) => ({
-        productoId: baseProd?.id ?? null,
-        descripcionLibre: r.descripcion.slice(0, 500),
-        cantidad: 1,
-        precioUnitario: r.precio
-      }))
-    };
-
-    btnSavePeModal.disabled = true;
-    try {
-      const res = await createFolio(payload);
-      const folio = res?.folio;
-      pastelEventoModal?.close();
-      showToast(`Pedido de evento #${folio?.numeroFolioConsecutivo || ''} guardado.`, 'success');
-      await refreshProgramadosBadge();
-  await refreshFacturasBadge();
-      if (!panelProgramados?.classList.contains('hidden')) {
-        await loadProgramadosPendientes();
-      }
-      if (folio) {
-        openTicketPreviewModal({ ...folio, cajera: session.nombre }, {
-          onPrinted: () => refreshRecentTicketsBadge()
-        });
-      }
-    } catch (err) {
-      showToast(err?.message || 'No se pudo guardar el pedido de pastel para evento.', 'error');
-    } finally {
-      btnSavePeModal.disabled = false;
-    }
-  });
-
   // === PEDIDOS PENDIENTES (PROGRAMADOS) ===
   const programadosListEl = document.getElementById('pos-programados-list');
   const darAnticipoModal = document.getElementById('dar-anticipo-modal');
@@ -6364,331 +5198,15 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     });
   });
 
-  // --- Apertura de Caja (Fondo Inicial) y Movimientos de Efectivo ---
-  const btnCajaMovs = document.getElementById('btn-caja-movimientos');
-  const aperturaModal = document.getElementById('caja-apertura-modal');
-  const btnCloseApertura = document.getElementById('btn-close-caja-apertura');
-  const aperturaForm = document.getElementById('caja-apertura-form');
-  const aperturaDenomWrap = document.getElementById('caja-apertura-denom-wrap');
-  const aperturaFondoPrevioEl = document.getElementById('caja-apertura-fondo-previo');
-  const aperturaNotaInput = document.getElementById('caja-apertura-nota');
-
-  const movModal = document.getElementById('caja-movimientos-modal');
-  const btnCloseMov = document.getElementById('btn-close-caja-mov');
-  const movSubtitle = document.getElementById('caja-mov-subtitle');
-  const tabEntrada = document.getElementById('tab-caja-entrada');
-  const tabSalida = document.getElementById('tab-caja-salida');
-  const movForm = document.getElementById('caja-mov-form');
-  const movMontoInput = document.getElementById('caja-mov-monto');
-  const movMotivoInput = document.getElementById('caja-mov-motivo');
-  const movPrintLastBtn = document.getElementById('btn-caja-mov-print-last');
-  const movTbody = document.getElementById('caja-mov-tbody');
-
-  let aperturaCounter = null;
-  if (aperturaDenomWrap) {
-    aperturaCounter = createDenominacionesCounter(aperturaDenomWrap, {
-      label: 'Fondo Inicial Total ($)',
-      initialTotal: 0
-    });
-  }
-
-  let activeMovTipo = 'Entrada';
-  let lastMovEscPosBase64 = '';
+  const {
+    refreshTurnoActualState, ensureTurnoAbiertoOrPrompt, openMandatoryAperturaModal,
+    isTurnoAbiertoActual, getTurnoActualCache
+  } = createCajaTurnoManager({
+    formatMxn, createLocalUuid, showToast, createDenominacionesCounter,
+    fetchTurnoActual, abrirTurnoCaja, registrarMovimientoCaja,
+    getCachedPrinterConfig, dispatchEscPosBase64, syncQueue, signal: viewSignal
+  });
   let turnoActualCache = null;
-  let isMandatoryApertura = false;
-
-  const handleCorteZCompletado = () => {
-    if (!panelVenta?.isConnected) {
-      window.removeEventListener('incontro:corte-z-completado', handleCorteZCompletado);
-      return;
-    }
-    turnoActualCache = null;
-  };
-  window.addEventListener('incontro:corte-z-completado', handleCorteZCompletado);
-
-  const handleTurnoSincronizado = (ev) => {
-    if (!panelVenta?.isConnected) {
-      window.removeEventListener('incontro:turno-sincronizado', handleTurnoSincronizado);
-      return;
-    }
-    if (ev?.detail) {
-      turnoActualCache = ev.detail;
-      isMandatoryApertura = false;
-      btnCloseApertura?.classList.remove('hidden');
-      if (aperturaModal?.open) aperturaModal.close?.();
-    } else {
-      void refreshTurnoActualState(false);
-    }
-  };
-  window.addEventListener('incontro:turno-sincronizado', handleTurnoSincronizado);
-
-  function getSavedLocalTurno() {
-    try {
-      const raw = localStorage.getItem('incontro_turno_local');
-      if (!raw) return null;
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
-
-  function saveLocalTurno(turnoObj, ultimoCorteZId = null) {
-    try {
-      localStorage.setItem('incontro_turno_local', JSON.stringify({
-        turno: turnoObj,
-        fecha: new Date().toISOString().slice(0, 10),
-        ultimoCorteZId: ultimoCorteZId ?? turnoActualCache?.ultimoCorteZId ?? null
-      }));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }
-
-  function isTurnoAbiertoActual() {
-    if (turnoActualCache?.tieneTurnoAbierto) return true;
-    if (!navigator.onLine) {
-      const saved = getSavedLocalTurno();
-      if (!saved?.turno) return false;
-      const knownZ = turnoActualCache?.ultimoCorteZId ?? null;
-      if (knownZ !== null && saved.ultimoCorteZId !== undefined && saved.ultimoCorteZId !== knownZ) {
-        return false;
-      }
-      return Boolean(saved.turno.offline || saved.fecha === new Date().toISOString().slice(0, 10));
-    }
-    return false;
-  }
-
-  function openMandatoryAperturaModal(data = turnoActualCache) {
-    isMandatoryApertura = true;
-    btnCloseApertura?.classList.add('hidden');
-    if (aperturaFondoPrevioEl) {
-      const sugerido = data?.fondoSugeridoCorteAnterior;
-      if (sugerido !== null && sugerido !== undefined && Number.isFinite(Number(sugerido))) {
-        aperturaFondoPrevioEl.textContent = `Fondo dejado en Corte Z anterior: ${formatMxn(Number(sugerido))}`;
-        aperturaFondoPrevioEl.classList.remove('hidden');
-      } else {
-        aperturaFondoPrevioEl.classList.add('hidden');
-      }
-    }
-    aperturaCounter?.reset(0);
-    if (aperturaNotaInput) aperturaNotaInput.value = '';
-    if (aperturaModal && !aperturaModal.open) {
-      aperturaModal.showModal?.();
-    }
-  }
-
-  async function ensureTurnoAbiertoOrPrompt() {
-    if (turnoActualCache === null && navigator.onLine) {
-      await refreshTurnoActualState(true);
-      if (isTurnoAbiertoActual()) return true;
-      showToast('Debes realizar el arqueo inicial de caja antes de cobrar.', 'warning');
-      return false;
-    }
-    if (isTurnoAbiertoActual()) return true;
-    if (navigator.onLine) {
-      await refreshTurnoActualState(false);
-      if (isTurnoAbiertoActual()) return true;
-    }
-    showToast('Debes realizar el arqueo inicial de caja antes de cobrar.', 'warning');
-    openMandatoryAperturaModal(turnoActualCache);
-    return false;
-  }
-
-  function renderMovimientosRows(movs = []) {
-    if (!movTbody) return;
-    movTbody.innerHTML = '';
-    if (!movs.length) {
-      const tr = document.createElement('tr');
-      const td = document.createElement('td');
-      td.colSpan = 5;
-      td.textContent = 'Sin entradas o salidas registradas en este turno.';
-      tr.appendChild(td);
-      movTbody.appendChild(tr);
-      return;
-    }
-    for (const m of movs) {
-      const tr = document.createElement('tr');
-      const hora = m.fechaCreacion
-        ? new Date(m.fechaCreacion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
-        : '—';
-      const tipoLabel = m.tipo === 'Entrada' ? '+ Entrada' : '- Salida';
-      const cells = [hora, tipoLabel, formatMxn(m.monto), m.motivo || '', m.cajeroNombre || 'Cajera'];
-      for (const text of cells) {
-        const td = document.createElement('td');
-        td.textContent = text;
-        tr.appendChild(td);
-      }
-      movTbody.appendChild(tr);
-    }
-  }
-
-  async function refreshTurnoActualState(promptIfClosed = false) {
-    try {
-      const data = await fetchTurnoActual();
-      turnoActualCache = data;
-      if (data?.tieneTurnoAbierto && data.turno) {
-        isMandatoryApertura = false;
-        btnCloseApertura?.classList.remove('hidden');
-        saveLocalTurno(data.turno, data.ultimoCorteZId ?? null);
-      } else {
-        const saved = getSavedLocalTurno();
-        if (saved && (data?.ultimoCorteZId ?? null) !== null && saved.ultimoCorteZId !== data.ultimoCorteZId) {
-          try { localStorage.removeItem('incontro_turno_local'); } catch {}
-        }
-      }
-      if (movSubtitle && data) {
-        const fi = formatMxn(data.turno?.fondoInicial ?? 0);
-        const esp = formatMxn(data.efectivoEsperado ?? 0);
-        movSubtitle.textContent = data.tieneTurnoAbierto
-          ? `Fondo inicial: ${fi} · Efectivo esperado en gaveta: ${esp}`
-          : 'Sin turno abierto en servidor (debes realizar el arqueo inicial de caja).';
-      }
-      renderMovimientosRows(data?.movimientos || []);
-      if (promptIfClosed && !data?.tieneTurnoAbierto) {
-        openMandatoryAperturaModal(data);
-      }
-    } catch {
-      if (promptIfClosed && !isTurnoAbiertoActual()) {
-        openMandatoryAperturaModal(turnoActualCache);
-      }
-    }
-  }
-
-  aperturaModal?.addEventListener('cancel', (event) => {
-    if (isMandatoryApertura) {
-      event.preventDefault();
-    }
-  });
-
-  btnCloseApertura?.addEventListener('click', () => {
-    if (isMandatoryApertura) return;
-    aperturaModal?.close?.();
-  });
-
-  aperturaForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const fondoInicial = aperturaCounter ? aperturaCounter.getTotal() : 0;
-    const desgloseAperturaJson = aperturaCounter ? aperturaCounter.getBreakdownJson() : null;
-    const notaApertura = (aperturaNotaInput?.value || '').trim() || null;
-    const clientRequestId = createLocalUuid();
-    const payload = {
-      fondoInicial,
-      desgloseAperturaJson,
-      notaApertura,
-      terminalNombre: localStorage.getItem('incontro_terminal_name') || null,
-      clientRequestId
-    };
-
-    try {
-      if (navigator.onLine) {
-        const res = await abrirTurnoCaja(payload);
-        turnoActualCache = res;
-        saveLocalTurno(res.turno || payload, res.ultimoCorteZId ?? turnoActualCache?.ultimoCorteZId ?? null);
-        showToast(`Turno abierto con fondo inicial de ${formatMxn(fondoInicial)}.`, 'success');
-      } else {
-        const offlineTurno = { ...payload, fondoInicial, offline: true };
-        saveLocalTurno(offlineTurno, turnoActualCache?.ultimoCorteZId ?? null);
-        await syncQueue.enqueue('TurnoCaja', clientRequestId, 'OPEN', payload);
-        showToast(`Turno guardado localmente (${formatMxn(fondoInicial)}) — se subirá al volver la conexión.`, 'info');
-      }
-      isMandatoryApertura = false;
-      btnCloseApertura?.classList.remove('hidden');
-      aperturaModal?.close?.();
-    } catch (err) {
-      if (err?.status === 409) {
-        isMandatoryApertura = false;
-        btnCloseApertura?.classList.remove('hidden');
-        showToast('Ya existe un turno abierto en caja.', 'info');
-        await refreshTurnoActualState(false);
-        aperturaModal?.close?.();
-      } else {
-        showToast(err.message || 'No se pudo abrir el turno.', 'error');
-      }
-    }
-  });
-
-  function setMovTab(tipo) {
-    activeMovTipo = tipo === 'Salida' ? 'Salida' : 'Entrada';
-    tabEntrada?.classList.toggle('active', activeMovTipo === 'Entrada');
-    tabSalida?.classList.toggle('active', activeMovTipo === 'Salida');
-  }
-
-  tabEntrada?.addEventListener('click', () => setMovTab('Entrada'));
-  tabSalida?.addEventListener('click', () => setMovTab('Salida'));
-
-  document.querySelectorAll('.caja-motivo-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      if (!movMotivoInput) return;
-      const text = chip.dataset.motivo || '';
-      const current = movMotivoInput.value.trim();
-      movMotivoInput.value = current ? `${current} - ${text}` : text;
-      movMotivoInput.focus();
-    });
-  });
-
-  btnCajaMovs?.addEventListener('click', async () => {
-    setMovTab('Entrada');
-    if (movMontoInput) movMontoInput.value = '';
-    if (movMotivoInput) movMotivoInput.value = '';
-    movModal?.showModal?.();
-    await refreshTurnoActualState(false);
-  });
-
-  btnCloseMov?.addEventListener('click', () => movModal?.close?.());
-
-  movPrintLastBtn?.addEventListener('click', async () => {
-    if (!lastMovEscPosBase64) return;
-    try {
-      const cfg = getCachedPrinterConfig();
-      await dispatchEscPosBase64({ base64: lastMovEscPosBase64, cfg });
-      showToast('Vale reenviado a impresora térmica.', 'success');
-    } catch {
-      showToast('No se pudo imprimir el vale en este momento.', 'error');
-    }
-  });
-
-  movForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const monto = Number(movMontoInput?.value || 0);
-    const motivo = (movMotivoInput?.value || '').trim();
-    if (!Number.isFinite(monto) || monto <= 0) {
-      showToast('Ingresa un monto mayor a $0.00.', 'error');
-      return;
-    }
-    if (motivo.length < 5) {
-      showToast('El motivo/nota es obligatorio (mínimo 5 caracteres).', 'error');
-      movMotivoInput?.focus();
-      return;
-    }
-
-    const payload = {
-      tipo: activeMovTipo,
-      monto,
-      motivo,
-      clientRequestId: createLocalUuid()
-    };
-
-    try {
-      const res = await registrarMovimientoCaja(payload);
-      lastMovEscPosBase64 = res?.escposBase64 || '';
-      movPrintLastBtn?.classList.toggle('hidden', !lastMovEscPosBase64);
-      if (movMontoInput) movMontoInput.value = '';
-      if (movMotivoInput) movMotivoInput.value = '';
-      showToast(`${activeMovTipo} de ${formatMxn(monto)} registrada.`, 'success');
-      if (lastMovEscPosBase64) {
-        try {
-          const cfg = getCachedPrinterConfig();
-          await dispatchEscPosBase64({ base64: lastMovEscPosBase64, cfg });
-        } catch {
-          // Non-blocking print warning
-        }
-      }
-      await refreshTurnoActualState(false);
-    } catch (err) {
-      showToast(err.message || 'No se pudo registrar el movimiento.', 'error');
-    }
-  });
-
   refreshRecentTicketsBadge();
   await loadPrinterConfig();
   await loadBancosCatalog();

@@ -834,7 +834,7 @@ public sealed class FolioService
                 if (before.Estado == "Cancelada")
                     throw new InvalidOperationException($"El folio #{before.NumeroFolioConsecutivo} está cancelado y no se puede liquidar.");
 
-                if (before.SaldoPendiente <= 0m && before.EstadoPago == "Pagado" && before.Estado == "Pagada")
+                if (string.Equals(before.EstadoPago, "Pagado", StringComparison.OrdinalIgnoreCase) || before.SaldoPendiente <= 0m)
                     throw new InvalidOperationException($"El folio #{before.NumeroFolioConsecutivo} ya se encuentra liquidado al 100%.");
 
                 decimal saldo = before.SaldoPendiente > 0m ? before.SaldoPendiente : before.Subtotal;

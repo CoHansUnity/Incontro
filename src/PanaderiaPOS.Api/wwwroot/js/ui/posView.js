@@ -1,27 +1,27 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=94';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=94';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=94';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=94';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=94';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=94';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=94';
-import { sqliteClient } from '../offline/sqliteClient.js?v=94';
-import { syncQueue } from '../offline/syncQueue.js?v=94';
-import { CartManager } from './cartManager.js?v=94';
-import { mountPosCortesPanel } from './cortesView.js?v=94';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=94';
-import { createOpenPriceNumpadController } from './numpadController.js?v=94';
-import { mountSoporteView } from './soporteView.js?v=94';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=94';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=94';
-import { showToast } from './toast.js?v=94';
-import { uiModal } from './uiModal.js?v=94';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=94';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=94';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=94';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=94';
-import { createModifiersModal } from './pos/modifiersModal.js?v=94';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=94';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=95';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=95';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=95';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=95';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=95';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=95';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=95';
+import { sqliteClient } from '../offline/sqliteClient.js?v=95';
+import { syncQueue } from '../offline/syncQueue.js?v=95';
+import { CartManager } from './cartManager.js?v=95';
+import { mountPosCortesPanel } from './cortesView.js?v=95';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=95';
+import { createOpenPriceNumpadController } from './numpadController.js?v=95';
+import { mountSoporteView } from './soporteView.js?v=95';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=95';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=95';
+import { showToast } from './toast.js?v=95';
+import { uiModal } from './uiModal.js?v=95';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=95';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=95';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=95';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=95';
+import { createModifiersModal } from './pos/modifiersModal.js?v=95';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=95';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -31,7 +31,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=94';
+} from '../utils/ticketPreview.js?v=95';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -89,7 +89,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=94');
+  const response = await fetch('/views/pos.html?v=95');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -3522,6 +3522,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     const offline = await sqliteClient.getOfflineFolios();
     const combined = [...offline, ...list];
+    pruneBulkSelectedFolios(combined);
 
     if (!combined.length) {
       const tr = document.createElement('tr');
@@ -3761,6 +3762,27 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     syncBulkSelectionUI();
   }
 
+  function pruneBulkSelectedFolios(activeFolios = []) {
+    const validById = new Map();
+    for (const f of activeFolios) {
+      if (f?.id && f.estado !== 'Cancelada' && f.estadoPago !== 'Pagado' && Number(f.saldoPendiente || 0) > 0) {
+        validById.set(f.id, f);
+      }
+    }
+    let changed = false;
+    for (const fid of [...bulkSelectedFolios.keys()]) {
+      if (!validById.has(fid)) {
+        bulkSelectedFolios.delete(fid);
+        changed = true;
+      } else {
+        bulkSelectedFolios.set(fid, validById.get(fid));
+      }
+    }
+    if (changed || bulkSelectedFolios.size === 0) {
+      syncBulkSelectionUI();
+    }
+  }
+
   function toggleBulkFolio(folio) {
     if (!folio?.id) return;
     if (bulkSelectedFolios.has(folio.id)) {
@@ -3858,11 +3880,26 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   function openBulkLiquidateModal() {
-    const selected = [...bulkSelectedFolios.values()];
-    if (!selected.length || !bulkLiquidateModal) return;
-    const pendings = selected.filter((f) => Number(f.saldoPendiente || 0) > 0);
+    if (!bulkLiquidateModal) return;
+    const livePendingIds = new Set(
+      (pendingBalancesState.folios || [])
+        .filter((f) => f?.id && f.estado !== 'Cancelada' && f.estadoPago !== 'Pagado' && Number(f.saldoPendiente || 0) > 0)
+        .map((f) => f.id)
+    );
+    const hasLivePendingSnapshot = (pendingBalancesState.folios || []).length > 0;
+    const pendings = [];
+    for (const [fid, f] of [...bulkSelectedFolios.entries()]) {
+      const stillPending = f.estado !== 'Cancelada' && f.estadoPago !== 'Pagado' && Number(f.saldoPendiente || 0) > 0;
+      const inLiveList = !hasLivePendingSnapshot || livePendingIds.has(fid);
+      if (stillPending && inLiveList) {
+        pendings.push(f);
+      } else {
+        bulkSelectedFolios.delete(fid);
+      }
+    }
+    syncBulkSelectionUI();
     if (!pendings.length) {
-      showToast('Las órdenes seleccionadas no tienen saldo pendiente por liquidar.', 'error');
+      showToast('Los folios seleccionados ya fueron liquidados o no tienen saldo pendiente.', 'info');
       return;
     }
     const totalCash = pendings.reduce((acc, f) => acc + Number(f.saldoPendiente || 0), 0);
@@ -3915,6 +3952,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await refreshFoliosTable();
       await refreshPendingBalances();
       renderPendingBalancesModal();
+      if (pendingBalancesModal?.open && !(pendingBalancesState.folios || []).length) {
+        pendingBalancesModal.close();
+      }
       await refreshEnRutaBadge();
   await refreshProgramadosBadge();
   await refreshFacturasBadge();
@@ -3945,6 +3985,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       exitBulkSelectionMode();
       await refreshPendingBalances();
       renderPendingBalancesModal();
+      if (pendingBalancesModal?.open && !(pendingBalancesState.folios || []).length) {
+        pendingBalancesModal.close();
+      }
       await refreshFoliosTable();
       await refreshEnRutaBadge();
       await refreshProgramadosBadge();
@@ -3957,6 +4000,12 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         bulkLiquidateModal?.close();
         openMandatoryAperturaModal(getTurnoActualCache());
         return;
+      }
+      if (err?.status === 409) {
+        bulkLiquidateModal?.close();
+        exitBulkSelectionMode();
+        await refreshPendingBalances();
+        renderPendingBalancesModal();
       }
       showToast(err.message || 'No se pudo completar la liquidación en lote.', 'error');
     } finally {
@@ -4235,6 +4284,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!pendingBalancesList) return;
     pendingBalancesList.innerHTML = '';
     const folios = pendingBalancesState.folios || [];
+    pruneBulkSelectedFolios(folios);
     if (pendingBalancesSubtitle) {
       pendingBalancesSubtitle.textContent = `${folios.length} pedido(s) · Total por cobrar: ${formatMxn(pendingBalancesState.totalPorCobrar)}`;
     }

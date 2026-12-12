@@ -534,6 +534,12 @@ export function createPastelEventoModal({
     }
 
     const baseProd = getPastelEventoBaseProduct();
+    const detallesPastelJson = JSON.stringify({
+      partidas: validRows.map((r) => ({ descripcion: r.descripcion, precio: r.precio })),
+      fechaHoraEntrega: fechaEnt,
+      tipoEntrega: peDeliveryMode,
+      observaciones: validRows.map((r) => r.descripcion).join(' | ')
+    });
     const payload = {
       clienteUuid: createLocalUuid(),
       clientRequestId: createLocalUuid(),
@@ -542,6 +548,7 @@ export function createPastelEventoModal({
       origenPedido: 'Mostrador',
       esProgramado: true,
       fechaHoraEntrega: fechaEnt,
+      detallesPastelJson,
       requiereFactura: false,
       condicionPago: isContado ? 'Contado' : 'Anticipo',
       anticipo,

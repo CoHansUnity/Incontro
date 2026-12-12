@@ -1,5 +1,5 @@
-import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=95';
-import { showToast } from './toast.js?v=95';
+import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=96';
+import { showToast } from './toast.js?v=96';
 
 function formatMxn(v) {
   return `$${Number(v || 0).toFixed(2)}`;

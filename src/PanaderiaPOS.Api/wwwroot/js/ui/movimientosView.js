@@ -1,5 +1,5 @@
-import { createMovimientoInterno, fetchMovimientosInternos } from '../api/corteApi.js?v=95';
-import { showToast } from './toast.js?v=95';
+import { createMovimientoInterno, fetchMovimientosInternos } from '../api/corteApi.js?v=96';
+import { showToast } from './toast.js?v=96';
 
 export async function mountMovimientosView(container) {
   container.innerHTML = '';

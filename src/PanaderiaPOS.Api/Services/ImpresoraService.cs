@@ -133,7 +133,7 @@ public sealed class ImpresoraService
                    ISNULL(f.[Entregado], 0), f.[FechaHoraConfirmacionEntrega],
                    f.[EntregadoPorUsuarioId], f.[EntregadoPorNombre]
             FROM [pos].[Folios] f
-            LEFT JOIN [pos].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
             WHERE f.[Id] = @Id;
             """;
 

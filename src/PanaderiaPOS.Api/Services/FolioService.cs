@@ -39,7 +39,8 @@ public sealed class FolioService
         if (req.Anticipo < 0)
             throw new ArgumentException("El anticipo no puede ser negativo.");
 
-        if (!string.IsNullOrWhiteSpace(req.MetodoPago) && !ValidMetodosPago.Contains(req.MetodoPago))
+        bool isMixtoRequest = req.Pagos is { Count: >= 2 };
+        if (!isMixtoRequest && !string.IsNullOrWhiteSpace(req.MetodoPago) && !ValidMetodosPago.Contains(req.MetodoPago))
             throw new ArgumentException("MetodoPago inválido.");
 
         string casoOperativo = string.IsNullOrWhiteSpace(req.CasoOperativo) ? "Mostrador" : req.CasoOperativo.Trim();
@@ -54,11 +55,27 @@ public sealed class FolioService
             throw new ArgumentException("El número de mesa es obligatorio para Mesa Especial.");
         }
 
+        string? detallesPastelJson = NullIfEmpty(req.DetallesPastelJson);
         if (string.Equals(casoOperativo, "PasteleriaEspecial", StringComparison.OrdinalIgnoreCase))
         {
             if (!req.FechaHoraEntrega.HasValue)
                 throw new ArgumentException("La fecha y hora de entrega son obligatorias para Pastelería Especial.");
-            if (string.IsNullOrWhiteSpace(req.DetallesPastelJson))
+            if (string.IsNullOrWhiteSpace(detallesPastelJson))
+            {
+                var partidasPastel = req.Detalles
+                    .Where(d => !string.IsNullOrWhiteSpace(d.DescripcionLibre))
+                    .Select(d => new { descripcion = d.DescripcionLibre!.Trim(), cantidad = d.Cantidad, precioUnitario = d.PrecioUnitario })
+                    .ToList();
+                if (partidasPastel.Count > 0)
+                {
+                    detallesPastelJson = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        partidas = partidasPastel,
+                        fechaHoraEntrega = req.FechaHoraEntrega
+                    });
+                }
+            }
+            if (string.IsNullOrWhiteSpace(detallesPastelJson))
                 throw new ArgumentException("Las características del pastel son obligatorias para Pastelería Especial.");
         }
 
@@ -273,7 +290,7 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@VueltoDomicilio", (object?)vueltoDomicilio ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@RequiereFactura", requiereFactura);
                 cmd.Parameters.AddWithValue("@CondicionPago", (object?)NullIfEmpty(req.CondicionPago) ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@DetallesPastelJson", (object?)NullIfEmpty(req.DetallesPastelJson) ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@DetallesPastelJson", (object?)detallesPastelJson ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@AutorizadoPorUsuarioId", (object?)req.AutorizadoPorUsuarioId ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@AutorizadoPorNombre", (object?)NullIfEmpty(req.AutorizadoPorNombre) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@TomadoPorUsuarioId", cajeraId);

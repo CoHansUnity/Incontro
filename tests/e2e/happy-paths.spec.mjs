@@ -1,0 +1,373 @@
+import { test, expect } from '@playwright/test';
+
+const ADMIN_USER = process.env.E2E_ADMIN_USER || 'cohans';
+const ADMIN_PASS = process.env.E2E_ADMIN_PASS || 'r0$c0G0rd0';
+const TERMINAL_TOKEN = process.env.E2E_TERMINAL_TOKEN || '';
+
+test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
+  /** @type {import('@playwright/test').BrowserContext} */
+  let context;
+  /** @type {import('@playwright/test').Page} */
+  let page;
+  const consoleErrors = [];
+  const pageErrors = [];
+  const serverErrors = [];
+  const suiteFailures = [];
+
+  async function closeTicketPreviewIfOpen() {
+    const tpModal = page.locator('#ticket-preview-modal');
+    if (await tpModal.isVisible().catch(() => false)) {
+      const closeBtn = page.locator('#btn-close-ticket-preview, #ticket-preview-modal button:has-text("Cerrar")').first();
+      await closeBtn.click();
+      await expect(tpModal).toBeHidden({ timeout: 5000 });
+    }
+  }
+
+  async function addProductBySearch(name) {
+    const search = page.getByPlaceholder('Buscar producto...');
+    await search.fill(name);
+    const card = page.locator('#pos-product-grid button', { hasText: name }).first();
+    await expect(card).toBeVisible({ timeout: 10000 });
+    await card.click();
+    await search.fill('');
+  }
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext();
+    page = await context.newPage();
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (text.includes('ERR_CONNECTION_REFUSED')) return;
+        if (text.includes('Failed to load resource: the server responded with a status of')) return;
+        consoleErrors.push(text);
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(String(err));
+    });
+    page.on('response', async (res) => {
+      const url = res.url();
+      if (res.status() >= 400 && !url.includes('/impresora') && !url.includes('/print') && !url.includes(':5155') && !url.includes(':9105')) {
+        let detail = '';
+        try { detail = await res.text(); } catch {}
+        serverErrors.push(`${res.status()} ${url} ${detail}`.trim());
+      }
+    });
+  });
+
+  test.beforeEach(async () => {
+    if (!page) return;
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      document.querySelectorAll('dialog[open]').forEach((d) => {
+        if (d.id !== 'caja-apertura-modal') d.close();
+      });
+    }).catch(() => {});
+  });
+
+  test.afterAll(async () => {
+    await context?.close();
+    expect.soft(pageErrors, `Errores JS no capturados (pageerror): ${pageErrors.join(' | ')}`).toEqual([]);
+    expect.soft(consoleErrors, `Errores de consola: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect.soft(serverErrors, `Respuestas HTTP 4xx/5xx inesperadas: ${serverErrors.join(' | ')}`).toEqual([]);
+    expect(suiteFailures, `Fallos funcionales detectados: ${suiteFailures.join(' | ')}`).toEqual([]);
+  });
+
+  test('1. Autenticación en terminal vinculada y arranque limpio de catálogo', async () => {
+    await page.goto('/');
+    if (TERMINAL_TOKEN) {
+      await page.evaluate((tok) => {
+        localStorage.setItem('incontro_terminal_token', tok);
+        localStorage.setItem('incontro_terminal_name', 'E2E-Playwright-Runner');
+      }, TERMINAL_TOKEN);
+      await page.reload();
+    }
+
+    const switchRemoteBtn = page.locator('#btn-switch-remote-from-welcome, #btn-switch-remote-from-pin').first();
+    if (await switchRemoteBtn.isVisible().catch(() => false)) {
+      await switchRemoteBtn.click();
+    }
+
+    await page.locator('#remote-username').fill(ADMIN_USER);
+    await page.locator('#remote-password').fill(ADMIN_PASS);
+    await page.locator('#remote-login-form button[type="submit"]').click();
+
+    await expect(page.locator('#nav-pos')).toBeVisible({ timeout: 15000 });
+    await page.locator('#nav-pos').click();
+
+    await expect(page.locator('#pos-product-grid button').first()).toBeAttached({ timeout: 15000 });
+  });
+
+  test('2. Apertura de turno y arqueo inicial obligatorio ($1,000.00)', async () => {
+    const aperturaModal = page.locator('#caja-apertura-modal');
+    await expect(aperturaModal).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#btn-close-caja-apertura')).toBeHidden();
+
+    // Presionar Escape no debe cerrar el modal obligatorio
+    await page.keyboard.press('Escape');
+    await expect(aperturaModal).toBeVisible();
+
+    // Capturar 2 billetes de $500 = $1,000.00
+    const denomInputs = page.locator('#caja-apertura-denom-wrap input.denom-qty-input');
+    const count = await denomInputs.count();
+    expect(count).toBeGreaterThan(0);
+    // El primer input en denominacionesCounter es $500 (o $1000); buscamos el de $500 por label/dataset o llenamos 2 x $500
+    const row500 = page.locator('#caja-apertura-denom-wrap .denom-row', { hasText: '$500' }).locator('input.denom-qty-input');
+    if (await row500.count()) {
+      await row500.fill('2');
+    } else {
+      await denomInputs.first().fill('1');
+    }
+    await page.locator('#caja-apertura-nota').fill('Apertura E2E Happy Path');
+    await page.locator('#btn-caja-apertura-submit').click();
+
+    await expect(aperturaModal).toBeHidden({ timeout: 10000 });
+  });
+
+  test('3. Ventas en Mostrador (Efectivo con cambio, Tarjeta, Mixto) y TicketDocumentDto', async () => {
+    // 3a. Venta en Efectivo ($30.00, recibe $50.00 -> cambio $20.00) + nota en partida
+    await addProductBySearch('ESPRESSO');
+    const noteBtn = page.locator('#pos-cart-items button[title*="nota"], #pos-cart-items button:has-text("Nota")').first();
+    if (await noteBtn.isVisible().catch(() => false)) {
+      await noteBtn.click();
+      await page.locator('#item-note-textarea').fill('Sin azúcar E2E');
+      await page.locator('#btn-save-item-note').click();
+    }
+    await page.locator('#btn-confirm-folio').click();
+    await page.locator('#btn-step1-mostrador').click();
+    await page.locator('#pos-cash-received').fill('50');
+    await expect(page.locator('#pos-cash-change-box')).toContainText('$20.00');
+
+    const [folioRes1] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios') && r.request().method() === 'POST'),
+      page.locator('#btn-exec-confirm-venta').click()
+    ]);
+    expect(folioRes1.status()).toBe(201);
+    const body1 = await folioRes1.json();
+    expect(body1.ticketDocument).toBeTruthy();
+
+    await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#btn-sale-view-receipt').click();
+    await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
+    await closeTicketPreviewIfOpen();
+    if (await page.locator('#btn-sale-done').isVisible().catch(() => false)) {
+      await page.locator('#btn-sale-done').click();
+    }
+
+    // 3b. Venta con Tarjeta ($30.00)
+    await addProductBySearch('AMERICANO');
+    await page.locator('#btn-confirm-folio').click();
+    await page.locator('#btn-step1-mostrador').click();
+    await page.locator('#pos-payment-methods button[data-method="Tarjeta"]').click();
+    const [resTarjeta] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios') && r.request().method() === 'POST'),
+      page.locator('#btn-exec-confirm-venta').click()
+    ]);
+    expect(resTarjeta.status()).toBe(201);
+    await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#btn-sale-done').click();
+
+    // 3c. Venta Mixta ($35.00 = $20.00 Efectivo + $15.00 Tarjeta)
+    await addProductBySearch('CORTADO');
+    await page.locator('#btn-confirm-folio').click();
+    await page.locator('#btn-step1-mostrador').click();
+    await page.locator('#btn-method-mixto').click();
+    await page.locator('#mixto-m1').selectOption('Efectivo');
+    await page.locator('#mixto-a1').fill('20');
+    await page.locator('#mixto-m2').selectOption('Tarjeta');
+    await page.locator('#mixto-a2').fill('15');
+    if (await page.locator('#mixto-cash-received').isVisible().catch(() => false)) {
+      await page.locator('#mixto-cash-received').fill('20');
+    }
+    const [resMixto] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios') && r.request().method() === 'POST'),
+      page.locator('#btn-exec-confirm-venta').click()
+    ]);
+    const mixtoBody = await resMixto.text();
+    if (resMixto.status() === 201) {
+      await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+      await page.locator('#btn-sale-done').click();
+    } else {
+      suiteFailures.push(`Test 3c Mixto POST /api/folios -> HTTP ${resMixto.status()} ${mixtoBody}`);
+      await page.waitForTimeout(600);
+      await page.evaluate(() => {
+        document.getElementById('confirmar-venta-modal')?.close();
+        document.getElementById('sale-completed-modal')?.close();
+        document.querySelectorAll('#pos-cart-items .cart-remove-btn, #pos-cart-items button[title*="Eliminar"]').forEach((b) => b.click());
+      });
+    }
+  });
+
+  test('4. Domicilio (En Ruta): crear 2 pendientes, liquidar 1 individual y 1 en lote (v95)', async () => {
+    for (const cli of [
+      { tel: '3311110001', nombre: 'Cliente E2E Uno', dir: 'Calle Uno 101', cruces: 'Entre A y B', paga: '50' },
+      { tel: '3311110002', nombre: 'Cliente E2E Dos', dir: 'Calle Dos 202', cruces: 'Entre C y D', paga: '100' }
+    ]) {
+      await addProductBySearch('AMERICANO');
+      await page.locator('#btn-confirm-folio').click();
+      await page.locator('#btn-step1-domicilio').click();
+      await page.locator('#step2-dom-telefono').fill(cli.tel);
+      await page.locator('#step2-dom-nombre').fill(cli.nombre);
+      await page.locator('#step2-dom-direccion').fill(cli.dir);
+      await page.locator('#step2-dom-cruces').fill(cli.cruces);
+      await page.locator('#btn-step2-next').click();
+      await page.locator('#btn-dom-contra-entrega').click();
+      await page.locator('#pos-domicilio-paga-con').fill(cli.paga);
+      await page.locator('#btn-exec-confirm-venta').click();
+      await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+      await page.locator('#btn-sale-done').click();
+    }
+
+    await page.locator('#btn-pending-balances').click();
+    await expect(page.locator('#pending-balances-modal')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#pending-balances-list .pending-balance-card')).toHaveCount(2);
+
+    // Liquidar primero individualmente en Efectivo
+    await page.locator('#pending-balances-list .pending-balance-card').first().locator('button:has-text("Confirmar método de pago")').click();
+    await expect(page.locator('#confirm-pay-method-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#btn-exec-cpm-modal').click();
+    await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
+    await closeTicketPreviewIfOpen();
+
+    // Queda 1 pendiente -> long-press para selección en lote y liquidación (v95)
+    const remainingCard = page.locator('#pending-balances-list .pending-balance-card').first();
+    await expect(remainingCard).toBeVisible();
+    await remainingCard.dispatchEvent('pointerdown', { button: 0, clientX: 20, clientY: 20 });
+    await page.waitForTimeout(600);
+    await remainingCard.dispatchEvent('pointerup');
+
+    await expect(page.locator('#bulk-bar-modal')).toBeVisible({ timeout: 5000 });
+    await page.locator('#btn-bulk-liquidate-modal').click();
+    await expect(page.locator('#bulk-liquidate-modal')).toBeVisible({ timeout: 5000 });
+    await page.locator('#btn-exec-bulk-liquidate').click();
+
+    // Validar fix v95: barra flotante oculta y modal cerrado al quedar 0 pendientes
+    await expect(page.locator('#bulk-bar-modal')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('#pending-balances-modal')).toBeHidden({ timeout: 10000 });
+  });
+
+  test('5. Pasteles para Eventos: alta con anticipo ($200) y liquidación de saldo ($300)', async () => {
+    await page.locator('#pos-category-pills button', { hasText: /pasteles/i }).first().click();
+    await page.locator('#pos-product-grid .pe-event-banner').click();
+    await expect(page.locator('#pastel-evento-modal')).toBeVisible({ timeout: 10000 });
+
+    await page.locator('#pe-items-list textarea.pe-item-desc').first().fill('Pastel E2E 20 personas');
+    await page.locator('#pe-items-list input[type="number"]').last().fill('500');
+    await page.locator('#pe-cliente-tel').fill('3311110003');
+    await page.locator('#pe-cliente-nombre').fill('Evento E2E');
+
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const isoLocal = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    await page.locator('#pe-fecha-entrega').fill(isoLocal);
+
+    await page.locator('#pe-anticipo-monto').fill('200');
+    const [resPastel] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios') && r.request().method() === 'POST'),
+      page.locator('#btn-save-pe-modal').click()
+    ]);
+    const pastelBody = await resPastel.text();
+    if (resPastel.status() === 201) {
+      await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
+      await closeTicketPreviewIfOpen();
+
+      // Ir a Pedidos Pendientes y liquidar saldo restante ($300)
+      await page.locator('#tab-pos-programados').click();
+      const card = page.locator('#pos-programados-list .programado-card', { hasText: 'Evento E2E' }).first();
+      await expect(card).toBeVisible({ timeout: 10000 });
+      await card.locator('button:has-text("Confirmar método de pago"), button:has-text("Liquidar")').first().click();
+      await expect(page.locator('#confirm-pay-method-modal')).toBeVisible({ timeout: 10000 });
+      await page.locator('#btn-exec-cpm-modal').click();
+      await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
+      await closeTicketPreviewIfOpen();
+
+      await page.locator('#tab-pos-venta').click();
+    } else {
+      suiteFailures.push(`Test 5 Pasteles POST /api/folios -> HTTP ${resPastel.status()} ${pastelBody}`);
+      await page.evaluate(() => document.getElementById('pastel-evento-modal')?.close());
+    }
+  });
+
+  test('6. Facturación (RequiereFactura): separar venta de ordinaria y listar en Facturas Pendientes', async () => {
+    await addProductBySearch('ESPRESSO');
+    await page.locator('#btn-confirm-folio').click();
+    await page.locator('#btn-step1-condiciones').click();
+    await page.locator('#btn-md-otras-condiciones').click();
+    await expect(page.locator('#cliente-pedido-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#pos-requiere-factura').check();
+    await page.locator('#btn-aplicar-cliente-pedido').click();
+
+    await page.locator('#btn-step1-mostrador').click();
+    await page.locator('#pos-cash-received').fill('30');
+    const [resFactura] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios') && r.request().method() === 'POST'),
+      page.locator('#btn-exec-confirm-venta').click()
+    ]);
+    expect(resFactura.status()).toBe(201);
+    await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#btn-sale-done').click();
+
+    await page.locator('#tab-pos-facturas').click();
+    await expect(page.locator('#pos-facturas-list .programado-card').first()).toBeVisible({ timeout: 10000 });
+    await page.locator('#tab-pos-venta').click();
+  });
+
+  test('7. Movimientos de Caja: Entrada ($100.00) y Salida ($40.00)', async () => {
+    await page.locator('#btn-caja-movimientos').click();
+    await expect(page.locator('#caja-movimientos-modal')).toBeVisible({ timeout: 10000 });
+
+    await page.locator('#tab-caja-entrada').click();
+    await page.locator('#caja-mov-monto').fill('100');
+    await page.locator('#caja-mov-motivo').fill('Fondo adicional E2E');
+    await page.locator('#btn-caja-mov-submit').click();
+    await expect(page.locator('#caja-mov-tbody')).toContainText('Fondo adicional E2E');
+
+    await page.locator('#tab-caja-salida').click();
+    await page.locator('#caja-mov-monto').fill('40');
+    await page.locator('#caja-mov-motivo').fill('Compra hielo E2E');
+    await page.locator('#btn-caja-mov-submit').click();
+    await expect(page.locator('#caja-mov-tbody')).toContainText('Compra hielo E2E');
+
+    await page.locator('#btn-close-caja-mov').click();
+  });
+
+  test('8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno', async () => {
+    const [previewRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/cortes/preview-x') && r.request().method() === 'GET'),
+      page.locator('#tab-pos-cortes').click()
+    ]);
+    const summaryBox = page.locator('#pos-panel-cortes .summary-box');
+    await expect(summaryBox).toBeVisible({ timeout: 10000 });
+    await expect(summaryBox).toContainText('Fondo Inicial: $1000.00');
+    await expect(summaryBox).toContainText('+Entradas: $100.00 | -Salidas: $40.00');
+    await expect(summaryBox).toContainText('Ventas enviadas a Facturación: -$30.00');
+
+    const previewData = await previewRes.json();
+    const expectedCash = Number(previewData.fondoInicial || 0) + Number(previewData.totalEfectivo || 0) + Number(previewData.entradasEfectivo || 0) - Number(previewData.salidasEfectivo || 0);
+    expect(Number(previewData.efectivoEsperado)).toBeCloseTo(expectedCash, 2);
+    console.log('CORTE_X_PREVIEW_JSON:', JSON.stringify(previewData));
+
+    // Ejecutar Corte X
+    const [resX] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/cortes/ejecutar') && r.request().method() === 'POST'),
+      page.locator('#pos-panel-cortes button:has-text("Ejecutar Corte Parcial (X)")').click()
+    ]);
+    expect(resX.status()).toBe(201);
+
+    // Desmarcar rollover si está activo y ejecutar Corte Z
+    const rollover = page.locator('#pos-panel-cortes input[type="checkbox"]').first();
+    if (await rollover.isChecked().catch(() => false)) {
+      await rollover.uncheck();
+    }
+    const [resZ] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/cortes/ejecutar') && r.request().method() === 'POST'),
+      page.locator('#pos-panel-cortes button:has-text("Ejecutar Corte Final (Z)")').click()
+    ]);
+    expect(resZ.status()).toBe(201);
+
+    // Volver a Caja y confirmar que exige apertura de nuevo turno
+    await page.locator('#tab-pos-venta').click();
+    await expect(page.locator('#caja-apertura-modal')).toBeVisible({ timeout: 10000 });
+  });
+});

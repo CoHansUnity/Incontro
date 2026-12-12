@@ -40,3 +40,10 @@ Toda nueva funcionalidad, corrección o refactorización en **Incontro** (`Panad
   3. Hacer commit y `git push` a `origin` y `forgejo`.
   4. Pausar `\HotStandby_Watchdog` en Nodo B (`100.89.70.21`), publicar en Nodo A (`C:\inetpub\PanaderiaPOS\Api`), sincronizar por `robocopy` hacia Nodo B excluyendo `appsettings*.json` y `logs/`, y reactivar `\HotStandby_Watchdog`.
   5. Verificar en vivo `HTTP 200` en `/api/health`, `/sw.js` y `0` errores nuevos en el Visor de Eventos (`Application`).
+
+## 7. Pruebas de Regresión E2E (Happy Paths)
+- Tras cada cambio funcional nuevo o despliegue importante, ejecuta la suite automatizada de Playwright contra el servidor activo:
+  ```powershell
+  .\scripts\run-e2e-happy-paths.ps1
+  ```
+- Esta suite valida de inicio a fin: autenticación por PIN, apertura de caja obligatoria, cobros en Mostrador (Efectivo/Tarjeta/Mixto), pedidos a Domicilio y liquidación en lote, Pasteles para Eventos con anticipo y liquidación, Facturación (`RequiereFactura`), Movimientos de Caja y cuadre matemático de Cortes X/Z.

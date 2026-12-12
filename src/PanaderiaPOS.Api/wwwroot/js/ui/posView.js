@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=81';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=81';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=81';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=81';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=81';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=81';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=81';
-import { sqliteClient } from '../offline/sqliteClient.js?v=81';
-import { syncQueue } from '../offline/syncQueue.js?v=81';
-import { CartManager } from './cartManager.js?v=81';
-import { mountPosCortesPanel } from './cortesView.js?v=81';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=81';
-import { createOpenPriceNumpadController } from './numpadController.js?v=81';
-import { mountSoporteView } from './soporteView.js?v=81';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=81';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=81';
-import { showToast } from './toast.js?v=81';
-import { uiModal } from './uiModal.js?v=81';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=81';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=82';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=82';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=82';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=82';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=82';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=82';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=82';
+import { sqliteClient } from '../offline/sqliteClient.js?v=82';
+import { syncQueue } from '../offline/syncQueue.js?v=82';
+import { CartManager } from './cartManager.js?v=82';
+import { mountPosCortesPanel } from './cortesView.js?v=82';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=82';
+import { createOpenPriceNumpadController } from './numpadController.js?v=82';
+import { mountSoporteView } from './soporteView.js?v=82';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=82';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=82';
+import { showToast } from './toast.js?v=82';
+import { uiModal } from './uiModal.js?v=82';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=82';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=81';
+} from '../utils/ticketPreview.js?v=82';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=81');
+  const response = await fetch('/views/pos.html?v=82');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -2239,25 +2239,27 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const matchesEventSearch = Boolean(searchQuery) && ('pasteles para eventos'.includes(searchQuery) || 'evento'.includes(searchQuery));
 
     if (isPastelesCat || matchesEventSearch) {
-      const evCard = document.createElement('button');
-      evCard.type = 'button';
-      evCard.className = 'pos-product-card is-featured-evento';
-      const visual = document.createElement('div');
-      visual.className = 'product-card-visual';
-      const icon = createFoodIconSvg({ nombre: 'PASTEL EVENTO', destinoImpresion: 'Barra', categoriaNombre: 'PASTELES' }, 'product-visual-icon');
-      const destEl = document.createElement('span');
-      destEl.className = 'pos-dest-badge';
-      destEl.textContent = 'Evento';
-      visual.append(icon, destEl);
-      const nameEl = document.createElement('span');
-      nameEl.className = 'pos-product-name';
-      nameEl.textContent = 'Pasteles para eventos';
-      const priceEl = document.createElement('span');
-      priceEl.className = 'pos-product-price';
-      priceEl.textContent = 'Pedido abierto / Anticipo';
-      evCard.append(visual, nameEl, priceEl);
-      evCard.addEventListener('click', () => openPastelEventoModal());
-      gridContainer.appendChild(evCard);
+      const evBanner = document.createElement('button');
+      evBanner.type = 'button';
+      evBanner.className = 'pe-event-banner';
+      evBanner.innerHTML = `
+        <span class="pe-event-banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20h16" />
+            <rect x="5" y="14" width="14" height="6" rx="1.5" />
+            <rect x="7" y="9" width="10" height="5" rx="1.5" />
+            <path d="M12 6v3" />
+            <path d="M12 4.2c-.8 0-1.3.7-1.3 1.3c0 .7.6 1.2 1.3 1.2s1.3-.5 1.3-1.2c0-.6-.5-1.3-1.3-1.3z" />
+          </svg>
+        </span>
+        <span class="pe-event-banner-body">
+          <span class="pe-event-banner-title">Pasteles para Eventos y Pedidos Especiales</span>
+          <span class="pe-event-banner-sub">Cotización abierta · Entrega programada · Control de anticipos</span>
+        </span>
+        <span class="pe-event-banner-cta">+ Nuevo Pedido</span>
+      `;
+      evBanner.addEventListener('click', () => openPastelEventoModal());
+      gridContainer.appendChild(evBanner);
     }
 
     const list = productos.filter((p) => {
@@ -4938,6 +4940,11 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const peTotalAmountEl = document.getElementById('pe-total-amount');
   const peClienteNombre = document.getElementById('pe-cliente-nombre');
   const peClienteTel = document.getElementById('pe-cliente-tel');
+  const peTelHint = document.getElementById('pe-tel-hint');
+  const peNameSuggestions = document.getElementById('pe-name-suggestions');
+  const peClientLookupBar = document.getElementById('pe-client-lookup-bar');
+  const peClientFoundText = document.getElementById('pe-client-found-text');
+  const btnPeClearClient = document.getElementById('btn-pe-clear-client');
   const peFechaEntrega = document.getElementById('pe-fecha-entrega');
   const btnPeMostrador = document.getElementById('btn-pe-mostrador');
   const btnPeDomicilio = document.getElementById('btn-pe-domicilio');
@@ -4949,17 +4956,283 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const peAnticipoBox = document.getElementById('pe-anticipo-box');
   const peAnticipoMonto = document.getElementById('pe-anticipo-monto');
   const peSaldoRestante = document.getElementById('pe-saldo-restante');
+  const peMixtoBox = document.getElementById('pe-mixto-box');
+  const peMixtoM1 = document.getElementById('pe-mixto-m1');
+  const peMixtoA1 = document.getElementById('pe-mixto-a1');
+  const peMixtoM2 = document.getElementById('pe-mixto-m2');
+  const peMixtoA2 = document.getElementById('pe-mixto-a2');
+  const peMixtoStatus = document.getElementById('pe-mixto-status');
   const btnSavePeModal = document.getElementById('btn-save-pe-modal');
 
   let peRows = [];
   let peDeliveryMode = 'Mostrador';
   let pePayMethod = 'Efectivo';
+  let peSelectedClient = null;
+  let peLastTelLookup = '';
+  let peNameSearchTimer = null;
+  let peNameSearchSeq = 0;
+
+  function syncPeTelMask() {
+    if (!peClienteTel) return '';
+    const digits = String(peClienteTel.value || '').replace(/\D/g, '').slice(0, 10);
+    if (peClienteTel.value !== digits) peClienteTel.value = digits;
+    if (peTelHint) {
+      if (digits.length === 10) {
+        peTelHint.textContent = '✓ Teléfono completo (10/10)';
+        peTelHint.classList.remove('is-incomplete');
+        peTelHint.classList.add('is-complete');
+      } else {
+        const missing = 10 - digits.length;
+        peTelHint.textContent = `Faltan ${missing} ${missing === 1 ? 'dígito' : 'dígitos'} (${digits.length}/10)`;
+        peTelHint.classList.add('is-incomplete');
+        peTelHint.classList.remove('is-complete');
+      }
+    }
+    return digits;
+  }
+
+  function hidePeNameSuggestions() {
+    if (!peNameSuggestions) return;
+    peNameSuggestions.innerHTML = '';
+    peNameSuggestions.classList.add('hidden');
+  }
+
+  function applyClientToPe(cli, fromName = false) {
+    if (!cli) return;
+    peSelectedClient = cli;
+    const cleanTel = String(cli.telefono || '').replace(/\D/g, '').slice(-10);
+    if (cleanTel && peClienteTel) {
+      peClienteTel.value = cleanTel;
+      peLastTelLookup = cleanTel;
+    }
+    syncPeTelMask();
+    if (peClienteNombre) peClienteNombre.value = cli.nombre || '';
+    const parsed = splitAddressAndCruces(cli.direccion, cli.referenciasEntrega || cli.notas);
+    if (peDireccion) peDireccion.value = parsed.dir;
+    if (peCruces) peCruces.value = parsed.cruces;
+    if (peClientFoundText) {
+      peClientFoundText.textContent = fromName
+        ? `✓ Cliente seleccionado: ${cli.nombre}`
+        : `✓ Cliente registrado encontrado: ${cli.nombre}`;
+    }
+    peClientLookupBar?.classList.remove('hidden');
+    hidePeNameSuggestions();
+  }
+
+  function clearPeClientState({ keepPhone = false } = {}) {
+    peSelectedClient = null;
+    if (!keepPhone) {
+      peLastTelLookup = '';
+      if (peClienteTel) peClienteTel.value = '';
+      syncPeTelMask();
+    }
+    if (peClienteNombre) peClienteNombre.value = '';
+    if (peDireccion) peDireccion.value = '';
+    if (peCruces) peCruces.value = '';
+    peClientLookupBar?.classList.add('hidden');
+    hidePeNameSuggestions();
+  }
+
+  async function lookupPeClientByPhone(digits) {
+    const matchDigits = (tel) => {
+      const clean = String(tel || '').replace(/\D/g, '');
+      return clean === digits || (clean.length > 10 && clean.endsWith(digits));
+    };
+    let found = clientes.find((c) => matchDigits(c.telefono));
+    if (!found && navigator.onLine) {
+      try {
+        const remote = await fetchClientes(digits, false);
+        if (Array.isArray(remote)) {
+          const rf = remote.find((c) => matchDigits(c.telefono));
+          if (rf) {
+            found = rf;
+            const idx = clientes.findIndex((x) => x.id === rf.id);
+            if (idx >= 0) clientes[idx] = rf;
+            else clientes.push(rf);
+          }
+        }
+      } catch { /* ignore */ }
+    }
+    if (found) applyClientToPe(found, false);
+  }
+
+  function renderPeNameSuggestions(matches) {
+    if (!peNameSuggestions) return;
+    peNameSuggestions.innerHTML = '';
+    if (!matches.length) {
+      peNameSuggestions.classList.add('hidden');
+      return;
+    }
+    for (const cli of matches.slice(0, 8)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step2-name-option';
+      const parsed = splitAddressAndCruces(cli.direccion, cli.referenciasEntrega || cli.notas);
+      const addrText = [parsed.dir, parsed.cruces ? `Cruces: ${parsed.cruces}` : ''].filter(Boolean).join(' · ') || 'Sin dirección';
+      btn.innerHTML = `
+        <div class="step2-name-option-top">
+          <span class="step2-name-option-name">${cli.nombre || ''}</span>
+          <span class="step2-name-option-tel">${cli.telefono || 'Sin teléfono'}</span>
+        </div>
+        <span class="step2-name-option-addr">${addrText}</span>
+      `;
+      btn.addEventListener('click', () => applyClientToPe(cli, true));
+      peNameSuggestions.appendChild(btn);
+    }
+    peNameSuggestions.classList.remove('hidden');
+  }
+
+  async function searchPeClientsByName(rawQuery) {
+    const seq = ++peNameSearchSeq;
+    const normQ = normalizeSearchText(rawQuery);
+    if (normQ.length < 2) {
+      hidePeNameSuggestions();
+      return;
+    }
+    const byId = new Map();
+    for (const c of clientes) {
+      if (c.activo !== false && normalizeSearchText(c.nombre).includes(normQ)) {
+        byId.set(c.id, c);
+      }
+    }
+    renderPeNameSuggestions([...byId.values()]);
+    if (navigator.onLine) {
+      try {
+        const remote = await fetchClientes(rawQuery.trim(), false);
+        if (seq !== peNameSearchSeq) return;
+        if (Array.isArray(remote)) {
+          for (const rc of remote) {
+            if (rc.activo !== false && normalizeSearchText(rc.nombre).includes(normQ)) {
+              byId.set(rc.id, rc);
+              const idx = clientes.findIndex((x) => x.id === rc.id);
+              if (idx >= 0) clientes[idx] = rc;
+              else clientes.push(rc);
+            }
+          }
+          renderPeNameSuggestions([...byId.values()]);
+        }
+      } catch { /* ignore */ }
+    }
+  }
+
+  function syncPeMixtoMethod2Options() {
+    if (!peMixtoM1 || !peMixtoM2) return;
+    const m1 = peMixtoM1.value;
+    const prev = peMixtoM2.value;
+    const allowed = ['Efectivo', 'Tarjeta', 'Transferencia'].filter((m) => m !== m1);
+    peMixtoM2.innerHTML = '';
+    for (const m of allowed) {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m;
+      peMixtoM2.appendChild(opt);
+    }
+    peMixtoM2.value = allowed.includes(prev) ? prev : allowed[0];
+  }
+
+  function updatePeMixtoStatus() {
+    if (!peMixtoStatus) return false;
+    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
+    const isContado = Boolean(peChkContado?.checked);
+    const a1 = Math.max(0, Number(peMixtoA1?.value || 0));
+    const a2 = Math.max(0, Number(peMixtoA2?.value || 0));
+    const sum = Number((a1 + a2).toFixed(2));
+    const distinct = peMixtoM1?.value !== peMixtoM2?.value;
+
+    if (isContado) {
+      const diff = Number((total - sum).toFixed(2));
+      const valid = distinct && a1 > 0 && a2 > 0 && Math.abs(diff) <= 0.01 && total > 0;
+      peMixtoStatus.classList.toggle('is-valid', valid);
+      peMixtoStatus.classList.toggle('is-error', !valid);
+      peMixtoStatus.textContent = valid
+        ? `✓ Pago contado mixto: ${peMixtoM1.value} ${formatMxn(a1)} + ${peMixtoM2.value} ${formatMxn(a2)} = ${formatMxn(total)}`
+        : (diff > 0.01 ? `Faltan ${formatMxn(diff)} para cubrir ${formatMxn(total)}` : `Excede por ${formatMxn(Math.abs(diff))} (${formatMxn(total)})`);
+      return valid;
+    }
+
+    const validAnt = distinct && a1 > 0 && a2 > 0 && (total === 0 || sum <= total + 0.01);
+    if (peAnticipoMonto && pePayMethod === 'Mixto') {
+      peAnticipoMonto.value = sum > 0 ? sum.toFixed(2) : '';
+    }
+    peMixtoStatus.classList.toggle('is-valid', validAnt);
+    peMixtoStatus.classList.toggle('is-error', !validAnt);
+    peMixtoStatus.textContent = validAnt
+      ? `✓ Anticipo mixto: ${peMixtoM1.value} ${formatMxn(a1)} + ${peMixtoM2.value} ${formatMxn(a2)} = ${formatMxn(sum)}`
+      : (total > 0 && sum > total ? `El anticipo (${formatMxn(sum)}) supera el total (${formatMxn(total)})` : 'Captura montos > $0.00 en ambas formas de pago.');
+    return validAnt;
+  }
+
+  function syncPeMixtoVisibility() {
+    const isMixto = pePayMethod === 'Mixto';
+    peMixtoBox?.classList.toggle('hidden', !isMixto);
+    if (peAnticipoMonto) peAnticipoMonto.readOnly = isMixto;
+    if (isMixto) {
+      syncPeMixtoMethod2Options();
+      const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
+      if (peChkContado?.checked && total > 0) {
+        const half = Number((total / 2).toFixed(2));
+        if (peMixtoA1) peMixtoA1.value = half.toFixed(2);
+        if (peMixtoA2) peMixtoA2.value = (total - half).toFixed(2);
+      } else {
+        if (peMixtoA1 && !peMixtoA1.value) peMixtoA1.value = '';
+        if (peMixtoA2 && !peMixtoA2.value) peMixtoA2.value = '';
+      }
+      updatePeMixtoStatus();
+    }
+  }
+
+  peClienteTel?.addEventListener('input', () => {
+    const digits = syncPeTelMask();
+    if (digits.length === 10 && digits !== peLastTelLookup) {
+      peLastTelLookup = digits;
+      void lookupPeClientByPhone(digits);
+    } else if (digits.length < 10) {
+      peLastTelLookup = '';
+    }
+  });
+
+  peClienteNombre?.addEventListener('input', () => {
+    const val = peClienteNombre.value || '';
+    if (peNameSearchTimer) clearTimeout(peNameSearchTimer);
+    if (normalizeSearchText(val).length < 2) {
+      hidePeNameSuggestions();
+      return;
+    }
+    peNameSearchTimer = setTimeout(() => { void searchPeClientsByName(val); }, 250);
+  });
+
+  btnPeClearClient?.addEventListener('click', () => {
+    clearPeClientState({ keepPhone: false });
+    peClienteTel?.focus();
+  });
+
+  peMixtoM1?.addEventListener('change', () => { syncPeMixtoMethod2Options(); updatePeMixtoStatus(); updatePeTotals(); });
+  peMixtoM2?.addEventListener('change', () => { updatePeMixtoStatus(); updatePeTotals(); });
+  peMixtoA1?.addEventListener('input', () => {
+    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
+    if (peChkContado?.checked) {
+      const a1 = Math.max(0, Math.min(total, Number(peMixtoA1.value || 0)));
+      if (peMixtoA2) peMixtoA2.value = Math.max(0, total - a1).toFixed(2);
+    }
+    updatePeMixtoStatus();
+    updatePeTotals();
+  });
+  peMixtoA2?.addEventListener('input', () => {
+    const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
+    if (peChkContado?.checked) {
+      const a2 = Math.max(0, Math.min(total, Number(peMixtoA2.value || 0)));
+      if (peMixtoA1) peMixtoA1.value = Math.max(0, total - a2).toFixed(2);
+    }
+    updatePeMixtoStatus();
+    updatePeTotals();
+  });
 
   function getPastelEventoBaseProduct() {
     return productos.find((p) => String(p.codigo || '').trim() === '27999' || String(p.nombre || '').trim().toUpperCase() === 'PASTEL PARA EVENTO') || null;
   }
 
   function updatePeTotals() {
+    if (pePayMethod === 'Mixto') updatePeMixtoStatus();
     const total = peRows.reduce((acc, r) => acc + Math.max(0, Number(r.precio || 0)), 0);
     if (peTotalAmountEl) peTotalAmountEl.textContent = formatMxn(total);
     if (peChkAnticipo?.checked) {
@@ -5032,12 +5305,11 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   function openPastelEventoModal() {
     if (!pastelEventoModal) return;
     peRows = [{ descripcion: '', precio: '' }];
-    if (peClienteNombre) peClienteNombre.value = '';
-    if (peClienteTel) peClienteTel.value = '';
+    clearPeClientState({ keepPhone: false });
     if (peFechaEntrega) peFechaEntrega.value = '';
-    if (peDireccion) peDireccion.value = '';
-    if (peCruces) peCruces.value = '';
     if (peAnticipoMonto) peAnticipoMonto.value = '';
+    if (peMixtoA1) peMixtoA1.value = '';
+    if (peMixtoA2) peMixtoA2.value = '';
     if (peChkAnticipo) peChkAnticipo.checked = true;
     if (peChkContado) peChkContado.checked = false;
     peAnticipoBox?.classList.remove('hidden');
@@ -5045,6 +5317,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     pastelEventoModal.querySelectorAll('.pe-method-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.peMethod === pePayMethod);
     });
+    syncPeMixtoVisibility();
     setPeDeliveryMode('Mostrador');
     renderPeRows();
     updatePeTotals();
@@ -5064,12 +5337,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (peChkAnticipo.checked && peChkContado) peChkContado.checked = false;
     if (!peChkAnticipo.checked && peChkContado) peChkContado.checked = true;
     peAnticipoBox?.classList.toggle('hidden', !peChkAnticipo.checked);
+    syncPeMixtoVisibility();
     updatePeTotals();
   });
   peChkContado?.addEventListener('change', () => {
     if (peChkContado.checked && peChkAnticipo) peChkAnticipo.checked = false;
     if (!peChkContado.checked && peChkAnticipo) peChkAnticipo.checked = true;
     peAnticipoBox?.classList.toggle('hidden', !peChkAnticipo?.checked);
+    syncPeMixtoVisibility();
     updatePeTotals();
   });
 
@@ -5079,6 +5354,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       pastelEventoModal.querySelectorAll('.pe-method-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.peMethod === pePayMethod);
       });
+      syncPeMixtoVisibility();
+      updatePeTotals();
     });
   });
 
@@ -5118,11 +5395,59 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     const total = Number(validRows.reduce((acc, r) => acc + r.precio, 0).toFixed(2));
     const isContado = Boolean(peChkContado?.checked);
-    const anticipo = isContado ? total : Number(Math.max(0, Number(peAnticipoMonto?.value || 0)).toFixed(2));
+    let anticipo = isContado ? total : Number(Math.max(0, Number(peAnticipoMonto?.value || 0)).toFixed(2));
+    let pePagos = null;
+    let peMetodoLabel = pePayMethod;
+
+    if (pePayMethod === 'Mixto') {
+      if (!updatePeMixtoStatus()) {
+        showToast('Verifica los montos y métodos de pago en Pago Mixto.', 'error');
+        return;
+      }
+      const m1 = peMixtoM1.value;
+      const m2 = peMixtoM2.value;
+      const a1 = Number(Number(peMixtoA1.value).toFixed(2));
+      const a2 = Number(Number(peMixtoA2.value).toFixed(2));
+      anticipo = Number((a1 + a2).toFixed(2));
+      peMetodoLabel = `${m1} / ${m2}`;
+      pePagos = [
+        { metodoPago: m1, monto: a1, montoRecibido: m1 === 'Efectivo' ? a1 : null, cambio: m1 === 'Efectivo' ? 0 : null },
+        { metodoPago: m2, monto: a2, montoRecibido: m2 === 'Efectivo' ? a2 : null, cambio: m2 === 'Efectivo' ? 0 : null }
+      ];
+    }
+
     if (anticipo > total && total > 0) {
       showToast('El anticipo no puede ser mayor al monto total.', 'error');
       peAnticipoMonto?.focus();
       return;
+    }
+
+    // Auto-registro de cliente nuevo si no existe
+    let peCliId = peSelectedClient?.id > 0 ? peSelectedClient.id : null;
+    if (!peCliId) {
+      const existingCli = clientes.find((c) => {
+        const ct = String(c.telefono || '').replace(/\D/g, '');
+        return ct === tel || (ct.length > 10 && ct.endsWith(tel));
+      });
+      if (existingCli?.id > 0) peCliId = existingCli.id;
+    }
+    if (!peCliId && navigator.onLine) {
+      try {
+        const dirVal = (peDireccion?.value || '').trim();
+        const crucesVal = (peCruces?.value || '').trim();
+        const createdCli = await createCliente({
+          nombre,
+          telefono: tel,
+          direccion: dirVal || null,
+          referenciasEntrega: crucesVal || null,
+          activo: true
+        });
+        if (createdCli?.id) {
+          peCliId = createdCli.id;
+          clientes.push(createdCli);
+          void sqliteClient.saveLocalCliente(createdCli).catch(() => {});
+        }
+      } catch { /* do not block order */ }
     }
 
     const baseProd = getPastelEventoBaseProduct();
@@ -5137,7 +5462,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       requiereFactura: false,
       condicionPago: isContado ? 'Contado' : 'Anticipo',
       anticipo,
-      metodoPago: pePayMethod,
+      metodoPago: peMetodoLabel,
+      pagos: pePagos,
+      clienteId: peCliId,
       clienteNombre: nombre,
       clienteTelefono: tel,
       clienteDireccion: dirFull,

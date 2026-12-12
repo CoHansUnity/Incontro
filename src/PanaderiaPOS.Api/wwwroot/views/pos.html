@@ -1217,13 +1217,19 @@
       <div class="op-panel-title">2. Contacto y entrega</div>
       <div class="op-grid-2">
         <div class="form-group">
+          <label for="pe-cliente-tel">Número de contacto (10 dígitos) *</label>
+          <input id="pe-cliente-tel" type="tel" inputmode="numeric" maxlength="10" class="input-compact" placeholder="Ej. 3312345678" autocomplete="off" />
+          <div id="pe-tel-hint" class="phone-digit-hint is-incomplete">Faltan 10 dígitos (0/10)</div>
+        </div>
+        <div class="form-group step2-name-autocomplete">
           <label for="pe-cliente-nombre">Nombre del cliente *</label>
-          <input id="pe-cliente-nombre" type="text" maxlength="120" class="input-compact" placeholder="Nombre completo" />
+          <input id="pe-cliente-nombre" type="text" maxlength="120" class="input-compact" placeholder="Escribe para buscar o capturar nombre" autocomplete="off" />
+          <div id="pe-name-suggestions" class="step2-name-suggestions hidden" role="listbox" aria-label="Coincidencias de clientes para evento"></div>
         </div>
-        <div class="form-group">
-          <label for="pe-cliente-tel">Número de contacto *</label>
-          <input id="pe-cliente-tel" type="tel" inputmode="numeric" maxlength="10" class="input-compact" placeholder="10 dígitos" />
-        </div>
+      </div>
+      <div id="pe-client-lookup-bar" class="step2-client-lookup-bar hidden" role="status">
+        <span id="pe-client-found-text" class="step2-client-found-text"></span>
+        <button id="btn-pe-clear-client" type="button" class="btn btn-secondary btn-xs">Limpiar datos</button>
       </div>
       <div class="op-grid-2">
         <div class="form-group">
@@ -1252,10 +1258,50 @@
 
     <div class="op-panel">
       <div class="op-panel-title">3. Pago y modalidad</div>
-      <div class="cpm-method-grid" role="group" aria-label="Método de pago evento">
-        <button type="button" class="pe-method-btn active" data-pe-method="Efectivo">💵 Efectivo</button>
-        <button type="button" class="pe-method-btn" data-pe-method="Tarjeta">💳 Tarjeta</button>
-        <button type="button" class="pe-method-btn" data-pe-method="Transferencia">📲 Transferencia</button>
+      <div class="pe-method-grid-4" role="group" aria-label="Método de pago evento">
+        <button type="button" class="pe-method-btn active" data-pe-method="Efectivo">
+          <svg class="pe-method-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+          <span>Efectivo</span>
+        </button>
+        <button type="button" class="pe-method-btn" data-pe-method="Tarjeta">
+          <svg class="pe-method-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>Tarjeta</span>
+        </button>
+        <button type="button" class="pe-method-btn" data-pe-method="Transferencia">
+          <svg class="pe-method-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H9M17 7V15"/></svg>
+          <span>Transferencia</span>
+        </button>
+        <button type="button" class="pe-method-btn" data-pe-method="Mixto">
+          <svg class="pe-method-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+          <span>Mixto</span>
+        </button>
+      </div>
+      <div id="pe-mixto-box" class="transfer-box hidden" aria-label="Pago Mixto evento">
+        <div class="cpm-mixto-row">
+          <div class="form-group">
+            <label for="pe-mixto-m1">Forma de pago 1</label>
+            <select id="pe-mixto-m1" class="input-compact">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Tarjeta">Tarjeta</option>
+              <option value="Transferencia">Transferencia</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="pe-mixto-a1">Monto 1 ($)</label>
+            <input id="pe-mixto-a1" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="cpm-mixto-row">
+          <div class="form-group">
+            <label for="pe-mixto-m2">Forma de pago 2</label>
+            <select id="pe-mixto-m2" class="input-compact"></select>
+          </div>
+          <div class="form-group">
+            <label for="pe-mixto-a2">Monto 2 ($)</label>
+            <input id="pe-mixto-a2" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="0.00" />
+          </div>
+        </div>
+        <div id="pe-mixto-status" class="cpm-mixto-status"></div>
       </div>
       <div class="pe-pay-checks">
         <label class="checkbox-inline" for="pe-chk-anticipo">

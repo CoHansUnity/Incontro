@@ -3200,6 +3200,105 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   background: #fff6f0;
 }
 
+.pe-event-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1.2rem;
+  border-radius: 16px;
+  border: 1.5px solid #d9a97c;
+  background: linear-gradient(135deg, #fdf6ee 0%, #f7e4d0 100%);
+  box-shadow: 0 6px 18px rgba(74, 42, 24, 0.08);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.pe-event-banner:hover {
+  transform: translateY(-1px);
+  border-color: #b4532a;
+  box-shadow: 0 10px 22px rgba(74, 42, 24, 0.13);
+}
+
+.pe-event-banner-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #4a2a18;
+  color: #fde8d2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pe-event-banner-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.pe-event-banner-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pe-event-banner-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #3b2012;
+  margin-bottom: 0.15rem;
+}
+
+.pe-event-banner-sub {
+  font-size: 0.82rem;
+  color: #7c5238;
+  font-weight: 600;
+}
+
+.pe-event-banner-cta {
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  background: #8b3617;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .pe-event-banner {
+    flex-wrap: wrap;
+  }
+}
+
+.pe-method-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .pe-method-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pe-method-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.pe-method-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
 
 
 

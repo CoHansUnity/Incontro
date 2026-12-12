@@ -1,5 +1,5 @@
-import { IDB_DB_NAME } from '../offline/schema.js?v=81';
-import { clearTerminalToken, getTerminalTokenSync } from '../offline/terminalStorage.js?v=81';
+import { IDB_DB_NAME } from '../offline/schema.js?v=82';
+import { clearTerminalToken, getTerminalTokenSync } from '../offline/terminalStorage.js?v=82';
 
 const LEASE_STORAGE_KEY = 'incontro_offline_lease';
 const LAST_GOOD_UTC_KEY = 'incontro_last_known_good_utc';

@@ -1,5 +1,5 @@
-import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=77';
-import { showToast } from './toast.js?v=77';
+import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=78';
+import { showToast } from './toast.js?v=78';
 
 export async function mountImpresorasSection(container) {
   if (!container) return;

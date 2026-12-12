@@ -111,7 +111,20 @@
     <div id="pos-panel-pendientes" class="card pos-subpanel hidden">
       <div class="toolbar">
         <h3 class="card-title">Notas en Ruta y Pendientes (Hoy y Abiertas)</h3>
-        <button id="btn-refresh-folios" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
+        <div class="form-inline">
+          <span class="card-subtitle">Mantén presionada una orden (0.5s) para selección múltiple</span>
+          <button id="btn-refresh-folios" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
+        </div>
+      </div>
+      <div id="bulk-bar-panel" class="bulk-floating-bar hidden" role="region" aria-label="Acciones masivas en órdenes">
+        <div class="bulk-bar-left">
+          <span id="bulk-count-panel" class="bulk-count-badge">0 seleccionadas</span>
+          <button id="btn-bulk-exit-panel" type="button" class="btn btn-secondary btn-xs">Salir</button>
+        </div>
+        <div class="bulk-bar-actions">
+          <button id="btn-bulk-cancel-panel" type="button" class="btn-bulk-cancel">Cancelar</button>
+          <button id="btn-bulk-liquidate-panel" type="button" class="btn-bulk-liquidate">Liquidar</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -279,6 +292,60 @@
     <button id="btn-close-pending-balances" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
   </div>
   <div id="pending-balances-list" class="pending-balances-list"></div>
+  <div id="bulk-bar-modal" class="bulk-floating-bar hidden" role="region" aria-label="Acciones masivas en saldos pendientes">
+    <div class="bulk-bar-left">
+      <span id="bulk-count-modal" class="bulk-count-badge">0 seleccionadas</span>
+      <button id="btn-bulk-exit-modal" type="button" class="btn btn-secondary btn-xs">Salir</button>
+    </div>
+    <div class="bulk-bar-actions">
+      <button id="btn-bulk-cancel-modal" type="button" class="btn-bulk-cancel">Cancelar</button>
+      <button id="btn-bulk-liquidate-modal" type="button" class="btn-bulk-liquidate">Liquidar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="bulk-cancel-modal" class="pos-dialog">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>Cancelar Órdenes Seleccionadas</h3>
+      <p class="modal-subtitle">Confirmación de cancelación múltiple</p>
+    </div>
+    <button id="btn-close-bulk-cancel-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="bulk-confirm-body">
+    <p id="bulk-cancel-message" class="bulk-confirm-text"></p>
+    <div id="bulk-cancel-folios" class="bulk-folios-chips"></div>
+    <div class="form-group">
+      <label for="bulk-cancel-motivo">Motivo de cancelación:</label>
+      <input id="bulk-cancel-motivo" type="text" maxlength="200" class="input-compact" value="Cancelación múltiple en caja" />
+    </div>
+  </div>
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-abort-bulk-cancel" type="button" class="btn btn-secondary">No, volver</button>
+    <button id="btn-exec-bulk-cancel" type="button" class="btn-bulk-cancel">Sí, cancelar órdenes</button>
+  </div>
+</dialog>
+
+<dialog id="bulk-liquidate-modal" class="pos-dialog">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>Liquidar Órdenes en Efectivo</h3>
+      <p class="modal-subtitle">Cada orden conserva su propio folio y ticket individual</p>
+    </div>
+    <button id="btn-close-bulk-liquidate-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="bulk-confirm-body">
+    <div class="bulk-cash-total-box">
+      <span class="bulk-cash-total-label">Total en Efectivo a ingresar en caja</span>
+      <strong id="bulk-liquidate-total" class="bulk-cash-total-amount">$0.00</strong>
+      <span class="bulk-cash-method-tag">Método de pago único: EFECTIVO (tickets individuales)</span>
+    </div>
+    <div id="bulk-liquidate-folios" class="bulk-folios-chips"></div>
+  </div>
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-abort-bulk-liquidate" type="button" class="btn btn-secondary">Cancelar</button>
+    <button id="btn-exec-bulk-liquidate" type="button" class="btn-bulk-liquidate">✓ Confirmar Liquidación en Efectivo</button>
+  </div>
 </dialog>
 
 <dialog id="recent-tickets-modal" class="pos-modal recent-tickets-modal" aria-labelledby="recent-tickets-title">

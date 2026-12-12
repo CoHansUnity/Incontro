@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=77';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=77';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=77';
-import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=77';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=77';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=77';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=77';
-import { sqliteClient } from '../offline/sqliteClient.js?v=77';
-import { syncQueue } from '../offline/syncQueue.js?v=77';
-import { CartManager } from './cartManager.js?v=77';
-import { mountPosCortesPanel } from './cortesView.js?v=77';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=77';
-import { createOpenPriceNumpadController } from './numpadController.js?v=77';
-import { mountSoporteView } from './soporteView.js?v=77';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=77';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=77';
-import { showToast } from './toast.js?v=77';
-import { uiModal } from './uiModal.js?v=77';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=77';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=78';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=78';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=78';
+import { agregarPartidasMesa, cancelarFolio, createFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=78';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=78';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=78';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=78';
+import { sqliteClient } from '../offline/sqliteClient.js?v=78';
+import { syncQueue } from '../offline/syncQueue.js?v=78';
+import { CartManager } from './cartManager.js?v=78';
+import { mountPosCortesPanel } from './cortesView.js?v=78';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=78';
+import { createOpenPriceNumpadController } from './numpadController.js?v=78';
+import { mountSoporteView } from './soporteView.js?v=78';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=78';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=78';
+import { showToast } from './toast.js?v=78';
+import { uiModal } from './uiModal.js?v=78';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=78';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=77';
+} from '../utils/ticketPreview.js?v=78';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=77');
+  const response = await fetch('/views/pos.html?v=78');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -3738,10 +3738,21 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         formatMxn(f.anticipo),
         formatMxn(f.saldoPendiente)
       ];
-      for (const v of vals) {
+      vals.forEach((v, colIdx) => {
         const td = document.createElement('td');
-        td.textContent = v;
+        if (colIdx === 0 && f.id && f.estado !== 'Cancelada') {
+          const chk = document.createElement('span');
+          chk.className = 'bulk-select-indicator';
+          chk.textContent = '✓';
+          td.append(chk, document.createTextNode(v));
+        } else {
+          td.textContent = v;
+        }
         tr.appendChild(td);
+      });
+
+      if (f.id && f.estado !== 'Cancelada') {
+        attachLongPressSelectable(tr, f, 'folio-selectable-row');
       }
 
       const actionsTd = document.createElement('td');
@@ -3875,6 +3886,253 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     pendingBalancesBtn.classList.toggle('has-debt', count > 0);
   }
 
+  // === SELECCIÓN MÚLTIPLE POR LONG-PRESS (500ms) ===
+  const bulkSelectedFolios = new Map();
+  let isBulkSelectMode = false;
+
+  const bulkBarPanel = document.getElementById('bulk-bar-panel');
+  const bulkCountPanel = document.getElementById('bulk-count-panel');
+  const bulkBarModal = document.getElementById('bulk-bar-modal');
+  const bulkCountModal = document.getElementById('bulk-count-modal');
+
+  const bulkCancelModal = document.getElementById('bulk-cancel-modal');
+  const bulkCancelMessage = document.getElementById('bulk-cancel-message');
+  const bulkCancelFoliosWrap = document.getElementById('bulk-cancel-folios');
+  const bulkCancelMotivoInput = document.getElementById('bulk-cancel-motivo');
+  const btnExecBulkCancel = document.getElementById('btn-exec-bulk-cancel');
+
+  const bulkLiquidateModal = document.getElementById('bulk-liquidate-modal');
+  const bulkLiquidateTotalEl = document.getElementById('bulk-liquidate-total');
+  const bulkLiquidateFoliosWrap = document.getElementById('bulk-liquidate-folios');
+  const btnExecBulkLiquidate = document.getElementById('btn-exec-bulk-liquidate');
+
+  function syncBulkSelectionUI() {
+    const count = bulkSelectedFolios.size;
+    if (count === 0) isBulkSelectMode = false;
+
+    const showBar = isBulkSelectMode && count > 0;
+    const label = `${count} ${count === 1 ? 'orden seleccionada' : 'órdenes seleccionadas'}`;
+    if (bulkCountPanel) bulkCountPanel.textContent = label;
+    if (bulkCountModal) bulkCountModal.textContent = label;
+    bulkBarPanel?.classList.toggle('hidden', !showBar);
+    bulkBarModal?.classList.toggle('hidden', !showBar);
+
+    document.querySelectorAll('[data-bulk-folio-id]').forEach((el) => {
+      const fid = Number(el.dataset.bulkFolioId);
+      el.classList.toggle('is-bulk-selected', bulkSelectedFolios.has(fid));
+    });
+  }
+
+  function exitBulkSelectionMode() {
+    isBulkSelectMode = false;
+    bulkSelectedFolios.clear();
+    syncBulkSelectionUI();
+  }
+
+  function toggleBulkFolio(folio) {
+    if (!folio?.id) return;
+    if (bulkSelectedFolios.has(folio.id)) {
+      bulkSelectedFolios.delete(folio.id);
+    } else {
+      bulkSelectedFolios.set(folio.id, folio);
+    }
+    syncBulkSelectionUI();
+  }
+
+  function attachLongPressSelectable(el, folio, baseClass) {
+    if (!el || !folio?.id) return;
+    el.dataset.bulkFolioId = String(folio.id);
+    if (baseClass) el.classList.add(baseClass);
+    if (bulkSelectedFolios.has(folio.id)) el.classList.add('is-bulk-selected');
+
+    let pressTimer = null;
+    let startX = 0;
+    let startY = 0;
+    let suppressNextClick = false;
+
+    const cancelPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    };
+
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+    });
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      if (e.target.closest('button, input, select, textarea, a')) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      suppressNextClick = false;
+      cancelPress();
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        suppressNextClick = true;
+        isBulkSelectMode = true;
+        bulkSelectedFolios.set(folio.id, folio);
+        syncBulkSelectionUI();
+      }, 500);
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!pressTimer) return;
+      if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+        cancelPress();
+      }
+    });
+
+    el.addEventListener('pointerup', cancelPress);
+    el.addEventListener('pointercancel', cancelPress);
+
+    el.addEventListener('click', (e) => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (!isBulkSelectMode) return;
+      if (e.target.closest('button, input, select, textarea, a')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleBulkFolio(folio);
+    }, true);
+  }
+
+  function openBulkCancelModal() {
+    const selected = [...bulkSelectedFolios.values()];
+    if (!selected.length || !bulkCancelModal) return;
+    if (bulkCancelMessage) {
+      bulkCancelMessage.textContent = selected.length === 1
+        ? '¿Estás seguro de que deseas cancelar la orden seleccionada?'
+        : `¿Estás seguro de que deseas cancelar las ${selected.length} órdenes seleccionadas?`;
+    }
+    if (bulkCancelFoliosWrap) {
+      bulkCancelFoliosWrap.innerHTML = '';
+      for (const f of selected) {
+        const chip = document.createElement('span');
+        chip.className = 'bulk-folio-chip';
+        chip.textContent = `Folio #${f.numeroFolioConsecutivo || f.id} · ${f.clienteNombre || 'Mostrador'} (${formatMxn(f.subtotal)})`;
+        bulkCancelFoliosWrap.appendChild(chip);
+      }
+    }
+    if (bulkCancelMotivoInput && !bulkCancelMotivoInput.value.trim()) {
+      bulkCancelMotivoInput.value = 'Cancelación múltiple en caja';
+    }
+    if (!bulkCancelModal.open) bulkCancelModal.showModal();
+  }
+
+  function openBulkLiquidateModal() {
+    const selected = [...bulkSelectedFolios.values()];
+    if (!selected.length || !bulkLiquidateModal) return;
+    const pendings = selected.filter((f) => Number(f.saldoPendiente || 0) > 0);
+    if (!pendings.length) {
+      showToast('Las órdenes seleccionadas no tienen saldo pendiente por liquidar.', 'error');
+      return;
+    }
+    const totalCash = pendings.reduce((acc, f) => acc + Number(f.saldoPendiente || 0), 0);
+    if (bulkLiquidateTotalEl) bulkLiquidateTotalEl.textContent = formatMxn(totalCash);
+    if (bulkLiquidateFoliosWrap) {
+      bulkLiquidateFoliosWrap.innerHTML = '';
+      for (const f of pendings) {
+        const chip = document.createElement('span');
+        chip.className = 'bulk-folio-chip';
+        chip.textContent = `Folio #${f.numeroFolioConsecutivo || f.id} · ${f.clienteNombre || 'Mostrador'} (${formatMxn(f.saldoPendiente)})`;
+        bulkLiquidateFoliosWrap.appendChild(chip);
+      }
+    }
+    if (!bulkLiquidateModal.open) bulkLiquidateModal.showModal();
+  }
+
+  document.getElementById('btn-bulk-exit-panel')?.addEventListener('click', exitBulkSelectionMode);
+  document.getElementById('btn-bulk-exit-modal')?.addEventListener('click', exitBulkSelectionMode);
+  document.getElementById('btn-bulk-cancel-panel')?.addEventListener('click', openBulkCancelModal);
+  document.getElementById('btn-bulk-cancel-modal')?.addEventListener('click', openBulkCancelModal);
+  document.getElementById('btn-bulk-liquidate-panel')?.addEventListener('click', openBulkLiquidateModal);
+  document.getElementById('btn-bulk-liquidate-modal')?.addEventListener('click', openBulkLiquidateModal);
+
+  document.getElementById('btn-close-bulk-cancel-modal')?.addEventListener('click', () => bulkCancelModal?.close());
+  document.getElementById('btn-abort-bulk-cancel')?.addEventListener('click', () => bulkCancelModal?.close());
+  bulkCancelModal?.addEventListener('click', (e) => { if (e.target === bulkCancelModal) bulkCancelModal.close(); });
+
+  document.getElementById('btn-close-bulk-liquidate-modal')?.addEventListener('click', () => bulkLiquidateModal?.close());
+  document.getElementById('btn-abort-bulk-liquidate')?.addEventListener('click', () => bulkLiquidateModal?.close());
+  bulkLiquidateModal?.addEventListener('click', (e) => { if (e.target === bulkLiquidateModal) bulkLiquidateModal.close(); });
+
+  btnExecBulkCancel?.addEventListener('click', async () => {
+    const selected = [...bulkSelectedFolios.values()];
+    if (!selected.length) return;
+    const motivo = (bulkCancelMotivoInput?.value || '').trim() || 'Cancelación múltiple en caja';
+    btnExecBulkCancel.disabled = true;
+    let okCount = 0;
+    let failCount = 0;
+    try {
+      for (const f of selected) {
+        try {
+          await cancelarFolio(f.id, motivo);
+          okCount++;
+        } catch {
+          failCount++;
+        }
+      }
+      bulkCancelModal?.close();
+      exitBulkSelectionMode();
+      await refreshFoliosTable();
+      await refreshPendingBalances();
+      renderPendingBalancesModal();
+      await refreshEnRutaBadge();
+      if (failCount === 0) {
+        showToast(`${okCount} orden(es) cancelada(s) correctamente.`, 'success');
+      } else {
+        showToast(`Canceladas: ${okCount} · Con error: ${failCount}.`, 'error');
+      }
+    } finally {
+      btnExecBulkCancel.disabled = false;
+    }
+  });
+
+  btnExecBulkLiquidate?.addEventListener('click', async () => {
+    const pendings = [...bulkSelectedFolios.values()].filter((f) => Number(f.saldoPendiente || 0) > 0);
+    if (!pendings.length) return;
+    btnExecBulkLiquidate.disabled = true;
+    let okCount = 0;
+    let failCount = 0;
+    try {
+      for (const f of pendings) {
+        const due = Number(f.saldoPendiente || 0);
+        try {
+          await liquidarFolio(f.id, {
+            metodoPago: 'Efectivo',
+            montoPagado: due,
+            efectivoRecibido: due,
+            notas: 'Liquidación múltiple en efectivo'
+          });
+          okCount++;
+        } catch {
+          failCount++;
+        }
+      }
+      bulkLiquidateModal?.close();
+      exitBulkSelectionMode();
+      await refreshPendingBalances();
+      renderPendingBalancesModal();
+      await refreshFoliosTable();
+      await refreshEnRutaBadge();
+      if (failCount === 0) {
+        showToast(`${okCount} orden(es) liquidada(s) en Efectivo de forma individual.`, 'success');
+      } else {
+        showToast(`Liquidadas: ${okCount} · Con error: ${failCount}.`, 'error');
+      }
+    } finally {
+      btnExecBulkLiquidate.disabled = false;
+    }
+  });
+
+  pendingBalancesModal?.addEventListener('close', exitBulkSelectionMode);
+
   function renderPendingBalancesModal() {
     if (!pendingBalancesList) return;
     pendingBalancesList.innerHTML = '';
@@ -3893,18 +4151,24 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     for (const f of folios) {
       const card = document.createElement('div');
-      card.className = 'pending-balance-card';
+      card.className = 'pending-balance-card is-selectable';
       const isDomicilio = f.casoOperativo === 'Domicilio' || f.tipoCanal === 'Domicilio';
 
       const head = document.createElement('div');
       head.className = 'pending-balance-head';
       const titleWrap = document.createElement('span');
-      titleWrap.textContent = `Folio #${f.numeroFolioConsecutivo} · ${f.clienteNombre || 'Cliente mostrador'} `;
+      const chk = document.createElement('span');
+      chk.className = 'bulk-select-indicator';
+      chk.textContent = '✓';
+      titleWrap.append(chk, document.createTextNode(`Folio #${f.numeroFolioConsecutivo} · ${f.clienteNombre || 'Cliente mostrador'} `));
       if (isDomicilio) {
         const domBadge = document.createElement('span');
         domBadge.className = 'badge badge-pending';
         domBadge.textContent = 'Domicilio / Repartidor';
         titleWrap.appendChild(domBadge);
+      }
+      if (f.id && f.estado !== 'Cancelada') {
+        attachLongPressSelectable(card, f, 'pending-balance-card');
       }
       const dateSpan = document.createElement('span');
       dateSpan.className = 'pending-balance-meta';

@@ -1,0 +1,520 @@
+import { test, expect } from '@playwright/test';
+
+const ADMIN_USER = process.env.E2E_ADMIN_USER || 'cohans';
+const ADMIN_PASS = process.env.E2E_ADMIN_PASS || 'r0$c0G0rd0';
+const CASHIER_PIN = process.env.E2E_PIN || '147258';
+const TERMINAL_TOKEN = process.env.E2E_TERMINAL_TOKEN || '';
+
+test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
+  /** @type {import('@playwright/test').BrowserContext} */
+  let context;
+  /** @type {import('@playwright/test').Page} */
+  let page;
+
+  const consoleErrors = [];
+  const pageErrors = [];
+  const serverErrors = [];
+
+  let superAdminToken = '';
+  let tempAdminUser = '';
+  let tempAdminPass = 'E2eAdmin!2026';
+  let createdAdminId = null;
+  let createdCashierId = null;
+  let createdProduct = null;
+  let createdClient = null;
+
+  function randomNonTrivialPin() {
+    const n = Math.floor(200000 + Math.random() * 700000);
+    return String(n);
+  }
+
+  test.beforeAll(async ({ browser, request }) => {
+    const loginRes = await request.post('/api/auth/login-remoto', {
+      data: { username: ADMIN_USER, password: ADMIN_PASS, recordarDispositivo: false }
+    });
+    expect(loginRes.ok()).toBe(true);
+    const loginData = await loginRes.json();
+    superAdminToken = loginData.token;
+
+    context = await browser.newContext({ acceptDownloads: true });
+    page = await context.newPage();
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (text.includes('ERR_CONNECTION_REFUSED')) return;
+        if (text.includes('Failed to load resource: the server responded with a status of 403')) return;
+        if (text.includes('Failed to load resource: the server responded with a status of 404')) return;
+        consoleErrors.push(text);
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(String(err));
+    });
+    page.on('response', async (res) => {
+      const url = res.url();
+      if (res.status() === 404 && url.includes('/downloads/')) return;
+      if (res.status() === 403 && (url.includes('/api/superadmin/usuarios') || url.includes('/api/admin/dashboard'))) {
+        return;
+      }
+      if (res.status() >= 400 && !url.includes('/impresora') && !url.includes('/print') && !url.includes(':5155') && !url.includes(':9105')) {
+        let detail = '';
+        try { detail = await res.text(); } catch {}
+        serverErrors.push(`${res.status()} ${url} ${detail}`.trim());
+      }
+    });
+  });
+
+  test.afterAll(async ({ request }) => {
+    const authHeaders = superAdminToken ? { Authorization: `Bearer ${superAdminToken}` } : null;
+
+    if (authHeaders) {
+      if (createdProduct?.id) {
+        await request.put(`/api/catalogo/productos/${createdProduct.id}`, {
+          headers: authHeaders,
+          data: {
+            codigo: createdProduct.codigo,
+            nombre: createdProduct.nombre,
+            precio: createdProduct.precio,
+            categoriaId: createdProduct.categoriaId,
+            esPrecioAbierto: false,
+            activo: false,
+            icono: null
+          }
+        }).catch(() => {});
+      }
+
+      if (createdClient?.id) {
+        await request.put(`/api/clientes/${createdClient.id}`, {
+          headers: authHeaders,
+          data: {
+            nombre: createdClient.nombre,
+            telefono: createdClient.telefono,
+            direccion: createdClient.direccion || '',
+            referenciasEntrega: createdClient.referenciasEntrega || '',
+            email: createdClient.email || '',
+            rfc: createdClient.rfc || '',
+            notas: createdClient.notas || '',
+            activo: false
+          }
+        }).catch(() => {});
+      }
+
+      for (const uid of [createdCashierId, createdAdminId]) {
+        if (uid) {
+          await request.delete(`/api/superadmin/usuarios/${uid}`, {
+            headers: authHeaders
+          }).catch(() => {});
+        }
+      }
+    }
+
+    await context?.close();
+    expect.soft(pageErrors, `Errores JS (pageerror): ${pageErrors.join(' | ')}`).toEqual([]);
+    expect.soft(consoleErrors, `Errores de consola: ${consoleErrors.join(' | ')}`).toEqual([]);
+    expect.soft(serverErrors, `Respuestas HTTP 4xx/5xx inesperadas: ${serverErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('1. Segregación de Roles y Acceso (Cajera bloqueada, Admin aislado de SuperAdmin)', async ({ request }) => {
+    // 1A. Verificar que Cajera recibe 403 en /api/admin/dashboard y no ve #nav-admin en UI
+    if (TERMINAL_TOKEN) {
+      const pinRes = await request.post('/api/auth/login', {
+        headers: { 'X-Terminal-Token': TERMINAL_TOKEN },
+        data: { pin: CASHIER_PIN }
+      });
+      if (pinRes.ok()) {
+        const pinData = await pinRes.json();
+        const dashDenied = await request.get('/api/admin/dashboard?periodo=hoy', {
+          headers: { Authorization: `Bearer ${pinData.token}` }
+        });
+        expect(dashDenied.status()).toBe(403);
+      }
+    }
+
+    await page.goto('/');
+    if (TERMINAL_TOKEN) {
+      await page.evaluate((tok) => {
+        localStorage.setItem('incontro_terminal_token', tok);
+        localStorage.setItem('incontro_terminal_name', 'E2E-Playwright-Runner');
+      }, TERMINAL_TOKEN);
+      await page.reload();
+    }
+
+    const pinInput = page.locator('#pin-input');
+    if (await pinInput.isVisible().catch(() => false)) {
+      await pinInput.fill(CASHIER_PIN);
+      await page.locator('#pin-login-form button[type="submit"], #btn-pin-login').first().click();
+      await expect(page.locator('#pos-product-grid, #caja-apertura-modal').first()).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('#nav-admin')).toBeHidden();
+      // Cerrar sesión de Cajera limpiamente
+      await page.evaluate(() => {
+        sessionStorage.clear();
+      });
+      await page.goto('/');
+    }
+
+    // 1B. Crear Administrador temporal y autenticar en UI como Administrador
+    tempAdminUser = `e2e_adm_${Date.now()}`;
+    const createAdmRes = await request.post('/api/superadmin/usuarios', {
+      headers: { Authorization: `Bearer ${superAdminToken}` },
+      data: {
+        nombre: 'Admin E2E Temporal',
+        rol: 'Administrador',
+        pin: randomNonTrivialPin(),
+        username: tempAdminUser,
+        password: tempAdminPass
+      }
+    });
+    expect(createAdmRes.status()).toBe(201);
+    const admJson = await createAdmRes.json();
+    createdAdminId = admJson.id;
+
+    const switchRemoteBtn = page.locator('#btn-switch-remote-from-welcome, #btn-switch-remote-from-pin').first();
+    if (await switchRemoteBtn.isVisible().catch(() => false)) {
+      await switchRemoteBtn.click();
+    }
+    await page.locator('#remote-username').fill(tempAdminUser);
+    await page.locator('#remote-password').fill(tempAdminPass);
+    await page.locator('#remote-login-form button[type="submit"]').click();
+
+    await expect(page.locator('#admin-panel-dashboard')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#tab-admin-movimientos')).toBeHidden();
+    await expect(page.locator('#nav-superadmin')).toBeHidden();
+
+    // 1C. Validar aislamiento backend para rol Administrador
+    const isolation = await page.evaluate(async () => {
+      const token = sessionStorage.getItem('panaderia_pos_jwt');
+      const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+      const listRes = await fetch('/api/superadmin/usuarios', { headers });
+      const listData = await listRes.json();
+      const hasSuperAdmin = Array.isArray(listData) && listData.some((u) => u.rol === 'SuperAdmin');
+
+      const postRes = await fetch('/api/superadmin/usuarios', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ nombre: 'Escalada E2E', rol: 'SuperAdmin', pin: '258369' })
+      });
+      return { listStatus: listRes.status, hasSuperAdmin, postStatus: postRes.status };
+    });
+    expect(isolation.listStatus).toBe(200);
+    expect(isolation.hasSuperAdmin).toBe(false);
+    expect(isolation.postStatus).toBe(403);
+  });
+
+  test('2. Dashboard Administrativo: KPIs, gráficas y cambio de periodo', async () => {
+    await expect(page.locator('#kpi-ordenes-val')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#kpi-ticket-val')).toBeVisible();
+    await expect(page.locator('#dash-line-chart svg')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#dash-donut-chart svg')).toBeVisible({ timeout: 10000 });
+
+    const [semanaRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/admin/dashboard?periodo=semana') && r.request().method() === 'GET'),
+      page.locator('.dash-period-btn[data-periodo="semana"]').click()
+    ]);
+    expect(semanaRes.status()).toBe(200);
+    await expect(page.locator('.dash-period-btn[data-periodo="semana"]')).toHaveClass(/active/);
+  });
+
+  test('3. Catálogo y Precios: paginación, alta, búsqueda, historial, sync POS y baja', async () => {
+    await page.locator('#tab-admin-catalogos').click();
+    await expect(page.locator('#admin-panel-catalogos')).toBeVisible({ timeout: 10000 });
+
+    const scrollWrap = page.locator('#catalog-table-wrap');
+    await expect(scrollWrap).toHaveClass(/audit-folios-scroll/);
+
+    const pageSizeSelect = page.locator('#admin-panel-catalogos .audit-page-size-select');
+    await expect(pageSizeSelect).toHaveValue('50');
+    await pageSizeSelect.selectOption('25');
+    await expect(page.locator('#admin-panel-catalogos .audit-pagination-info')).toContainText('Mostrando 1–');
+    await pageSizeSelect.selectOption('50');
+
+    const prodCode = `E2E${Date.now().toString().slice(-5)}`;
+    const prodName = 'E2E ADMIN PROD';
+    await page.locator('#qp-codigo').fill(prodCode);
+    await page.locator('#qp-nombre').fill(prodName);
+    await page.locator('#qp-precio').fill('55');
+    const firstCatVal = await page.locator('#qp-categoria option').first().getAttribute('value');
+    if (firstCatVal) await page.locator('#qp-categoria').selectOption(firstCatVal);
+
+    const [createProdRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/catalogo/productos') && r.request().method() === 'POST'),
+      page.locator('#quick-product-form button[type="submit"]').click()
+    ]);
+    expect(createProdRes.status()).toBe(201);
+    const createdProdJson = await createProdRes.json();
+    createdProduct = {
+      id: createdProdJson.id,
+      codigo: createdProdJson.codigo || prodCode,
+      nombre: prodName,
+      precio: 55,
+      categoriaId: Number(firstCatVal)
+    };
+
+    await page.locator('#catalog-search-input').fill(prodName);
+    const prodRow = page.locator('#catalog-table-body tr', { hasText: prodName }).first();
+    await expect(prodRow).toBeVisible({ timeout: 10000 });
+    await expect(prodRow).toContainText('$55.00');
+
+    // Abrir modal Historial
+    await prodRow.locator('button:has-text("Historial")').click();
+    await expect(page.locator('#price-history-modal')).toBeVisible({ timeout: 5000 });
+    await page.locator('#btn-close-history-modal').click();
+    await expect(page.locator('#price-history-modal')).toBeHidden();
+
+    // Comprobar que aparece en /api/catalogo/sync (fuente de Caja POS)
+    const inPosCatalog = await page.evaluate(async (name) => {
+      const token = sessionStorage.getItem('panaderia_pos_jwt');
+      const r = await fetch('/api/catalogo/sync', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await r.json();
+      return Array.isArray(data.productos) && data.productos.some((p) => p.nombre === name && p.activo !== false);
+    }, prodName);
+    expect(inPosCatalog).toBe(true);
+
+    // Desactivar producto de prueba
+    const deactOk = await page.evaluate(async (p) => {
+      const token = sessionStorage.getItem('panaderia_pos_jwt');
+      const r = await fetch(`/api/catalogo/productos/${p.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          codigo: p.codigo,
+          nombre: p.nombre,
+          precio: p.precio,
+          categoriaId: p.categoriaId,
+          esPrecioAbierto: false,
+          activo: false,
+          icono: null
+        })
+      });
+      return r.ok;
+    }, createdProduct);
+    expect(deactOk).toBe(true);
+    await page.locator('#catalog-search-input').fill('');
+  });
+
+  test('4. Directorio de Clientes: barra dedicada, búsqueda nombre/teléfono/RFC, alta, edición y baja', async () => {
+    await page.locator('#tab-admin-clientes').click();
+    await expect(page.locator('#admin-panel-clientes')).toBeVisible({ timeout: 10000 });
+
+    // Buscador debe estar dentro de .clientes-filter-bar y fuera de #admin-cliente-form
+    await expect(page.locator('#admin-panel-clientes .clientes-filter-bar #admin-clientes-search')).toBeVisible();
+    await expect(page.locator('#admin-cliente-form #admin-clientes-search')).toHaveCount(0);
+    await expect(page.locator('#admin-panel-clientes .audit-page-size-select')).toHaveValue('50');
+
+    const tel = `33${Date.now().toString().slice(-8)}`;
+    const rfc = `E2E${Date.now().toString().slice(-6)}ABC`;
+    const cliName = 'Cliente Admin E2E';
+
+    const form = page.locator('#admin-cliente-form');
+    await form.getByPlaceholder('Nombre completo *').fill(cliName);
+    await form.getByPlaceholder('Teléfono 10 dígitos *').fill(tel);
+    await form.getByPlaceholder('RFC (opcional)').fill(rfc);
+    await form.getByPlaceholder('Dirección de entrega').fill('Av. E2E Admin 100');
+
+    const [createCliRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/clientes') && r.request().method() === 'POST'),
+      form.locator('button[type="submit"]').click()
+    ]);
+    expect([200, 201]).toContain(createCliRes.status());
+    const cliJson = await createCliRes.json();
+    createdClient = {
+      id: cliJson.id,
+      nombre: cliName,
+      telefono: tel,
+      rfc,
+      direccion: 'Av. E2E Admin 100'
+    };
+
+    const search = page.locator('#admin-clientes-search');
+    for (const term of [cliName, tel, rfc]) {
+      await search.fill(term);
+      await expect(page.locator('#admin-panel-clientes tbody tr', { hasText: cliName }).first()).toBeVisible({ timeout: 5000 });
+    }
+
+    // Editar cliente
+    const cliRow = page.locator('#admin-panel-clientes tbody tr', { hasText: cliName }).first();
+    await cliRow.locator('button:has-text("Editar")').click();
+    await form.getByPlaceholder('Dirección de entrega').fill('Av. E2E Admin 200 Editada');
+    createdClient.direccion = 'Av. E2E Admin 200 Editada';
+    const [updCliRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes(`/api/clientes/${createdClient.id}`) && r.request().method() === 'PUT'),
+      form.locator('button[type="submit"]').click()
+    ]);
+    expect(updCliRes.status()).toBe(200);
+    await expect(page.locator('#admin-panel-clientes tbody tr', { hasText: 'Av. E2E Admin 200 Editada' }).first()).toBeVisible({ timeout: 5000 });
+
+    // Desactivar cliente
+    const deactBtn = page.locator('#admin-panel-clientes tbody tr', { hasText: cliName }).first().locator('button:has-text("Desactivar")');
+    await deactBtn.click();
+    await search.fill('');
+  });
+
+  test('5. Cortes e Historial y Reportes Administrativos: paginación, filtros, exclusión Mostrador y Excel', async () => {
+    await page.locator('#tab-admin-cortes').click();
+    await expect(page.locator('#admin-panel-cortes')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#admin-panel-cortes .audit-folios-scroll')).toHaveCount(2);
+    await expect(page.locator('#admin-panel-cortes .audit-pagination-bar')).toHaveCount(2);
+    await expect(page.locator('#admin-panel-cortes .audit-page-size-select').first()).toHaveValue('50');
+
+    // Si existe al menos un folio clicable, abrir detalle y cerrar
+    const clickableRow = page.locator('#admin-panel-cortes tbody tr.audit-row-clickable').first();
+    if (await clickableRow.isVisible().catch(() => false)) {
+      await clickableRow.click();
+      const dialog = page.locator('#admin-panel-cortes dialog[open]');
+      await expect(dialog).toBeVisible({ timeout: 5000 });
+      await dialog.locator('button:has-text("Cerrar")').click();
+    }
+
+    await page.locator('#tab-admin-reportes').click();
+    await expect(page.locator('#admin-panel-reportes')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#admin-panel-reportes .dash-kpi-grid')).toBeVisible();
+    await expect(page.locator('#admin-panel-reportes .audit-folios-scroll')).toHaveCount(2);
+    await expect(page.locator('#admin-panel-reportes .audit-pagination-bar')).toHaveCount(2);
+    await expect(page.locator('#admin-panel-reportes .audit-page-size-select').first()).toHaveValue('50');
+
+    // Probar filtro Cortes X / Cortes Z / Todos reinicia a Página 1
+    await page.locator('#admin-panel-reportes button:has-text("Cortes X")').click();
+    await expect(page.locator('#admin-panel-reportes .audit-pagination-indicator').first()).toContainText('Página 1');
+    await page.locator('#admin-panel-reportes button:has-text("Todos")').click();
+
+    // Validar que /api/reportes/pedidos-produccion excluye Mostrador inmediato (Publico General sin FechaHoraEntrega)
+    const today = new Date().toISOString().slice(0, 10);
+    const pedidosCheck = await page.evaluate(async (d) => {
+      const token = sessionStorage.getItem('panaderia_pos_jwt');
+      const r = await fetch(`/api/reportes/pedidos-produccion?desde=${d}&hasta=${d}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await r.json();
+      const hasImmediateGeneral = Array.isArray(data.pedidos) && data.pedidos.some(
+        (p) => p.nombrePedido === 'Público General' && !String(p.otros || '').includes('Pastel')
+      );
+      return { status: r.status, count: data.pedidos?.length ?? 0, hasImmediateGeneral };
+    }, today);
+    expect(pedidosCheck.status).toBe(200);
+    expect(pedidosCheck.hasImmediateGeneral).toBe(false);
+
+    // Descargar Excel administrativo
+    const [excelRes, download] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/reportes/excel-administrativo') && r.request().method() === 'GET'),
+      page.waitForEvent('download'),
+      page.locator('#admin-panel-reportes button:has-text("Descargar Excel")').click()
+    ]);
+    expect(excelRes.status()).toBe(200);
+    expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
+  });
+
+  test('6. Usuarios y Cajeras: sin SuperAdmin, alta, edición, cambio de PIN y desactivación', async () => {
+    await page.locator('#tab-admin-usuarios').click();
+    await expect(page.locator('#admin-panel-usuarios')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#admin-users-scroll-wrap')).toHaveClass(/audit-folios-scroll/);
+    await expect(page.locator('#admin-panel-usuarios .audit-page-size-select')).toHaveValue('50');
+
+    const roles = await page.locator('#au-rol option').allTextContents();
+    expect(roles).toEqual(['Cajera', 'Administrador']);
+    const tableText = await page.locator('#admin-users-tbody').innerText();
+    expect(tableText).not.toContain('SuperAdmin');
+
+    await page.locator('#au-nombre').fill('Cajera Admin E2E');
+    await page.locator('#au-rol').selectOption('Cajera');
+    await page.locator('#au-pin').fill(randomNonTrivialPin());
+
+    const [createUsrRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/superadmin/usuarios') && r.request().method() === 'POST'),
+      page.locator('#admin-create-user-form button[type="submit"]').click()
+    ]);
+    expect(createUsrRes.status()).toBe(201);
+    const usrJson = await createUsrRes.json();
+    createdCashierId = usrJson.id;
+
+    const usrRow = page.locator('#admin-users-tbody tr', { hasText: 'Cajera Admin E2E' }).first();
+    await expect(usrRow).toBeVisible({ timeout: 5000 });
+
+    // Editar nombre
+    await usrRow.locator('button:has-text("Editar")').click();
+    const modal = page.locator('dialog[open]');
+    await expect(modal).toBeVisible({ timeout: 5000 });
+    await modal.locator('input[name="nombre"]').fill('Cajera Admin E2E Editada');
+    const [updUsrRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes(`/api/superadmin/usuarios/${createdCashierId}`) && r.request().method() === 'PUT'),
+      modal.locator('button[type="submit"]').click()
+    ]);
+    expect(updUsrRes.status()).toBe(200);
+
+    const editedRow = page.locator('#admin-users-tbody tr', { hasText: 'Cajera Admin E2E Editada' }).first();
+    await expect(editedRow).toBeVisible({ timeout: 5000 });
+
+    // Cambiar PIN
+    await editedRow.locator('button:has-text("PIN")').click();
+    const pinModal = page.locator('dialog[open]');
+    await expect(pinModal).toBeVisible({ timeout: 5000 });
+    await pinModal.locator('input[name="pin"]').fill(randomNonTrivialPin());
+    const [pinRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes(`/api/superadmin/usuarios/${createdCashierId}/pin`) && r.request().method() === 'PATCH'),
+      pinModal.locator('button[type="submit"]').click()
+    ]);
+    expect(pinRes.status()).toBe(200);
+
+    // Desactivar
+    const [estadoRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes(`/api/superadmin/usuarios/${createdCashierId}/estado`) && r.request().method() === 'PATCH'),
+      editedRow.locator('button:has-text("Desactivar")').click()
+    ]);
+    expect(estadoRes.status()).toBe(200);
+  });
+
+  test('7. Sistema y Soporte: Terminales, Impresoras, Soporte y Diagnóstico HA (SuperAdmin)', async () => {
+    // 7A. Terminales
+    await page.locator('#tab-admin-terminales').click();
+    await expect(page.locator('#admin-panel-terminales')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#admin-panel-terminales .js-terminals-scroll')).toHaveClass(/audit-folios-scroll/);
+    await expect(page.locator('#admin-panel-terminales .audit-page-size-select')).toHaveValue('50');
+
+    // 7B. Impresoras Térmicas
+    await page.locator('#tab-admin-impresoras').click();
+    await expect(page.locator('#admin-panel-impresoras')).toBeVisible({ timeout: 10000 });
+    await page.locator('#admin-panel-impresoras select').first().selectOption('browser-only');
+    await page.locator('#admin-panel-impresoras button:has-text("Guardar Configuración")').click();
+
+    // 7C. Tickets de Soporte
+    await page.locator('#tab-admin-soporte').click();
+    await expect(page.locator('#admin-panel-soporte')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#soporte-table-wrap')).toHaveClass(/audit-folios-scroll/);
+    await expect(page.locator('#admin-panel-soporte .audit-page-size-select')).toHaveValue('50');
+
+    await page.locator('#btn-soporte-new').click();
+    await expect(page.locator('#soporte-create-modal')).toBeVisible({ timeout: 5000 });
+    await page.locator('#soporte-new-titulo').fill('Ticket E2E Admin v100');
+    await page.locator('#soporte-new-desc').fill('Ticket temporal generado por suite E2E administrativa.');
+    const [ticketRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/soporte/tickets') && r.request().method() === 'POST'),
+      page.locator('#soporte-create-form button[type="submit"]').click()
+    ]);
+    expect(ticketRes.status()).toBe(201);
+
+    await page.locator('#soporte-filter-search').fill('Ticket E2E Admin v100');
+    await expect(page.locator('#soporte-tbody tr', { hasText: 'Ticket E2E Admin v100' }).first()).toBeVisible({ timeout: 5000 });
+
+    // 7D. Diagnóstico HA en SuperAdmin
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto('/');
+    const switchRemoteBtn = page.locator('#btn-switch-remote-from-welcome, #btn-switch-remote-from-pin').first();
+    if (await switchRemoteBtn.isVisible().catch(() => false)) {
+      await switchRemoteBtn.click();
+    }
+    await page.locator('#remote-username').fill(ADMIN_USER);
+    await page.locator('#remote-password').fill(ADMIN_PASS);
+    await page.locator('#remote-login-form button[type="submit"]').click();
+
+    await expect(page.locator('#nav-superadmin')).toBeVisible({ timeout: 15000 });
+    await page.locator('#tab-sa-ha').click();
+    await expect(page.locator('#sa-panel-ha')).toBeVisible({ timeout: 10000 });
+
+    const [healthRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/health') && r.request().method() === 'GET'),
+      page.locator('#btn-sa-refresh-ha').click()
+    ]);
+    expect(healthRes.status()).toBe(200);
+    await expect(page.locator('#ha-nodoa-status')).toContainText('200 OK');
+    await expect(page.locator('#ha-last-checked')).toContainText('Última verificación:');
+  });
+});

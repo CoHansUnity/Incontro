@@ -1,4 +1,6 @@
 ﻿param(
+    [ValidateSet("all", "pos", "admin")]
+    [string]$Suite = "all",
     [string]$BaseUrl = "http://100.127.7.44:5150",
     [string]$AdminUser = $(if ($env:E2E_ADMIN_USER) { $env:E2E_ADMIN_USER } else { "cohans" }),
     [string]$AdminPass = $(if ($env:E2E_ADMIN_PASS) { $env:E2E_ADMIN_PASS } else { 'r0$c0G0rd0' }),
@@ -59,16 +61,26 @@ foreach ($pf in ($pendientes.folios | Where-Object { $_.clienteNombre -like 'Cli
     Invoke-RestMethod -Uri "$BaseUrl/api/folios/$($pf.id)/cancelar" -Method PATCH -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($cancelBody)) -TimeoutSec 10 | Out-Null
 }
 
-Write-Host "=== 4. Ejecutando suite Playwright E2E Happy Paths ===" -ForegroundColor Cyan
+Write-Host "=== 4. Ejecutando suite Playwright E2E (Suite: $Suite) ===" -ForegroundColor Cyan
 $env:E2E_BASE_URL = $BaseUrl
 $env:E2E_ADMIN_USER = $AdminUser
 $env:E2E_ADMIN_PASS = $AdminPass
 $env:E2E_PIN = $CashierPin
 $env:E2E_TERMINAL_TOKEN = $session.terminalToken
 
+$specArgs = switch ($Suite) {
+    "pos"   { "happy-paths.spec.mjs" }
+    "admin" { "admin-happy-paths.spec.mjs" }
+    default { "" }
+}
+
 Push-Location $e2eDir
 try {
-    & npx playwright test
+    if ($specArgs) {
+        & npx playwright test $specArgs
+    } else {
+        & npx playwright test
+    }
     $exitCode = $LASTEXITCODE
 } finally {
     Pop-Location
@@ -83,6 +95,15 @@ try {
         Write-Host "Limpieza E2E: terminal temporal E2E-Playwright-Runner eliminada." -ForegroundColor DarkGray
     } catch {
         Write-Host "Aviso: no se pudo limpiar la terminal temporal E2E ($($_.Exception.Message))." -ForegroundColor Yellow
+    }
+
+    if ($Suite -in @("admin", "all")) {
+        try {
+            sqlcmd -S "np:\\.\pipe\MSSQL`$SQLEXPRESS\sql\query" -E -d PanaderiaPOS_DB -Q "DELETE FROM [admin].[TicketsSoporte] WHERE [Titulo] LIKE N'Ticket E2E Admin%';" | Out-Null
+            Write-Host "Limpieza E2E: tickets de soporte temporales eliminados." -ForegroundColor DarkGray
+        } catch {
+            Write-Host "Aviso: no se pudo limpiar tickets E2E de soporte ($($_.Exception.Message))." -ForegroundColor Yellow
+        }
     }
 }
 

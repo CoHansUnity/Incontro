@@ -44,9 +44,10 @@ Toda nueva funcionalidad, corrección o refactorización en **Incontro** (`Panad
 ## 7. Pruebas de Regresión E2E (Happy Paths)
 - Tras cada cambio funcional nuevo o despliegue importante, ejecuta la suite automatizada de Playwright contra el servidor activo:
   ```powershell
-  .\scripts\run-e2e-happy-paths.ps1
+  .\scripts\run-e2e-happy-paths.ps1 [-Suite all|pos|admin]
   ```
-- Esta suite valida de inicio a fin: autenticación por PIN, apertura de caja obligatoria, cobros en Mostrador (Efectivo/Tarjeta/Mixto), pedidos a Domicilio y liquidación en lote, Pasteles para Eventos con anticipo y liquidación, Facturación (`RequiereFactura`), Movimientos de Caja y cuadre matemático de Cortes X/Z.
+- Parámetro `-Suite`: `all` (por defecto, ejecuta POS y Admin), `pos` (`happy-paths.spec.mjs`) o `admin` (`admin-happy-paths.spec.mjs`).
+- Esta suite valida de inicio a fin: autenticación por PIN, apertura de caja obligatoria, cobros en Mostrador (Efectivo/Tarjeta/Mixto), pedidos a Domicilio y liquidación en lote, Pasteles para Eventos con anticipo y liquidación, Facturación (`RequiereFactura`), Movimientos de Caja, cuadre matemático de Cortes X/Z y el ciclo completo del Panel Administrativo (segregación de roles, catálogo, clientes, reportes, usuarios y soporte).
 
 ## 8. Lecciones Aprendidas y Estándares Obligatorios de Calidad (UI, JS, Offline y SQL)
 1. **Paginación y Scroll Interno en Tablas Administrativas:**

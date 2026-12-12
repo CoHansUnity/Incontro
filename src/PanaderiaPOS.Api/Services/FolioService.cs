@@ -97,11 +97,31 @@ public sealed class FolioService
             : (isContraEntregaPendiente ? "Pendiente" : (saldoPendiente > 0m ? "Anticipo" : "Pagado"));
         string tipoCanal = NormalizeCanal(req.TipoCanal);
         string estado = guardarEnMesa ? "Abierta" : DetermineInitialEstado(tipoCanal, saldoPendiente);
+        var pagosNormalizados = new List<FolioPagoInput>();
+        if (req.Pagos is { Count: > 0 } && !guardarEnMesa && !isContraEntregaPendiente)
+        {
+            foreach (FolioPagoInput p in req.Pagos)
+            {
+                if (!ValidMetodosPago.Contains(p.MetodoPago))
+                    throw new ArgumentException("Cada pago debe tener MetodoPago 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+                if (p.Monto <= 0m)
+                    throw new ArgumentException("Cada monto de pago debe ser mayor a 0.");
+                pagosNormalizados.Add(p with { MetodoPago = NormalizeMetodoPago(p.MetodoPago) });
+            }
+            decimal sumaPagos = pagosNormalizados.Sum(p => p.Monto);
+            if (Math.Round(sumaPagos, 2) + 0.01m < Math.Round(anticipoFinal, 2))
+                throw new ArgumentException($"La suma de pagos (${sumaPagos:0.00}) es menor al monto a cobrar (${anticipoFinal:0.00}).");
+        }
+
         string? metodoPago = guardarEnMesa
             ? null
-            : (anticipoFinal > 0 || estado == "Pagada" || isCredit || isNomina || isDomicilio
-                ? NormalizeMetodoPago(req.MetodoPago ?? "Efectivo")
-                : null);
+            : (pagosNormalizados.Count > 1
+                ? string.Join(" / ", pagosNormalizados.Select(p => p.MetodoPago).Distinct(StringComparer.OrdinalIgnoreCase))
+                : (pagosNormalizados.Count == 1
+                    ? pagosNormalizados[0].MetodoPago
+                    : (anticipoFinal > 0 || estado == "Pagada" || isCredit || isNomina || isDomicilio
+                        ? NormalizeMetodoPago(req.MetodoPago ?? "Efectivo")
+                        : null)));
 
         decimal? pagoConEfectivo = req.PagoConEfectivo;
         decimal? vueltoDomicilio = req.VueltoDomicilio;
@@ -188,12 +208,22 @@ public sealed class FolioService
                 );
                 """;
 
-            bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase);
+            bool isTransfer = string.Equals(metodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase)
+                || pagosNormalizados.Any(p => string.Equals(p.MetodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase));
             bool isCash = string.Equals(metodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase);
             string? normalizedBanco = isTransfer ? NormalizeBancoName(req.BancoTransferencia) : null;
             decimal? efectivoRecibido = null;
             decimal? cambio = null;
-            if (isCash && req.EfectivoRecibido.HasValue && req.EfectivoRecibido.Value >= 0m)
+            if (pagosNormalizados.Count > 1)
+            {
+                FolioPagoInput? cashPart = pagosNormalizados.FirstOrDefault(p => string.Equals(p.MetodoPago, "Efectivo", StringComparison.OrdinalIgnoreCase));
+                if (cashPart is not null && cashPart.MontoRecibido.HasValue && cashPart.MontoRecibido.Value >= 0m)
+                {
+                    efectivoRecibido = Math.Round(cashPart.MontoRecibido.Value, 2, MidpointRounding.AwayFromZero);
+                    cambio = cashPart.Cambio ?? Math.Max(0m, Math.Round(efectivoRecibido.Value - cashPart.Monto, 2, MidpointRounding.AwayFromZero));
+                }
+            }
+            else if (isCash && req.EfectivoRecibido.HasValue && req.EfectivoRecibido.Value >= 0m)
             {
                 decimal montoCobrado = anticipoFinal > 0m ? anticipoFinal : subtotal;
                 efectivoRecibido = Math.Round(req.EfectivoRecibido.Value, 2, MidpointRounding.AwayFromZero);
@@ -248,6 +278,30 @@ public sealed class FolioService
             }
 
             await InsertDetallesAsync(conn, tx, folioId, req.Detalles, ct);
+
+            if (pagosNormalizados.Count > 1)
+            {
+                const string insertPagoSql = """
+                    INSERT INTO [pos].[FolioPagos]
+                        ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioNombre], [Banco], [Referencia])
+                    VALUES
+                        (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 0, GETUTCDATE(), @UsuarioNombre, @Banco, @Referencia);
+                    """;
+
+                foreach (FolioPagoInput p in pagosNormalizados)
+                {
+                    await using var pCmd = new SqlCommand(insertPagoSql, conn, tx);
+                    pCmd.Parameters.AddWithValue("@FolioId", folioId);
+                    pCmd.Parameters.AddWithValue("@MetodoPago", p.MetodoPago);
+                    pCmd.Parameters.AddWithValue("@Monto", p.Monto);
+                    pCmd.Parameters.AddWithValue("@MontoRecibido", (object?)p.MontoRecibido ?? DBNull.Value);
+                    pCmd.Parameters.AddWithValue("@Cambio", (object?)p.Cambio ?? DBNull.Value);
+                    pCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
+                    pCmd.Parameters.AddWithValue("@Banco", (object?)NormalizeBancoName(p.Banco) ?? DBNull.Value);
+                    pCmd.Parameters.AddWithValue("@Referencia", (object?)NullIfEmpty(p.Referencia) ?? DBNull.Value);
+                    await pCmd.ExecuteNonQueryAsync(ct);
+                }
+            }
 
             FolioDto created = await LoadFolioByIdAsync(conn, tx, folioId, ct)
                 ?? throw new InvalidOperationException("No se pudo recargar el folio recién creado.");

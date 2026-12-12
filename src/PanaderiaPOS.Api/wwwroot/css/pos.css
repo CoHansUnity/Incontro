@@ -3007,6 +3007,18 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   color: #b91c1c;
 }
 
+.payment-methods-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+@media (max-width: 720px) {
+  .payment-methods-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 
 
 

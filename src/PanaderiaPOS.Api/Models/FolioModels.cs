@@ -37,7 +37,8 @@ public sealed record CreateFolioRequest(
     int? AutorizadoPorUsuarioId = null,
     string? AutorizadoPorNombre = null,
     bool GuardarEnMesa = false,
-    decimal? PorcentajeDescuento = null);
+    decimal? PorcentajeDescuento = null,
+    IReadOnlyList<FolioPagoInput>? Pagos = null);
 
 public sealed record FolioPagoInput(
     string MetodoPago,

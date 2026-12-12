@@ -1,27 +1,27 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=92';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=92';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=92';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=92';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=92';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=92';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=92';
-import { sqliteClient } from '../offline/sqliteClient.js?v=92';
-import { syncQueue } from '../offline/syncQueue.js?v=92';
-import { CartManager } from './cartManager.js?v=92';
-import { mountPosCortesPanel } from './cortesView.js?v=92';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=92';
-import { createOpenPriceNumpadController } from './numpadController.js?v=92';
-import { mountSoporteView } from './soporteView.js?v=92';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=92';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=92';
-import { showToast } from './toast.js?v=92';
-import { uiModal } from './uiModal.js?v=92';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=92';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=92';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=92';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=92';
-import { createModifiersModal } from './pos/modifiersModal.js?v=92';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=92';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=93';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=93';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=93';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=93';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=93';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=93';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=93';
+import { sqliteClient } from '../offline/sqliteClient.js?v=93';
+import { syncQueue } from '../offline/syncQueue.js?v=93';
+import { CartManager } from './cartManager.js?v=93';
+import { mountPosCortesPanel } from './cortesView.js?v=93';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=93';
+import { createOpenPriceNumpadController } from './numpadController.js?v=93';
+import { mountSoporteView } from './soporteView.js?v=93';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=93';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=93';
+import { showToast } from './toast.js?v=93';
+import { uiModal } from './uiModal.js?v=93';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=93';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=93';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=93';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=93';
+import { createModifiersModal } from './pos/modifiersModal.js?v=93';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=93';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -31,7 +31,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=92';
+} from '../utils/ticketPreview.js?v=93';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -89,7 +89,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=92');
+  const response = await fetch('/views/pos.html?v=93');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -1653,7 +1653,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
               monto: m.saldoPendiente,
               metodoPago: 'Efectivo',
               efectivoRecibido: m.saldoPendiente,
-              cambio: 0
+              cambio: 0,
+              rowVersion: m.rowVersion ?? null
             });
             mesasAbiertasModal.close();
             showToast(`Mesa ${m.numeroMesa} liquidada.`, 'success');
@@ -1661,7 +1662,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
               await printFolioByConfig(res.folio, session.nombre).catch(() => {});
             }
           } catch (err) {
-            showToast(err?.message || 'Error al liquidar mesa.', 'error');
+            if (err?.status === 409 && err?.payload?.code === 'FOLIO_MODIFICADO') {
+              showToast('La orden fue modificada desde otra terminal. Recargando datos actuales...', 'error');
+              mesasAbiertasModal.close();
+              await refreshPendingBalances();
+              await refreshFoliosTable();
+            } else {
+              showToast(err?.message || 'Error al liquidar mesa.', 'error');
+            }
           }
         });
 
@@ -4184,7 +4192,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     try {
       const okTurno = await ensureTurnoAbiertoOrPrompt();
       if (!okTurno) return;
-      const updated = await liquidarFolio(cpmFolio.id, payload);
+      const updated = await liquidarFolio(cpmFolio.id, {
+        ...payload,
+        rowVersion: cpmFolio.rowVersion ?? null
+      });
       cpmModal?.close();
       await refreshPendingBalances();
       renderPendingBalancesModal();
@@ -4202,7 +4213,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         });
       }
     } catch (err) {
-      showToast(err?.message || 'No se pudo liquidar el folio.', 'error');
+      if (err?.status === 409 && err?.payload?.code === 'FOLIO_MODIFICADO') {
+        showToast('La orden fue modificada desde otra terminal. Recargando datos actuales...', 'error');
+        cpmModal?.close();
+        await refreshPendingBalances();
+        renderPendingBalancesModal();
+        await refreshFoliosTable();
+        if (!panelProgramados?.classList.contains('hidden')) {
+          await loadProgramadosPendientes();
+        }
+      } else {
+        showToast(err?.message || 'No se pudo liquidar el folio.', 'error');
+      }
     } finally {
       btnExecCpmModal.disabled = false;
     }
@@ -4639,7 +4661,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         monto: Number(monto.toFixed(2)),
         metodoPago: daMethod,
         efectivoRecibido: daMethod === 'Efectivo' ? Number(monto.toFixed(2)) : null,
-        cambio: daMethod === 'Efectivo' ? 0 : null
+        cambio: daMethod === 'Efectivo' ? 0 : null,
+        rowVersion: daTargetFolio.rowVersion ?? null
       });
       darAnticipoModal?.close();
       await loadProgramadosPendientes();
@@ -4651,7 +4674,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         onPrinted: () => refreshRecentTicketsBadge()
       });
     } catch (err) {
-      showToast(err?.message || 'No se pudo registrar el anticipo.', 'error');
+      if (err?.status === 409 && err?.payload?.code === 'FOLIO_MODIFICADO') {
+        showToast('La orden fue modificada desde otra terminal. Recargando datos actuales...', 'error');
+        darAnticipoModal?.close();
+        await loadProgramadosPendientes();
+        await refreshPendingBalances();
+      } else {
+        showToast(err?.message || 'No se pudo registrar el anticipo.', 'error');
+      }
     } finally {
       btnExecDaModal.disabled = false;
     }
@@ -4849,7 +4879,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     try {
       const updated = await agregarPartidasPedido(apFolio.id, {
         preciosActualizados,
-        nuevasPartidas
+        nuevasPartidas,
+        rowVersion: apFolio.rowVersion ?? null
       });
       agregarPedidoModal?.close();
       await loadProgramadosPendientes();
@@ -4858,7 +4889,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   await refreshFacturasBadge();
       showToast(`Pedido #${updated.numeroFolioConsecutivo} actualizado (Anticipo conservado).`, 'success');
     } catch (err) {
-      showToast(err?.message || 'No se pudieron guardar los cambios del pedido.', 'error');
+      if (err?.status === 409 && err?.payload?.code === 'FOLIO_MODIFICADO') {
+        showToast('La orden fue modificada desde otra terminal. Recargando datos actuales...', 'error');
+        agregarPedidoModal?.close();
+        await loadProgramadosPendientes();
+        await refreshPendingBalances();
+      } else {
+        showToast(err?.message || 'No se pudieron guardar los cambios del pedido.', 'error');
+      }
     } finally {
       btnExecApModal.disabled = false;
     }

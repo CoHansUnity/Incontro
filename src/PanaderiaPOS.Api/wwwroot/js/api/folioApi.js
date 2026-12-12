@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=92';
+import { apiRequest } from './httpClient.js?v=93';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -60,9 +60,13 @@ export async function liquidarFoliosLote(payload) {
 }
 
 export async function editarFolio(id, payload) {
+  const body = {
+    ...(payload || {}),
+    rowVersion: payload?.rowVersion ?? null
+  };
   return apiRequest(`/api/folios/${id}/editar`, {
     method: 'PATCH',
-    body: JSON.stringify(payload)
+    body: JSON.stringify(body)
   });
 }
 

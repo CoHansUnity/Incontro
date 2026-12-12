@@ -44,7 +44,14 @@ public sealed class HubNegocioSyncService : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Initial short delay so Kestrel/IIS and SchemaMigrationService finish startup
-        await Task.Delay(TimeSpan.FromSeconds(8), stoppingToken);
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(8), stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -62,7 +69,14 @@ public sealed class HubNegocioSyncService : BackgroundService
             }
 
             int intervalSec = Math.Clamp(_configuration.GetValue<int?>("HubNegocio:SyncIntervalSeconds") ?? 120, 30, 3600);
-            await Task.Delay(TimeSpan.FromSeconds(intervalSec), stoppingToken);
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(intervalSec), stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
         }
     }
 

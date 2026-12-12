@@ -21,7 +21,8 @@ if (Test-Path $swPath) {
         foreach ($mod in $posModules) {
             $relAsset = "/js/ui/pos/$($mod.Name)"
             if ($swText -notmatch [regex]::Escape($relAsset)) {
-                $swText = $swText -replace "('/js/ui/posView\.js\?v=\d+',)", "`$1`n  '$relAsset?v=$Version',"
+                $replacement = '${1}' + "`n  '$relAsset?v=$Version',"
+                $swText = [regex]::Replace($swText, "('/js/ui/posView\.js\?v=\d+',)", $replacement)
             }
         }
     }

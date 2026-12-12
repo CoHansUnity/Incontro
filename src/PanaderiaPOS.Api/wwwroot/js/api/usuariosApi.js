@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=92';
+import { apiRequest } from './httpClient.js?v=93';
 
 export async function fetchUsuarios() {
   return apiRequest('/api/superadmin/usuarios', { method: 'GET' });

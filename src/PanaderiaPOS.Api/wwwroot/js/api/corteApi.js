@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=82';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=83';
 
 export async function fetchCortePreviewX() {
   return apiRequest('/api/cortes/preview-x', { method: 'GET' });

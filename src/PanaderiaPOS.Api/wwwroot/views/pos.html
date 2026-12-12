@@ -33,6 +33,17 @@
         <span>Pedidos</span>
       </button>
 
+      <button id="tab-pos-facturas" type="button" class="rail-btn">
+        <span id="badge-facturas" class="rail-badge hidden">0</span>
+        <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="13" y2="17" />
+        </svg>
+        <span>Facturas</span>
+      </button>
+
       <button id="tab-pos-cortes" type="button" class="rail-btn">
         <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M4 4h16v16H4z" />
@@ -165,6 +176,17 @@
         <button id="btn-refresh-programados" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
       </div>
       <div id="pos-programados-list" class="programados-list"></div>
+    </div>
+
+    <div id="pos-panel-facturas" class="card pos-subpanel hidden">
+      <div class="toolbar">
+        <div>
+          <h3 class="card-title">Facturas Pendientes</h3>
+          <p class="card-subtitle">Órdenes con solicitud de factura pendientes de emitir</p>
+        </div>
+        <button id="btn-refresh-facturas" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
+      </div>
+      <div id="pos-facturas-list" class="programados-list"></div>
     </div>
 
     <div id="pos-panel-cortes" class="card pos-subpanel hidden"></div>
@@ -1404,6 +1426,31 @@
   <div class="modal-actions cliente-pedido-modal-actions">
     <button id="btn-cancel-ap-modal" type="button" class="btn btn-secondary">Cancelar</button>
     <button id="btn-exec-ap-modal" type="button" class="btn btn-primary btn-auto">✓ Guardar Cambios</button>
+  </div>
+</dialog>
+
+<dialog id="solicitar-factura-modal" class="pos-dialog">
+  <div class="modal-header cliente-pedido-modal-header">
+    <div>
+      <h3>🧾 Solicitar Factura</h3>
+      <p id="sf-subtitle" class="modal-subtitle">Folio #0000 · Total $0.00</p>
+    </div>
+    <button id="btn-close-sf-modal" type="button" class="btn btn-secondary btn-sm modal-close-x" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="pe-modal-body">
+    <div class="form-group">
+      <label for="sf-telefono">Teléfono de contacto (10 dígitos) *</label>
+      <input id="sf-telefono" type="tel" inputmode="numeric" maxlength="10" class="input-compact" placeholder="Ej. 3312345678" autocomplete="off" />
+      <div id="sf-tel-hint" class="phone-digit-hint is-incomplete">Faltan 10 dígitos (0/10)</div>
+    </div>
+    <div class="form-group">
+      <label for="sf-nombre">Nombre / Razón social *</label>
+      <input id="sf-nombre" type="text" maxlength="180" class="input-compact" placeholder="Nombre del cliente para factura" autocomplete="off" />
+    </div>
+  </div>
+  <div class="modal-actions cliente-pedido-modal-actions">
+    <button id="btn-cancel-sf-modal" type="button" class="btn btn-secondary">Cancelar</button>
+    <button id="btn-exec-sf-modal" type="button" class="btn btn-primary btn-auto">✓ Enviar a Facturación</button>
   </div>
 </dialog>
 

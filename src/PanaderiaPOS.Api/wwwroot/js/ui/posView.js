@@ -1,22 +1,22 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=82';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=82';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=82';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, reconcileAuditMirror } from '../api/folioApi.js?v=82';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=82';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=82';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=82';
-import { sqliteClient } from '../offline/sqliteClient.js?v=82';
-import { syncQueue } from '../offline/syncQueue.js?v=82';
-import { CartManager } from './cartManager.js?v=82';
-import { mountPosCortesPanel } from './cortesView.js?v=82';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=82';
-import { createOpenPriceNumpadController } from './numpadController.js?v=82';
-import { mountSoporteView } from './soporteView.js?v=82';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=82';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=82';
-import { showToast } from './toast.js?v=82';
-import { uiModal } from './uiModal.js?v=82';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=82';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=83';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=83';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=83';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=83';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=83';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=83';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=83';
+import { sqliteClient } from '../offline/sqliteClient.js?v=83';
+import { syncQueue } from '../offline/syncQueue.js?v=83';
+import { CartManager } from './cartManager.js?v=83';
+import { mountPosCortesPanel } from './cortesView.js?v=83';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=83';
+import { createOpenPriceNumpadController } from './numpadController.js?v=83';
+import { mountSoporteView } from './soporteView.js?v=83';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=83';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=83';
+import { showToast } from './toast.js?v=83';
+import { uiModal } from './uiModal.js?v=83';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=83';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -26,7 +26,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=82';
+} from '../utils/ticketPreview.js?v=83';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -67,7 +67,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=82');
+  const response = await fetch('/views/pos.html?v=83');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -136,6 +136,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         );
         await refreshEnRutaBadge();
   await refreshProgramadosBadge();
+  await refreshFacturasBadge();
         await refreshPendingBalances();
       }
     } catch {
@@ -315,15 +316,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const panelVenta = document.getElementById('pos-panel-venta');
   const panelPendientes = document.getElementById('pos-panel-pendientes');
   const panelProgramados = document.getElementById('pos-panel-programados');
+  const panelFacturas = document.getElementById('pos-panel-facturas');
   const panelCortes = document.getElementById('pos-panel-cortes');
   const panelSoporte = document.getElementById('pos-panel-soporte');
 
   const tabVenta = document.getElementById('tab-pos-venta');
   const tabPendientes = document.getElementById('tab-pos-pendientes');
   const tabProgramados = document.getElementById('tab-pos-programados');
+  const tabFacturas = document.getElementById('tab-pos-facturas');
   const tabCortes = document.getElementById('tab-pos-cortes');
   const tabSoporte = document.getElementById('tab-pos-soporte');
   const badgeProgramadosEl = document.getElementById('badge-programados');
+  const badgeFacturasEl = document.getElementById('badge-facturas');
 
   const cartSheet = document.getElementById('pos-cart-sheet');
   const mobileCartBar = document.getElementById('mobile-cart-bar');
@@ -3819,6 +3823,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     refreshRecentTicketsBadge();
     await refreshEnRutaBadge();
   await refreshProgramadosBadge();
+  await refreshFacturasBadge();
     await refreshPendingBalances();
     openSaleCompletedModal(lastConfirmedFolio, savedOffline);
   }
@@ -3989,6 +3994,22 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         actionsTd.appendChild(cancelBtn);
       }
 
+      if (f.id && f.estado !== 'Cancelada') {
+        if (f.requiereFactura) {
+          const fBadge = document.createElement('span');
+          fBadge.className = `factura-status-pill ${f.facturaEmitida ? 'is-done' : ''}`;
+          fBadge.textContent = f.facturaEmitida ? 'Facturada' : 'Facturación solicitada';
+          actionsTd.appendChild(fBadge);
+        } else {
+          const facBtn = document.createElement('button');
+          facBtn.type = 'button';
+          facBtn.className = 'btn btn-secondary btn-sm';
+          facBtn.textContent = 'Facturar';
+          facBtn.addEventListener('click', () => openSolicitarFacturaModal(f));
+          actionsTd.appendChild(facBtn);
+        }
+      }
+
       const receiptBtn = document.createElement('button');
       receiptBtn.type = 'button';
       receiptBtn.className = 'btn btn-secondary btn-sm';
@@ -4020,6 +4041,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await loadPendingFolios();
       await refreshEnRutaBadge();
   await refreshProgramadosBadge();
+  await refreshFacturasBadge();
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -4290,6 +4312,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       renderPendingBalancesModal();
       await refreshEnRutaBadge();
   await refreshProgramadosBadge();
+  await refreshFacturasBadge();
       if (failCount === 0) {
         showToast(`${okCount} orden(es) cancelada(s) correctamente.`, 'success');
       } else {
@@ -4328,6 +4351,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await refreshFoliosTable();
       await refreshEnRutaBadge();
   await refreshProgramadosBadge();
+  await refreshFacturasBadge();
       if (failCount === 0) {
         showToast(`${okCount} orden(es) liquidada(s) en Efectivo de forma individual.`, 'success');
       } else {
@@ -4572,6 +4596,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await refreshFoliosTable();
       await refreshEnRutaBadge();
       await refreshProgramadosBadge();
+  await refreshFacturasBadge();
       if (!panelProgramados?.classList.contains('hidden')) {
         await loadProgramadosPendientes();
       }
@@ -4816,6 +4841,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           await loadPendingFolios();
           await refreshEnRutaBadge();
   await refreshProgramadosBadge();
+  await refreshFacturasBadge();
 
           const cambio = Math.max(0, recibido - due);
           renderLiquidatedConfirmation({
@@ -4904,10 +4930,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   function showPosPanel(targetPanel, activeTab) {
-    for (const p of [panelVenta, panelPendientes, panelProgramados, panelCortes, panelSoporte]) {
+    for (const p of [panelVenta, panelPendientes, panelProgramados, panelFacturas, panelCortes, panelSoporte]) {
       p?.classList.toggle('hidden', p !== targetPanel);
     }
-    for (const t of [tabVenta, tabPendientes, tabProgramados, tabCortes, tabSoporte]) {
+    for (const t of [tabVenta, tabPendientes, tabProgramados, tabFacturas, tabCortes, tabSoporte]) {
       t?.classList.toggle('active', t === activeTab);
     }
     mobileCartBar?.classList.toggle('hidden', targetPanel !== panelVenta);
@@ -4922,6 +4948,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     showPosPanel(panelProgramados, tabProgramados);
     await loadProgramadosPendientes();
   });
+  tabFacturas?.addEventListener('click', async () => {
+    showPosPanel(panelFacturas, tabFacturas);
+    await loadFacturasPendientes();
+  });
   tabCortes?.addEventListener('click', async () => {
     showPosPanel(panelCortes, tabCortes);
     await mountPosCortesPanel(panelCortes);
@@ -4933,6 +4963,200 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   document.getElementById('btn-refresh-folios')?.addEventListener('click', loadPendingFolios);
   document.getElementById('btn-refresh-programados')?.addEventListener('click', loadProgramadosPendientes);
+  document.getElementById('btn-refresh-facturas')?.addEventListener('click', loadFacturasPendientes);
+
+  // === FACTURACIÓN EN TICKETS Y TABLERO FACTURAS PENDIENTES (PUNTO 9) ===
+  const solicitarFacturaModal = document.getElementById('solicitar-factura-modal');
+  const sfSubtitle = document.getElementById('sf-subtitle');
+  const sfTelefono = document.getElementById('sf-telefono');
+  const sfTelHint = document.getElementById('sf-tel-hint');
+  const sfNombre = document.getElementById('sf-nombre');
+  const btnExecSfModal = document.getElementById('btn-exec-sf-modal');
+  const facturasListEl = document.getElementById('pos-facturas-list');
+
+  let sfTargetFolio = null;
+
+  function syncSfTelMask() {
+    if (!sfTelefono) return '';
+    const digits = String(sfTelefono.value || '').replace(/\D/g, '').slice(0, 10);
+    if (sfTelefono.value !== digits) sfTelefono.value = digits;
+    if (sfTelHint) {
+      if (digits.length === 10) {
+        sfTelHint.textContent = '✓ Teléfono completo (10/10)';
+        sfTelHint.classList.remove('is-incomplete');
+        sfTelHint.classList.add('is-complete');
+      } else {
+        const missing = 10 - digits.length;
+        sfTelHint.textContent = `Faltan ${missing} ${missing === 1 ? 'dígito' : 'dígitos'} (${digits.length}/10)`;
+        sfTelHint.classList.add('is-incomplete');
+        sfTelHint.classList.remove('is-complete');
+      }
+    }
+    return digits;
+  }
+
+  async function lookupSfClientByPhone(digits) {
+    const matchDigits = (tel) => {
+      const clean = String(tel || '').replace(/\D/g, '');
+      return clean === digits || (clean.length > 10 && clean.endsWith(digits));
+    };
+    let found = clientes.find((c) => matchDigits(c.telefono));
+    if (!found && navigator.onLine) {
+      try {
+        const remote = await fetchClientes(digits, false);
+        if (Array.isArray(remote)) found = remote.find((c) => matchDigits(c.telefono));
+      } catch { /* ignore */ }
+    }
+    if (found?.nombre && sfNombre && !sfNombre.value.trim()) {
+      sfNombre.value = found.nombre;
+    }
+  }
+
+  function openSolicitarFacturaModal(folio) {
+    if (!folio || !solicitarFacturaModal) return;
+    sfTargetFolio = folio;
+    const totalAmt = Number(folio.total ?? folio.subtotal ?? 0);
+    if (sfSubtitle) {
+      sfSubtitle.textContent = `Folio #${folio.numeroFolioConsecutivo || folio.id} · Total: ${formatMxn(totalAmt)}`;
+    }
+    const cleanTel = String(folio.facturaTelefono || folio.clienteTelefono || '').replace(/\D/g, '').slice(-10);
+    if (sfTelefono) sfTelefono.value = cleanTel;
+    if (sfNombre) sfNombre.value = folio.facturaNombre || folio.clienteNombre || '';
+    syncSfTelMask();
+    if (!solicitarFacturaModal.open) solicitarFacturaModal.showModal();
+    setTimeout(() => {
+      if (cleanTel.length !== 10) sfTelefono?.focus();
+      else sfNombre?.focus();
+    }, 40);
+  }
+
+  sfTelefono?.addEventListener('input', () => {
+    const digits = syncSfTelMask();
+    if (digits.length === 10) void lookupSfClientByPhone(digits);
+  });
+
+  document.getElementById('btn-close-sf-modal')?.addEventListener('click', () => solicitarFacturaModal?.close());
+  document.getElementById('btn-cancel-sf-modal')?.addEventListener('click', () => solicitarFacturaModal?.close());
+  solicitarFacturaModal?.addEventListener('click', (e) => { if (e.target === solicitarFacturaModal) solicitarFacturaModal.close(); });
+
+  btnExecSfModal?.addEventListener('click', async () => {
+    if (!sfTargetFolio?.id) return;
+    const tel = syncSfTelMask();
+    const nombre = (sfNombre?.value || '').trim();
+    if (tel.length !== 10) {
+      showToast('Captura un teléfono válido de 10 dígitos numéricos.', 'error');
+      sfTelefono?.focus();
+      return;
+    }
+    if (!nombre) {
+      showToast('Captura el nombre o razón social para facturación.', 'error');
+      sfNombre?.focus();
+      return;
+    }
+    btnExecSfModal.disabled = true;
+    try {
+      const updated = await solicitarFacturaFolio(sfTargetFolio.id, { nombre, telefono: tel });
+      sfTargetFolio.requiereFactura = true;
+      sfTargetFolio.facturaNombre = updated?.facturaNombre || nombre;
+      sfTargetFolio.facturaTelefono = updated?.facturaTelefono || tel;
+      solicitarFacturaModal?.close();
+      await refreshFacturasBadge();
+      renderRecentTicketsList();
+      await refreshFoliosTable();
+      if (!panelFacturas?.classList.contains('hidden')) await loadFacturasPendientes();
+      showToast(`Folio #${sfTargetFolio.numeroFolioConsecutivo} enviado a Facturación.`, 'success');
+    } catch (err) {
+      showToast(err?.message || 'No se pudo solicitar la factura.', 'error');
+    } finally {
+      btnExecSfModal.disabled = false;
+    }
+  });
+
+  async function refreshFacturasBadge() {
+    if (!badgeFacturasEl || !navigator.onLine) return;
+    try {
+      const list = await fetchFacturasPendientes();
+      const count = Array.isArray(list) ? list.length : 0;
+      badgeFacturasEl.textContent = String(count);
+      badgeFacturasEl.classList.toggle('hidden', count === 0);
+    } catch { /* ignore */ }
+  }
+
+  async function loadFacturasPendientes() {
+    if (!facturasListEl) return;
+    facturasListEl.innerHTML = '<p class="card-subtitle">Cargando facturas pendientes...</p>';
+    try {
+      const list = await fetchFacturasPendientes();
+      if (badgeFacturasEl) {
+        badgeFacturasEl.textContent = String(list.length);
+        badgeFacturasEl.classList.toggle('hidden', list.length === 0);
+      }
+      facturasListEl.innerHTML = '';
+      if (!list.length) {
+        facturasListEl.innerHTML = '<p class="card-subtitle">No hay facturas pendientes por emitir.</p>';
+        return;
+      }
+
+      for (const f of list) {
+        const card = document.createElement('div');
+        card.className = 'programado-card';
+
+        const head = document.createElement('div');
+        head.className = 'programado-head';
+        const title = document.createElement('strong');
+        title.textContent = `Folio #${f.numeroFolioConsecutivo} · ${f.nombre}`;
+        const origBadge = document.createElement('span');
+        origBadge.className = 'programado-delivery-badge';
+        origBadge.textContent = `${f.origen} · ${new Date(f.fechaSolicitud).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}`;
+        head.append(title, origBadge);
+
+        const telRow = document.createElement('div');
+        telRow.className = 'factura-tel-row';
+        const telSpan = document.createElement('span');
+        telSpan.className = 'pending-balance-meta';
+        telSpan.textContent = `Tel: ${f.telefono || 'Sin teléfono'} · Total: ${formatMxn(f.total)}${f.metodoPago ? ` (${f.metodoPago})` : ''}`;
+        telRow.appendChild(telSpan);
+        if (f.telefono) {
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn btn-secondary btn-xs';
+          copyBtn.textContent = 'Copiar tel.';
+          copyBtn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(f.telefono);
+              showToast(`Teléfono ${f.telefono} copiado.`, 'info');
+            } catch { /* ignore */ }
+          });
+          telRow.appendChild(copyBtn);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'programado-actions';
+        const doneBtn = document.createElement('button');
+        doneBtn.type = 'button';
+        doneBtn.className = 'btn btn-primary btn-sm btn-auto';
+        doneBtn.textContent = '✓ Marcar como Facturada';
+        doneBtn.addEventListener('click', async () => {
+          doneBtn.disabled = true;
+          try {
+            await marcarFacturaEmitidaFolio(f.id);
+            await loadFacturasPendientes();
+            await refreshFacturasBadge();
+            showToast(`Folio #${f.numeroFolioConsecutivo} marcado como Facturado.`, 'success');
+          } catch (err) {
+            doneBtn.disabled = false;
+            showToast(err?.message || 'No se pudo marcar como facturada.', 'error');
+          }
+        });
+        actions.appendChild(doneBtn);
+
+        card.append(head, telRow, actions);
+        facturasListEl.appendChild(card);
+      }
+    } catch (err) {
+      facturasListEl.innerHTML = `<p class="card-subtitle">Error al cargar facturas: ${err?.message || 'Sin conexión'}</p>`;
+    }
+  }
 
   // === PASTELES PARA EVENTOS (PUNTO 3a) & PEDIDOS PENDIENTES (PUNTO 11) ===
   const pastelEventoModal = document.getElementById('pastel-evento-modal');
@@ -5485,6 +5709,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       pastelEventoModal?.close();
       showToast(`Pedido de evento #${folio?.numeroFolioConsecutivo || ''} guardado.`, 'success');
       await refreshProgramadosBadge();
+  await refreshFacturasBadge();
       if (!panelProgramados?.classList.contains('hidden')) {
         await loadProgramadosPendientes();
       }
@@ -5569,6 +5794,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await loadProgramadosPendientes();
       await refreshPendingBalances();
       await refreshProgramadosBadge();
+  await refreshFacturasBadge();
       showToast(`Anticipo de ${formatMxn(monto)} registrado en Folio #${updated.numeroFolioConsecutivo}.`, 'success');
       openTicketPreviewModal({ ...updated, cajera: session.nombre }, {
         onPrinted: () => refreshRecentTicketsBadge()
@@ -5778,6 +6004,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await loadProgramadosPendientes();
       await refreshPendingBalances();
       await refreshProgramadosBadge();
+  await refreshFacturasBadge();
       showToast(`Pedido #${updated.numeroFolioConsecutivo} actualizado (Anticipo conservado).`, 'success');
     } catch (err) {
       showToast(err?.message || 'No se pudieron guardar los cambios del pedido.', 'error');
@@ -6025,6 +6252,21 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       });
 
       actions.append(reprintBtn, previewBtn);
+      if (ticket.id && ticket.estado !== 'Cancelada') {
+        if (ticket.requiereFactura) {
+          const fBadge = document.createElement('span');
+          fBadge.className = `factura-status-pill ${ticket.facturaEmitida ? 'is-done' : ''}`;
+          fBadge.textContent = ticket.facturaEmitida ? 'Facturada' : 'Facturación solicitada';
+          actions.appendChild(fBadge);
+        } else {
+          const facBtn = document.createElement('button');
+          facBtn.type = 'button';
+          facBtn.className = 'btn btn-secondary btn-sm';
+          facBtn.textContent = 'Facturar';
+          facBtn.addEventListener('click', () => openSolicitarFacturaModal(ticket));
+          actions.appendChild(facBtn);
+        }
+      }
       card.append(top, summary, meta, actions);
       recentTicketsList.appendChild(card);
     }
@@ -6331,6 +6573,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   await refreshStatusPill();
   await refreshEnRutaBadge();
   await refreshProgramadosBadge();
+  await refreshFacturasBadge();
   await refreshPendingBalances();
   renderCategoryPills();
   renderProductGrid();

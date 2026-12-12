@@ -101,6 +101,21 @@ public sealed record AgregarPartidasPedidoRequest(
     IReadOnlyList<ActualizarPartidaPrecioInput>? PreciosActualizados = null,
     string? Motivo = null);
 
+public sealed record SolicitarFacturaRequest(
+    string Nombre,
+    string Telefono);
+
+public sealed record FacturaPendienteDto(
+    int Id,
+    int NumeroFolioConsecutivo,
+    string Origen,
+    string Nombre,
+    string Telefono,
+    DateTime FechaSolicitud,
+    decimal Total,
+    string? MetodoPago,
+    bool FacturaEmitida);
+
 public sealed record FolioDetalleDto(
     int Id,
     int FolioId,
@@ -162,7 +177,10 @@ public sealed record FolioDto(
     DateTime? FechaHoraConfirmacionEntrega = null,
     int? EntregadoPorUsuarioId = null,
     string? EntregadoPorNombre = null,
-    IReadOnlyList<FolioPagoDto>? Pagos = null);
+    IReadOnlyList<FolioPagoDto>? Pagos = null,
+    bool FacturaEmitida = false,
+    string? FacturaNombre = null,
+    string? FacturaTelefono = null);
 
 public sealed record ConfirmarEntregaResponse(
     FolioDto Folio,
@@ -208,7 +226,11 @@ public sealed record FolioRecienteDto(
     decimal SaldoPendiente,
     decimal? EfectivoRecibido,
     decimal? Cambio,
-    IReadOnlyList<FolioRecienteDetalleDto> Detalles);
+    IReadOnlyList<FolioRecienteDetalleDto> Detalles,
+    bool RequiereFactura = false,
+    bool FacturaEmitida = false,
+    string? FacturaNombre = null,
+    string? FacturaTelefono = null);
 
 public sealed record BancoDto(
     int Id,

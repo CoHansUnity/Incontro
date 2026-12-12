@@ -495,11 +495,31 @@ public static class EscPosPayloadBuilder
         WriteLine(FormatTotal("SOBRANTE(+) O FALTANTE(-):", $"{diffSign}${Math.Abs(diferencia):0.00}"));
         WriteBytes(BoldOff);
 
+        if (corte.TotalFacturacionDescontada > 0m)
+        {
+            WriteLine(FormatTotal("VENTAS A FACTURACION:", $"-${corte.TotalFacturacionDescontada:0.00}"));
+        }
+
         if (corte.FoliosConSaldoPendienteCount > 0)
         {
             WriteLine(new string('-', LineWidth));
             WriteBytes(BoldOn);
             WriteLine($"POR COBRAR PENDIENTE: {corte.FoliosConSaldoPendienteCount} (${corte.SaldosPendientesPorCobrar:0.00})");
+            WriteBytes(BoldOff);
+        }
+
+        if (tipo == "Z" && corte.FacturasPedidas is { Count: > 0 })
+        {
+            WriteLine(new string('-', LineWidth));
+            WriteBytes(BoldOn);
+            WriteLine("FACTURAS PEDIDAS EN EL DIA");
+            WriteBytes(BoldOff);
+            foreach (FacturaCorteItemDto fac in corte.FacturasPedidas)
+            {
+                WriteLine(FormatTotal($"{fac.Origen.ToUpperInvariant()} #{fac.NumeroFolioConsecutivo}", $"${fac.Monto:0.00}"));
+            }
+            WriteBytes(BoldOn);
+            WriteLine(FormatTotal("TOTAL FACTURAS:", $"${corte.FacturasPedidas.Sum(f => f.Monto):0.00}"));
             WriteBytes(BoldOff);
         }
 

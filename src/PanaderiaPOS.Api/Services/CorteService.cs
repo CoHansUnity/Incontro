@@ -335,11 +335,11 @@ public sealed class CorteService
             SELECT
                 ISNULL(MIN([NumeroFolioConsecutivo]), 0) AS FolioIni,
                 ISNULL(MAX([NumeroFolioConsecutivo]), 0) AS FolioFin,
-                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [TipoCanal] = N'Mostrador' THEN [Anticipo] ELSE 0 END), 0) AS TotalMostrador,
-                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN [Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
-                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Efectivo' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 1) THEN [Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
-                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Transferencia' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 1) THEN [Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
-                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND [MetodoPago] = N'Tarjeta' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 1) THEN [Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [TipoCanal] = N'Mostrador' THEN [Anticipo] ELSE 0 END), 0) AS TotalMostrador,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN [Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [MetodoPago] = N'Efectivo' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 1) THEN [Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [MetodoPago] = N'Transferencia' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 1) THEN [Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
+                ISNULL(SUM(CASE WHEN [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [MetodoPago] = N'Tarjeta' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 1) THEN [Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
                 ISNULL(SUM(CASE WHEN [Estado] = N'Pagada' THEN 1 ELSE 0 END), 0) AS Pagados,
                 ISNULL(SUM(CASE WHEN [Estado] IN (N'EnRuta', N'Abierta') THEN 1 ELSE 0 END), 0) AS Pendientes,
                 ISNULL(SUM(CASE WHEN [Estado] = N'Cancelada' THEN 1 ELSE 0 END), 0) AS Cancelados
@@ -393,12 +393,12 @@ public sealed class CorteService
                 ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0) AS LiquidacionesCobradasHoy,
                 ISNULL(SUM(CASE WHEN [EstadoPago] <> N'AbiertaMesa' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' THEN [SaldoPendiente] ELSE 0 END), 0) AS SaldosPendientesPorCobrar,
                 ISNULL(SUM(CASE WHEN [EstadoPago] <> N'AbiertaMesa' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' THEN 1 ELSE 0 END), 0) AS FoliosConSaldoPendienteCount,
-                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Efectivo' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 0) THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0)
-                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Efectivo' AND DATEADD(hour, -6, fp.[FechaPago]) >= @Since AND f2.[Estado] <> N'Cancelada'), 0) AS LiqEfectivo,
-                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Transferencia' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 0) THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0)
-                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Transferencia' AND DATEADD(hour, -6, fp.[FechaPago]) >= @Since AND f2.[Estado] <> N'Cancelada'), 0) AS LiqTransferencia,
-                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND [MetodoPagoLiquidacion] = N'Tarjeta' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 0) THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0)
-                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Tarjeta' AND DATEADD(hour, -6, fp.[FechaPago]) >= @Since AND f2.[Estado] <> N'Cancelada'), 0) AS LiqTarjeta,
+                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [MetodoPagoLiquidacion] = N'Efectivo' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 0) THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Efectivo' AND DATEADD(hour, -6, fp.[FechaPago]) >= @Since AND f2.[Estado] <> N'Cancelada' AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqEfectivo,
+                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [MetodoPagoLiquidacion] = N'Transferencia' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 0) THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Transferencia' AND DATEADD(hour, -6, fp.[FechaPago]) >= @Since AND f2.[Estado] <> N'Cancelada' AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTransferencia,
+                ISNULL(SUM(CASE WHEN [FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, [FechaLiquidacion]) >= @Since AND [Estado] <> N'Cancelada' AND ISNULL([RequiereFactura], 0) = 0 AND [MetodoPagoLiquidacion] = N'Tarjeta' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = [pos].[Folios].[Id] AND fp.[EsAnticipo] = 0) THEN ([Subtotal] - [Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Tarjeta' AND DATEADD(hour, -6, fp.[FechaPago]) >= @Since AND f2.[Estado] <> N'Cancelada' AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTarjeta,
                 ISNULL(SUM(CASE WHEN [EstadoPago] <> N'AbiertaMesa' AND [SaldoPendiente] > 0 AND [Estado] <> N'Cancelada' AND [CasoOperativo] = N'Domicilio' THEN 1 ELSE 0 END), 0) AS PendientesDomicilioCount
             FROM [pos].[Folios];
             """;
@@ -441,6 +441,37 @@ public sealed class CorteService
         decimal salidasEfectivo = movsCaja.Where(m => m.Tipo == "Salida").Sum(m => m.Monto);
         decimal efectivoEsperado = fondoInicial + totalEfectivo + entradasEfectivo - salidasEfectivo;
 
+        const string facturasSql = """
+            SELECT [Id], [NumeroFolioConsecutivo],
+                   CASE
+                     WHEN [CasoOperativo] = N'MesaEspecial' THEN N'Mesa'
+                     WHEN [CasoOperativo] = N'Domicilio' OR [TipoCanal] = N'Domicilio' THEN N'Domicilio'
+                     ELSE N'Mostrador'
+                   END AS Origen,
+                   [Subtotal]
+            FROM [pos].[Folios]
+            WHERE [Estado] <> N'Cancelada'
+              AND ISNULL([RequiereFactura], 0) = 1
+              AND ([FechaCreacion] >= @Since OR ([FechaSolicitudFactura] IS NOT NULL AND [FechaSolicitudFactura] >= @Since))
+            ORDER BY [NumeroFolioConsecutivo] ASC;
+            """;
+
+        var facturasPedidas = new List<FacturaCorteItemDto>();
+        await using (var fCmd = new SqlCommand(facturasSql, conn))
+        {
+            fCmd.Parameters.AddWithValue("@Since", sinceUtcOrLocal);
+            await using SqlDataReader fr = await fCmd.ExecuteReaderAsync(ct);
+            while (await fr.ReadAsync(ct))
+            {
+                facturasPedidas.Add(new FacturaCorteItemDto(
+                    fr.GetInt32(0),
+                    fr.GetInt32(1),
+                    fr.GetString(2),
+                    fr.GetDecimal(3)));
+            }
+        }
+        decimal totalFacturacionDescontada = facturasPedidas.Sum(x => x.Monto);
+
         return new CorteResumenDto(
             0,
             tipoCorte,
@@ -472,7 +503,10 @@ public sealed class CorteService
             null,
             0m,
             movsCaja,
-            pendientesDomicilioCount);
+            pendientesDomicilioCount,
+            null,
+            totalFacturacionDescontada,
+            facturasPedidas);
     }
 
     public async Task<AuditoriaFoliosRangoDto> GetAuditoriaFoliosRangoAsync(

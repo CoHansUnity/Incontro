@@ -965,9 +965,12 @@ public sealed class FolioService
                    f.[ClienteNombre], f.[ClienteTelefono], f.[ClienteDireccion],
                    f.[TipoCanal], f.[MetodoPago], f.[EstadoPago], f.[Estado],
                    f.[Subtotal], f.[Anticipo], f.[SaldoPendiente],
-                   f.[EfectivoRecibido], f.[Cambio]
+                   f.[EfectivoRecibido], f.[Cambio],
+                   ISNULL(f.[RequiereFactura], 0) AS RequiereFactura,
+                   ISNULL(f.[FacturaEmitida], 0) AS FacturaEmitida,
+                   f.[FacturaNombre], f.[FacturaTelefono]
             FROM [pos].[Folios] f
-            LEFT JOIN [pos].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
             WHERE CAST(f.[FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
             ORDER BY f.[FechaCreacion] DESC, f.[Id] DESC;
             """;
@@ -977,7 +980,8 @@ public sealed class FolioService
             string? ClienteNombre, string? ClienteTelefono, string? ClienteDireccion,
             string Canal, string? MetodoPago, string EstadoPago, string Estado,
             decimal Subtotal, decimal Anticipo, decimal SaldoPendiente,
-            decimal? EfectivoRecibido, decimal? Cambio)>();
+            decimal? EfectivoRecibido, decimal? Cambio,
+            bool RequiereFactura, bool FacturaEmitida, string? FacturaNombre, string? FacturaTelefono)>();
 
         await using (var cmd = new SqlCommand(sql, conn))
         {
@@ -1001,7 +1005,11 @@ public sealed class FolioService
                     r.GetDecimal(12),
                     r.GetDecimal(13),
                     r.IsDBNull(14) ? null : r.GetDecimal(14),
-                    r.IsDBNull(15) ? null : r.GetDecimal(15)));
+                    r.IsDBNull(15) ? null : r.GetDecimal(15),
+                    !r.IsDBNull(16) && r.GetBoolean(16),
+                    !r.IsDBNull(17) && r.GetBoolean(17),
+                    r.IsDBNull(18) ? null : r.GetString(18),
+                    r.IsDBNull(19) ? null : r.GetString(19)));
             }
         }
 
@@ -1061,10 +1069,164 @@ public sealed class FolioService
                 h.SaldoPendiente,
                 h.EfectivoRecibido,
                 h.Cambio,
-                (IReadOnlyList<FolioRecienteDetalleDto>?)dets ?? Array.Empty<FolioRecienteDetalleDto>()));
+                (IReadOnlyList<FolioRecienteDetalleDto>?)dets ?? Array.Empty<FolioRecienteDetalleDto>(),
+                h.RequiereFactura,
+                h.FacturaEmitida,
+                h.FacturaNombre,
+                h.FacturaTelefono));
         }
 
         return result;
+    }
+
+    public async Task<IReadOnlyList<FacturaPendienteDto>> GetFacturasPendientesAsync(CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string sql = """
+            SELECT [Id], [NumeroFolioConsecutivo],
+                   CASE
+                     WHEN [CasoOperativo] = N'MesaEspecial' THEN N'Mesa'
+                     WHEN [CasoOperativo] = N'Domicilio' OR [TipoCanal] = N'Domicilio' THEN N'Domicilio'
+                     ELSE N'Mostrador'
+                   END AS Origen,
+                   COALESCE(NULLIF(LTRIM(RTRIM([FacturaNombre])), N''), [ClienteNombre], N'Cliente') AS Nombre,
+                   COALESCE(NULLIF(LTRIM(RTRIM([FacturaTelefono])), N''), [ClienteTelefono], N'') AS Telefono,
+                   COALESCE([FechaSolicitudFactura], [FechaCreacion]) AS FechaSolicitud,
+                   [Subtotal],
+                   COALESCE([MetodoPagoLiquidacion], [MetodoPago]) AS MetodoPago,
+                   ISNULL([FacturaEmitida], 0) AS FacturaEmitida
+            FROM [pos].[Folios]
+            WHERE [Estado] <> N'Cancelada'
+              AND ISNULL([RequiereFactura], 0) = 1
+              AND ISNULL([FacturaEmitida], 0) = 0
+            ORDER BY COALESCE([FechaSolicitudFactura], [FechaCreacion]) ASC, [Id] ASC;
+            """;
+
+        var list = new List<FacturaPendienteDto>();
+        await using var cmd = new SqlCommand(sql, conn);
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new FacturaPendienteDto(
+                r.GetInt32(0),
+                r.GetInt32(1),
+                r.GetString(2),
+                r.GetString(3),
+                r.GetString(4),
+                r.GetDateTime(5),
+                r.GetDecimal(6),
+                r.IsDBNull(7) ? null : r.GetString(7),
+                !r.IsDBNull(8) && r.GetBoolean(8)));
+        }
+        return list;
+    }
+
+    public async Task<FolioDto> SolicitarFacturaAsync(
+        int folioId,
+        SolicitarFacturaRequest req,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        string nombre = (req.Nombre ?? string.Empty).Trim();
+        string telDigits = new string((req.Telefono ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new ArgumentException("El nombre para facturación es obligatorio.");
+        if (telDigits.Length != 10)
+            throw new ArgumentException("El teléfono debe tener exactamente 10 dígitos numéricos.");
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+
+        try
+        {
+            FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new KeyNotFoundException("Folio no encontrado.");
+            if (before.Estado == "Cancelada")
+                throw new InvalidOperationException("No se puede facturar un folio cancelado.");
+
+            const string sql = """
+                UPDATE [pos].[Folios]
+                SET [RequiereFactura] = 1,
+                    [FacturaNombre] = @Nombre,
+                    [FacturaTelefono] = @Tel,
+                    [FechaSolicitudFactura] = ISNULL([FechaSolicitudFactura], SYSDATETIME())
+                WHERE [Id] = @Id;
+                """;
+            await using (var cmd = new SqlCommand(sql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", folioId);
+                cmd.Parameters.AddWithValue("@Nombre", nombre);
+                cmd.Parameters.AddWithValue("@Tel", telDigits);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("Error al recargar folio.");
+
+            await InsertAuditoriaAsync(
+                conn, tx, folioId, "SOLICITUD_FACTURA",
+                JsonSerializer.Serialize(new { before.RequiereFactura }),
+                JsonSerializer.Serialize(new { RequiereFactura = true, FacturaNombre = nombre, FacturaTelefono = telDigits }),
+                $"Solicitud de factura para {nombre} ({telDigits})",
+                usuario, ct);
+
+            await tx.CommitAsync(ct);
+            return after;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<FolioDto> MarcarFacturaEmitidaAsync(
+        int folioId,
+        string usuario,
+        CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+
+        try
+        {
+            FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new KeyNotFoundException("Folio no encontrado.");
+
+            const string sql = """
+                UPDATE [pos].[Folios]
+                SET [FacturaEmitida] = 1,
+                    [FechaFacturaEmitida] = SYSDATETIME()
+                WHERE [Id] = @Id;
+                """;
+            await using (var cmd = new SqlCommand(sql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", folioId);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("Error al recargar folio.");
+
+            await InsertAuditoriaAsync(
+                conn, tx, folioId, "FACTURA_EMITIDA",
+                JsonSerializer.Serialize(new { FacturaEmitida = false }),
+                JsonSerializer.Serialize(new { FacturaEmitida = true }),
+                "Marcada como Facturada",
+                usuario, ct);
+
+            await tx.CommitAsync(ct);
+            return after;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
     }
 
     public async Task<PendientesCobroResponse> GetPendientesCobroAsync(CancellationToken ct = default)

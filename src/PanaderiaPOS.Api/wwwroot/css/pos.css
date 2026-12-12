@@ -3299,6 +3299,31 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   flex-shrink: 0;
 }
 
+.factura-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.factura-status-pill.is-done {
+  background: #ecfdf5;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.factura-tel-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
 
 
 

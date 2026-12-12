@@ -34,6 +34,12 @@ public sealed record AuditoriaFoliosRangoDto(
     IReadOnlyList<int> FoliosFaltantes,
     IReadOnlyList<FolioAuditoriaItemDto> FoliosDelDia);
 
+public sealed record FacturaCorteItemDto(
+    int FolioId,
+    int NumeroFolioConsecutivo,
+    string Origen,
+    decimal Monto);
+
 public sealed record CorteResumenDto(
     int Id,
     string TipoCorte,
@@ -66,7 +72,9 @@ public sealed record CorteResumenDto(
     decimal Diferencia = 0m,
     IReadOnlyList<MovimientoCajaDto>? MovimientosCaja = null,
     int PendientesDomicilioCount = 0,
-    string? TurnoEtiqueta = null);
+    string? TurnoEtiqueta = null,
+    decimal TotalFacturacionDescontada = 0m,
+    IReadOnlyList<FacturaCorteItemDto>? FacturasPedidas = null);
 
 public sealed record EjecutarCorteRequest(
     string TipoCorte,

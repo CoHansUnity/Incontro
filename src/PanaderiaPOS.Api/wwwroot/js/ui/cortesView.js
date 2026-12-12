@@ -5,13 +5,13 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=82';
-import { verificarTransferencia } from '../api/folioApi.js?v=82';
-import { printCorteByConfig } from '../services/printClient.js?v=82';
-import { showToast } from './toast.js?v=82';
-import { uiModal } from './uiModal.js?v=82';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=82';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=82';
+} from '../api/corteApi.js?v=83';
+import { verificarTransferencia } from '../api/folioApi.js?v=83';
+import { printCorteByConfig } from '../services/printClient.js?v=83';
+import { showToast } from './toast.js?v=83';
+import { uiModal } from './uiModal.js?v=83';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=83';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=83';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -33,6 +33,14 @@ function renderCorteSummaryBox(container, corte) {
     const p = document.createElement('p');
     p.textContent = text;
     container.appendChild(p);
+  }
+
+  const factDescontada = Number(corte.totalFacturacionDescontada || 0);
+  if (factDescontada > 0) {
+    const facP = document.createElement('p');
+    facP.className = 'badge badge-info';
+    facP.textContent = `Ventas enviadas a Facturación: -$${factDescontada.toFixed(2)} (descontadas de venta ordinaria)`;
+    container.appendChild(facP);
   }
 
   const pendCount = Number(corte.foliosConSaldoPendienteCount ?? 0);

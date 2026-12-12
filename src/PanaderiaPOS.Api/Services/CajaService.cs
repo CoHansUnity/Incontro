@@ -234,9 +234,9 @@ public sealed class CajaService
 
         const string cashSql = """
             SELECT
-                ISNULL((SELECT SUM(CASE WHEN f.[Estado] <> N'Cancelada' AND f.[MetodoPago] = N'Efectivo' AND f.[FechaCreacion] >= @SinceLocal AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = f.[Id] AND fp.[EsAnticipo] = 1) THEN f.[Anticipo] ELSE 0 END) FROM [pos].[Folios] f), 0) +
-                ISNULL((SELECT SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, f.[FechaLiquidacion]) >= @SinceLocal AND f.[Estado] <> N'Cancelada' AND f.[MetodoPagoLiquidacion] = N'Efectivo' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = f.[Id] AND fp.[EsAnticipo] = 0) THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END) FROM [pos].[Folios] f), 0) +
-                ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f ON f.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Efectivo' AND DATEADD(hour, -6, fp.[FechaPago]) >= @SinceLocal AND f.[Estado] <> N'Cancelada'), 0);
+                ISNULL((SELECT SUM(CASE WHEN f.[Estado] <> N'Cancelada' AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Efectivo' AND f.[FechaCreacion] >= @SinceLocal AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = f.[Id] AND fp.[EsAnticipo] = 1) THEN f.[Anticipo] ELSE 0 END) FROM [pos].[Folios] f), 0) +
+                ISNULL((SELECT SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND DATEADD(hour, -6, f.[FechaLiquidacion]) >= @SinceLocal AND f.[Estado] <> N'Cancelada' AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Efectivo' AND NOT EXISTS (SELECT 1 FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = f.[Id] AND fp.[EsAnticipo] = 0) THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END) FROM [pos].[Folios] f), 0) +
+                ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f ON f.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Efectivo' AND DATEADD(hour, -6, fp.[FechaPago]) >= @SinceLocal AND f.[Estado] <> N'Cancelada' AND ISNULL(f.[RequiereFactura], 0) = 0), 0);
             """;
 
         decimal ventasEfectivo = 0m;

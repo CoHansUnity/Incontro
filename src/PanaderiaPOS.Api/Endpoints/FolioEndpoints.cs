@@ -41,6 +41,56 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/facturas-pendientes", async (FolioService folioService, CancellationToken ct) =>
+        {
+            IReadOnlyList<FacturaPendienteDto> list = await folioService.GetFacturasPendientesAsync(ct);
+            return Results.Ok(list);
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/{id:int}/solicitar-factura", async (
+            int id,
+            SolicitarFacturaRequest req,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.SolicitarFacturaAsync(id, req, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/{id:int}/marcar-facturada", async (
+            int id,
+            ClaimsPrincipal user,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
+            try
+            {
+                FolioDto updated = await folioService.MarcarFacturaEmitidaAsync(id, operatorName, ct);
+                return Results.Ok(updated);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapGet("/programados-pendientes", async (FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<FolioDto> result = await folioService.GetProgramadosPendientesAsync(ct);

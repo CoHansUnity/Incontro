@@ -1,5 +1,5 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=82';
-import { showToast } from '../ui/toast.js?v=82';
+import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=83';
+import { showToast } from '../ui/toast.js?v=83';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -807,6 +807,13 @@ export function openCortePreviewModal(corteData) {
     ['FONDO SALIDA CONTADO:', formatMxn(fondoContado)],
     ['SOBRANTE(+) O FALTANTE(-):', `${diffSign}${formatMxn(Math.abs(diff))}`, true]
   ];
+  if (Number(corte.totalFacturacionDescontada || 0) > 0) {
+    arqueoRows.push([
+      'VENTAS A FACTURACION:',
+      `-${formatMxn(corte.totalFacturacionDescontada)}`,
+      true
+    ]);
+  }
   if (Number(corte.foliosConSaldoPendienteCount || 0) > 0) {
     arqueoRows.push([
       'POR COBRAR PENDIENTE:',
@@ -815,6 +822,17 @@ export function openCortePreviewModal(corteData) {
     ]);
   }
   addSection('ARQUEO DE CAJA', arqueoRows);
+
+  const facturasPedidas = Array.isArray(corte.facturasPedidas) ? corte.facturasPedidas : [];
+  if (String(corte.tipoCorte || '').toUpperCase() === 'Z' && facturasPedidas.length > 0) {
+    const facRows = facturasPedidas.map((f) => [
+      `${String(f.origen || 'Mostrador').toUpperCase()} #${f.numeroFolioConsecutivo}`,
+      formatMxn(f.monto)
+    ]);
+    const sumFac = facturasPedidas.reduce((acc, f) => acc + Number(f.monto || 0), 0);
+    facRows.push(['TOTAL FACTURAS:', formatMxn(sumFac), true]);
+    addSection('FACTURAS PEDIDAS EN EL DIA', facRows);
+  }
 
   const actions = document.createElement('div');
   actions.className = 'ticket-preview-actions ticket-preview-no-print';

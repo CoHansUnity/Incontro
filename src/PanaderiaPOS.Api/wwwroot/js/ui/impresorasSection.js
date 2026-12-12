@@ -1,5 +1,5 @@
-import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=101';
-import { showToast } from './toast.js?v=101';
+import { loadPrinterConfig, savePrinterConfig, sendTestPrint } from '../services/printClient.js?v=102';
+import { showToast } from './toast.js?v=102';
 
 export async function mountImpresorasSection(container) {
   if (!container) return;
@@ -113,76 +113,79 @@ export async function mountImpresorasSection(container) {
   const testBtn = document.createElement('button');
   testBtn.type = 'button';
   testBtn.className = 'btn btn-secondary';
-  testBtn.textContent = 'Imprimir Ticket de Prueba';
+  testBtn.textContent = 'Imprimir Prueba';
 
   btnRow.append(saveBtn, testBtn);
   form.append(grid, switchesRow, btnRow);
 
-  // Descargas e Instrucciones
+  // Tarjeta Puente de Impresión Android (Tablet Wi-Fi — Sin RawBT)
   const downloadsCard = document.createElement('div');
   downloadsCard.className = 'card stack-sm';
   const dlTitle = document.createElement('h4');
   dlTitle.className = 'card-title';
-  dlTitle.textContent = 'Instaladores Locales (/downloads/)';
+  dlTitle.textContent = 'Puente de Impresión Android (Tablet Wi-Fi — Sin RawBT)';
   const dlSub = document.createElement('p');
   dlSub.className = 'card-subtitle';
-  dlSub.textContent = 'Descarga directa desde este servidor para operar en el Wi-Fi local sin depender de Internet.';
+  dlSub.textContent = 'v1.0 · Puerto local 127.0.0.1:5155 · Conexión directa TCP :9100';
 
   const dlBtns = document.createElement('div');
   dlBtns.className = 'form-inline';
 
   const apkLink = document.createElement('a');
-  apkLink.href = '/downloads/IncontroPrintBridge-Android.apk';
+  apkLink.href = '/api/print/android-bridge-apk';
   apkLink.className = 'btn btn-primary btn-sm btn-auto';
-  apkLink.setAttribute('download', 'IncontroPrintBridge-Android.apk');
-  apkLink.textContent = 'Descargar Puente Android (.apk)';
+  apkLink.setAttribute('download', 'IncontroPrintBridge.apk');
+  apkLink.textContent = 'Descargar IncontroPrintBridge.apk (Android)';
 
-  const winLink = document.createElement('a');
-  winLink.href = '/downloads/IncontroPrintAgent-Win.zip';
-  winLink.className = 'btn btn-secondary btn-sm';
-  winLink.setAttribute('download', 'IncontroPrintAgent-Win.zip');
-  winLink.textContent = 'Descargar Agente Windows (.zip)';
+  const checkBridgeBtn = document.createElement('button');
+  checkBridgeBtn.type = 'button';
+  checkBridgeBtn.className = 'btn btn-secondary btn-sm';
+  checkBridgeBtn.textContent = 'Verificar Puente Local (:5155)';
 
-  const dlStatus = document.createElement('span');
-  dlStatus.className = 'card-subtitle';
-  dlStatus.textContent = 'Verificando disponibilidad de instaladores...';
+  const bridgeBadge = document.createElement('span');
+  bridgeBadge.className = 'badge badge-offline hidden';
 
-  dlBtns.append(apkLink, winLink);
+  dlBtns.append(apkLink, checkBridgeBtn, bridgeBadge);
 
   const guideWrap = document.createElement('div');
   guideWrap.className = 'rawbt-guide';
 
   const guideTitle = document.createElement('h5');
   guideTitle.className = 'rawbt-guide-title';
-  guideTitle.textContent = 'Guía de Configuración en Tablet Android (RawBT) — 4 Pasos';
+  guideTitle.textContent = 'Guía de Instalación y Puesta en Marcha (5 pasos)';
 
   const stepsGrid = document.createElement('div');
   stepsGrid.className = 'rawbt-steps-grid';
 
-  const rawbtSteps = [
+  const androidBridgeSteps = [
     {
       num: '1',
-      title: 'Instalar RawBT Print Service',
-      html: 'Abre <strong>Google Play Store</strong> en la tablet Android, busca e instala <strong>RawBT Print Service</strong> (si subiste el instalador al servidor, usa también el botón de descarga directa <code>/downloads/IncontroPrintBridge-Android.apk</code>).'
+      title: 'Descargar e instalar en la tablet',
+      html: 'Abre Incontro en Chrome desde la tablet Android, pulsa <strong>Descargar IncontroPrintBridge.apk</strong>, abre el archivo descargado y autoriza <em>Instalar aplicaciones desconocidas</em> cuando Android lo solicite.'
     },
     {
       num: '2',
-      title: 'Configurar IP y Puerto de la Impresora',
-      html: 'Abre RawBT, entra a <strong>Ajustes (icono de engrane)</strong>, selecciona <strong>Método de conexión: Red (Ethernet / Wi-Fi)</strong>, escribe la misma <strong>IP</strong> y <strong>Puerto (9100)</strong> configurados arriba en esta pantalla y ajusta el ancho de papel a <strong>80 mm (48 caracteres)</strong>.'
+      title: 'Configurar la impresora Wi-Fi',
+      html: 'Abre la app <strong>Incontro Print Bridge</strong> en la tablet, captura la IP fija de la impresora térmica y el puerto <strong><code>9100</code></strong>, pulsa <strong>Iniciar / Reiniciar Servicio</strong> y luego <strong>Imprimir Ticket de Prueba</strong> para verificar el corte de papel.'
     },
     {
       num: '3',
-      title: 'Mantener Activo en Segundo Plano (Turnos de 14 h)',
-      html: 'Activa el interruptor principal de <strong>RawBT</strong> (y <strong>Servidor HTTP local</strong> en puerto <code>40213</code> si está disponible en tu versión), acepta los permisos solicitados y en <strong>Ajustes de Android → Aplicaciones → RawBT → Batería</strong> marca <strong>Sin restricciones</strong> para evitar que Android cierre el servicio de impresión.'
+      title: 'Evitar suspensión por batería',
+      html: 'En la tablet ve a <strong>Ajustes → Aplicaciones → Incontro Print Bridge → Batería</strong> y selecciona <strong>Sin restricciones</strong> para que Android mantenga activo el servicio en segundo plano.'
     },
     {
       num: '4',
-      title: 'Probar Impresión desde Incontro',
-      html: 'Pulsa <strong>Guardar Configuración</strong> arriba y después toca <strong>Imprimir Ticket de Prueba</strong>; debe salir un ticket corto con el emblema de <strong>Incontro</strong> y corte parcial automático.'
+      title: 'Enlazar con Incontro POS',
+      html: 'En la sección superior de esta misma pantalla, asegúrate de elegir el modo <strong><code>Puente Local (local-bridge)</code></strong>, captura la misma IP y puerto <strong><code>9100</code></strong>, guarda la configuración y pulsa <strong>Imprimir Prueba</strong>.'
+    },
+    {
+      num: '5',
+      title: 'Nota de respaldo (PC Windows 10)',
+      html: 'Si se opera desde una PC con Windows 10 en lugar de tablet, ejecuta <code>PanaderiaPOS.PrintAgent.exe</code> en el puerto <code>5155</code> con <code>"DryRun": false</code> en su <code>appsettings.json</code>.'
     }
   ];
 
-  rawbtSteps.forEach((step) => {
+  androidBridgeSteps.forEach((step) => {
     const stepCard = document.createElement('article');
     stepCard.className = 'rawbt-step-card';
 
@@ -208,7 +211,7 @@ export async function mountImpresorasSection(container) {
 
   guideWrap.append(guideTitle, stepsGrid);
 
-  downloadsCard.append(dlTitle, dlSub, dlBtns, dlStatus, guideWrap);
+  downloadsCard.append(dlTitle, dlSub, dlBtns, guideWrap);
   card.append(header, form, downloadsCard);
   container.appendChild(card);
 
@@ -223,27 +226,46 @@ export async function mountImpresorasSection(container) {
     comandasCheck.checked = cfg.imprimirComandas !== false;
   }
 
-  async function checkDownloads() {
-    const checks = [
-      { url: '/downloads/IncontroPrintBridge-Android.apk', label: 'Android APK', link: apkLink },
-      { url: '/downloads/IncontroPrintAgent-Win.zip', label: 'Windows ZIP', link: winLink }
-    ];
-    const parts = [];
-    for (const c of checks) {
+  async function checkLocalBridgeHealth() {
+    checkBridgeBtn.disabled = true;
+    checkBridgeBtn.textContent = 'Verificando (:5155)...';
+    bridgeBadge.classList.remove('hidden', 'badge-online', 'badge-offline');
+    bridgeBadge.style.backgroundColor = '';
+    bridgeBadge.style.color = '';
+
+    const urls = ['http://127.0.0.1:5155/health', 'http://localhost:5155/health'];
+    let active = false;
+    for (const url of urls) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2500);
       try {
-        const resp = await fetch(c.url, { method: 'HEAD' });
+        const resp = await fetch(url, { method: 'GET', signal: controller.signal });
         if (resp.ok) {
-          parts.push(`${c.label}: Disponible`);
-        } else {
-          parts.push(`${c.label}: Pendiente de subir`);
-          c.link.classList.add('hidden');
+          active = true;
+          break;
         }
       } catch {
-        parts.push(`${c.label}: Sin verificar`);
+        // Intentar siguiente URL local
+      } finally {
+        clearTimeout(timer);
       }
     }
-    dlStatus.textContent = parts.join(' · ');
+
+    if (active) {
+      bridgeBadge.classList.add('badge-online');
+      bridgeBadge.textContent = 'Activo en esta tablet';
+    } else {
+      bridgeBadge.classList.add('badge-offline');
+      bridgeBadge.style.backgroundColor = '#fef3c7';
+      bridgeBadge.style.color = '#92400e';
+      bridgeBadge.textContent = 'No detectado en este dispositivo';
+    }
+
+    checkBridgeBtn.disabled = false;
+    checkBridgeBtn.textContent = 'Verificar Puente Local (:5155)';
   }
+
+  checkBridgeBtn.addEventListener('click', checkLocalBridgeHealth);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -278,6 +300,6 @@ export async function mountImpresorasSection(container) {
     }
   });
 
-  await Promise.allSettled([refreshValues(), checkDownloads()]);
+  await refreshValues();
   return { reload: refreshValues };
 }

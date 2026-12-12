@@ -100,6 +100,26 @@ public static class ImpresoraEndpoints
         .WithTags("Impresora")
         .RequireAuthorization("AdminAccess");
 
+        app.MapGet("/api/print/android-bridge-apk", (IWebHostEnvironment env) =>
+        {
+            string webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+            string wwwrootPath = Path.Combine(webRoot, "downloads", "IncontroPrintBridge.apk");
+            string fallbackPath = Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "..", "Entregables", "IncontroPrintBridge.apk"));
+            string? filePath = File.Exists(wwwrootPath)
+                ? wwwrootPath
+                : (File.Exists(fallbackPath) ? fallbackPath : null);
+
+            if (filePath is null)
+                return Results.NotFound(new { message = "IncontroPrintBridge.apk no disponible en el servidor." });
+
+            return Results.File(
+                filePath,
+                contentType: "application/vnd.android.package-archive",
+                fileDownloadName: "IncontroPrintBridge.apk");
+        })
+        .WithTags("Impresora")
+        .AllowAnonymous();
+
         app.MapPost("/api/print/forward-remote", async (
             ForwardRemotePrintRequest req,
             ImpresoraService service,

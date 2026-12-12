@@ -1,7 +1,7 @@
-import { fetchCodigoEstado, generarCodigoVinculacion } from '../api/usuariosApi.js?v=101';
-import { renderQrSvg } from './qrGenerator.js?v=101';
-import { showToast } from './toast.js?v=101';
-import { uiModal } from './uiModal.js?v=101';
+import { fetchCodigoEstado, generarCodigoVinculacion } from '../api/usuariosApi.js?v=102';
+import { renderQrSvg } from './qrGenerator.js?v=102';
+import { showToast } from './toast.js?v=102';
+import { uiModal } from './uiModal.js?v=102';
 
 export function createTerminalesWizard(modalEl, onPaired) {
   if (!modalEl) {

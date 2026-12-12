@@ -1,27 +1,27 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=101';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=101';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=101';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=101';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=101';
-import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=101';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=101';
-import { sqliteClient } from '../offline/sqliteClient.js?v=101';
-import { syncQueue } from '../offline/syncQueue.js?v=101';
-import { CartManager } from './cartManager.js?v=101';
-import { mountPosCortesPanel } from './cortesView.js?v=101';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=101';
-import { createOpenPriceNumpadController } from './numpadController.js?v=101';
-import { mountSoporteView } from './soporteView.js?v=101';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=101';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=101';
-import { showToast } from './toast.js?v=101';
-import { uiModal } from './uiModal.js?v=101';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=101';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=101';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=101';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=101';
-import { createModifiersModal } from './pos/modifiersModal.js?v=101';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=101';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=102';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=102';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=102';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=102';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=102';
+import { dispatchEscPosBase64, getCachedPrinterConfig, loadPrinterConfig, printFolioByConfig } from '../services/printClient.js?v=102';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=102';
+import { sqliteClient } from '../offline/sqliteClient.js?v=102';
+import { syncQueue } from '../offline/syncQueue.js?v=102';
+import { CartManager } from './cartManager.js?v=102';
+import { mountPosCortesPanel } from './cortesView.js?v=102';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=102';
+import { createOpenPriceNumpadController } from './numpadController.js?v=102';
+import { mountSoporteView } from './soporteView.js?v=102';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=102';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=102';
+import { showToast } from './toast.js?v=102';
+import { uiModal } from './uiModal.js?v=102';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=102';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=102';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=102';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=102';
+import { createModifiersModal } from './pos/modifiersModal.js?v=102';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=102';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -31,7 +31,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=101';
+} from '../utils/ticketPreview.js?v=102';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -89,7 +89,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=101');
+  const response = await fetch('/views/pos.html?v=102');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();

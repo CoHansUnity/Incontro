@@ -450,6 +450,25 @@
   background-color: #faf5eb;
 }
 
+.clientes-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.clientes-search-input {
+  flex: 1 1 260px;
+  min-width: 260px;
+}
+
+.sa-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 @media print {
   .topbar,
   .pos-rail,

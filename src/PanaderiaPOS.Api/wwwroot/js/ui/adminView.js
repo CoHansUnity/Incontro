@@ -1,23 +1,24 @@
-import { logoutSession } from '../api/authApi.js?v=97';
+import { logoutSession } from '../api/authApi.js?v=98';
 import {
   createProducto,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile,
   updateCategoriaOrden
-} from '../api/catalogoApi.js?v=97';
-import { apiRequest } from '../api/httpClient.js?v=97';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=97';
-import { mountAdminClientesPanel } from './clientesView.js?v=97';
-import { mountAdminCortesPanel } from './cortesView.js?v=97';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=97';
-import { mountMovimientosView } from './movimientosView.js?v=97';
-import { mountSoporteView } from './soporteView.js?v=97';
-import { mountTerminalesSection } from './terminalesSection.js?v=97';
-import { mountImpresorasSection } from './impresorasSection.js?v=97';
-import { mountReportesAdminPanel } from './reportesView.js?v=97';
-import { showToast } from './toast.js?v=97';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=97';
+} from '../api/catalogoApi.js?v=98';
+import { apiRequest } from '../api/httpClient.js?v=98';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=98';
+import { mountAdminClientesPanel } from './clientesView.js?v=98';
+import { mountAdminCortesPanel } from './cortesView.js?v=98';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=98';
+import { mountMovimientosView } from './movimientosView.js?v=98';
+import { mountSoporteView } from './soporteView.js?v=98';
+import { mountTerminalesSection } from './terminalesSection.js?v=98';
+import { mountImpresorasSection } from './impresorasSection.js?v=98';
+import { mountReportesAdminPanel } from './reportesView.js?v=98';
+import { showToast } from './toast.js?v=98';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=98';
+import { createTablePagination } from '../utils/tablePagination.js?v=98';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -267,6 +268,7 @@ export async function renderAdminView(container, session, onLogout) {
   // Catálogo & Excel
   const statsEl = document.getElementById('catalog-stats');
   const searchInput = document.getElementById('catalog-search-input');
+  const catalogTableWrap = document.getElementById('catalog-table-wrap');
   const tbody = document.getElementById('catalog-table-body');
   const categorySelect = document.getElementById('qp-categoria');
   const modal = document.getElementById('price-history-modal');
@@ -276,6 +278,28 @@ export async function renderAdminView(container, session, onLogout) {
   const excelFileLabel = document.getElementById('excel-selected-filename');
 
   let allProductos = [];
+
+  const catalogPagination = createTablePagination({
+    scrollWrap: catalogTableWrap,
+    itemLabel: 'productos',
+    defaultPageSize: 50,
+    ariaLabel: 'Productos por página',
+    onPageChange: () => applyFilter(false)
+  });
+
+  if (searchInput?.parentElement) {
+    const searchToolsWrap = document.createElement('div');
+    searchToolsWrap.className = 'form-inline';
+    searchInput.parentElement.insertBefore(searchToolsWrap, searchInput);
+    searchToolsWrap.append(searchInput, catalogPagination.pageSizeWrap);
+  }
+
+  if (catalogTableWrap?.parentElement) {
+    catalogTableWrap.parentElement.insertBefore(
+      catalogPagination.paginationBar,
+      catalogTableWrap.nextSibling
+    );
+  }
 
   document.getElementById('btn-pick-excel')?.addEventListener('click', () => excelInput?.click());
   excelInput?.addEventListener('change', () => {
@@ -322,7 +346,8 @@ export async function renderAdminView(container, session, onLogout) {
     }
   }
 
-  function applyFilter() {
+  function applyFilter(resetPage = true) {
+    if (resetPage) catalogPagination.resetPage();
     const q = (searchInput?.value || '').trim().toLowerCase();
     const filtered = !q
       ? allProductos
@@ -330,7 +355,8 @@ export async function renderAdminView(container, session, onLogout) {
           p.codigo.toLowerCase().includes(q) ||
           p.nombre.toLowerCase().includes(q) ||
           p.categoriaNombre.toLowerCase().includes(q));
-    renderCatalogRows(tbody, filtered, openPriceHistory);
+    const { pageItems } = catalogPagination.paginate(filtered);
+    renderCatalogRows(tbody, pageItems, openPriceHistory);
   }
 
   function renderCategoryOrderEditor(categorias = []) {
@@ -388,14 +414,14 @@ export async function renderAdminView(container, session, onLogout) {
     if (statsEl) {
       statsEl.textContent = `${allProductos.length} productos | ${result.snapshot.clientes?.length || 0} clientes (${result.fromCache ? 'Caché local' : 'Sincronizado'})`;
     }
-    applyFilter();
+    applyFilter(false);
   }
 
   document.getElementById('btn-close-history-modal')?.addEventListener('click', () => {
     modal?.classList.add('hidden');
   });
 
-  searchInput?.addEventListener('input', applyFilter);
+  searchInput?.addEventListener('input', () => applyFilter(true));
 
   document.getElementById('btn-download-template')?.addEventListener('click', async () => {
     try {

@@ -1,7 +1,8 @@
-import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=97';
-import { createTerminalesWizard } from './terminalesWizard.js?v=97';
-import { showToast } from './toast.js?v=97';
-import { uiModal } from './uiModal.js?v=97';
+import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=98';
+import { createTerminalesWizard } from './terminalesWizard.js?v=98';
+import { showToast } from './toast.js?v=98';
+import { uiModal } from './uiModal.js?v=98';
+import { createTablePagination } from '../utils/tablePagination.js?v=98';
 
 function formatShortDate(isoDate) {
   if (!isoDate) return 'Sin accesos aún';
@@ -130,28 +131,50 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
         </div>
       </div>
 
-      <table class="sa-table">
-        <thead>
-          <tr>
-            <th>Terminal</th>
-            <th>Navegador / SO</th>
-            <th>IP Registro</th>
-            <th>Último Acceso</th>
-            <th>Estado</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody class="js-terminals-body"></tbody>
-      </table>
+      <div class="table-wrap audit-folios-scroll js-terminals-scroll">
+        <table class="sa-table">
+          <thead>
+            <tr>
+              <th>Terminal</th>
+              <th>Navegador / SO</th>
+              <th>IP Registro</th>
+              <th>Último Acceso</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody class="js-terminals-body"></tbody>
+        </table>
+      </div>
     `;
   }
 
+  const terminalsScroll = hostEl.querySelector('.js-terminals-scroll');
   const terminalsBody = hostEl.querySelector('.js-terminals-body');
   const terminalsCountPill = hostEl.querySelector('.js-terminals-count');
   const showRevokedCheck = hostEl.querySelector('.js-show-revoked');
   const openBtn = hostEl.querySelector('.js-open-pairing-wizard');
+  const actionsRow = hostEl.querySelector('.sa-actions-row');
 
   let cachedTerminales = [];
+
+  const terminalsPagination = createTablePagination({
+    scrollWrap: terminalsScroll,
+    itemLabel: 'terminales',
+    defaultPageSize: 50,
+    ariaLabel: 'Terminales por página',
+    onPageChange: () => renderTerminalesTable()
+  });
+
+  if (actionsRow) {
+    actionsRow.insertBefore(terminalsPagination.pageSizeWrap, openBtn || null);
+  }
+  if (terminalsScroll?.parentElement) {
+    terminalsScroll.parentElement.insertBefore(
+      terminalsPagination.paginationBar,
+      terminalsScroll.nextSibling
+    );
+  }
 
   function renderTerminalesTable() {
     terminalsBody.innerHTML = '';
@@ -167,8 +190,9 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
 
     const showRevoked = Boolean(showRevokedCheck?.checked) || activeCount === 0;
     const visibleList = showRevoked ? cachedTerminales : cachedTerminales.filter((t) => t.activa);
+    const { pageItems } = terminalsPagination.paginate(visibleList);
 
-    if (!visibleList.length) {
+    if (!pageItems.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 6;
@@ -178,7 +202,7 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
       return;
     }
 
-    for (const t of visibleList) {
+    for (const t of pageItems) {
       const tr = document.createElement('tr');
 
       const tdName = document.createElement('td');
@@ -278,6 +302,7 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
       cachedTerminales = normalizeListResponse(raw, ['terminales', 'Terminales']);
       renderTerminalesTable();
     } catch (err) {
+      terminalsPagination.setEmpty();
       const msg = err.message || 'Error al cargar terminales';
       terminalsBody.innerHTML = '';
       const tr = document.createElement('tr');
@@ -292,7 +317,10 @@ export function mountTerminalesSection(hostEl, { onCountChange } = {}) {
 
   if (!hostEl.dataset.revokedFilterBound) {
     hostEl.dataset.revokedFilterBound = 'true';
-    showRevokedCheck?.addEventListener('change', renderTerminalesTable);
+    showRevokedCheck?.addEventListener('change', () => {
+      terminalsPagination.resetPage();
+      renderTerminalesTable();
+    });
   }
 
   if (!hostEl.dataset.wizardBound) {

@@ -4,8 +4,9 @@ import {
   marcarTicketVista,
   responderTicketSoporte,
   sincronizarTicketsHub
-} from '../api/soporteApi.js?v=97';
-import { showToast } from './toast.js?v=97';
+} from '../api/soporteApi.js?v=98';
+import { showToast } from './toast.js?v=98';
+import { createTablePagination } from '../utils/tablePagination.js?v=98';
 
 const MODULOS_INCONTRO = [
   'Caja POS',
@@ -152,7 +153,7 @@ export async function mountSoporteView(container, isSuperAdmin = false) {
       <button id="btn-soporte-clear-filters" type="button" class="btn btn-secondary btn-sm">Limpiar</button>
     </div>
 
-    <div class="table-wrap">
+    <div id="soporte-table-wrap" class="table-wrap audit-folios-scroll">
       <table class="data-table">
         <thead>
           <tr>
@@ -261,6 +262,21 @@ export async function mountSoporteView(container, isSuperAdmin = false) {
   `;
 
   const tbody = container.querySelector('#soporte-tbody');
+  const tableWrap = container.querySelector('#soporte-table-wrap');
+  const filtersBar = container.querySelector('.soporte-filters');
+  const pagination = createTablePagination({
+    scrollWrap: tableWrap,
+    itemLabel: 'tickets',
+    defaultPageSize: 50,
+    ariaLabel: 'Tickets por página',
+    onPageChange: () => renderTable()
+  });
+  if (filtersBar) {
+    filtersBar.appendChild(pagination.pageSizeWrap);
+  }
+  if (tableWrap?.parentElement) {
+    tableWrap.parentElement.insertBefore(pagination.paginationBar, tableWrap.nextSibling);
+  }
   const kpiTotal = container.querySelector('#soporte-kpi-total');
   const kpiPend = container.querySelector('#soporte-kpi-pendientes');
   const kpiVistas = container.querySelector('#soporte-kpi-vistas');
@@ -379,8 +395,10 @@ export async function mountSoporteView(container, isSuperAdmin = false) {
       return true;
     });
 
+    const { pageItems } = pagination.paginate(filtered);
+
     tbody.innerHTML = '';
-    if (filtered.length === 0) {
+    if (pageItems.length === 0) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 6;
@@ -390,7 +408,7 @@ export async function mountSoporteView(container, isSuperAdmin = false) {
       return;
     }
 
-    for (const t of filtered) {
+    for (const t of pageItems) {
       const tr = document.createElement('tr');
       const folioLabel = t.folio || `INC-${t.id}`;
       const snippet = String(t.descripcion || '').slice(0, 95);
@@ -593,14 +611,17 @@ export async function mountSoporteView(container, isSuperAdmin = false) {
 
   container.querySelector('#soporte-filter-search').addEventListener('input', (e) => {
     searchQuery = e.target.value;
+    pagination.resetPage();
     renderTable();
   });
   container.querySelector('#soporte-filter-tipo').addEventListener('change', (e) => {
     filterTipo = e.target.value;
+    pagination.resetPage();
     renderTable();
   });
   container.querySelector('#soporte-filter-estado').addEventListener('change', (e) => {
     filterEstado = e.target.value;
+    pagination.resetPage();
     renderTable();
   });
   container.querySelector('#btn-soporte-clear-filters').addEventListener('click', () => {
@@ -610,6 +631,7 @@ export async function mountSoporteView(container, isSuperAdmin = false) {
     container.querySelector('#soporte-filter-search').value = '';
     container.querySelector('#soporte-filter-tipo').value = 'Todos';
     container.querySelector('#soporte-filter-estado').value = 'Todos';
+    pagination.resetPage();
     renderTable();
   });
 

@@ -138,10 +138,12 @@
           <h2 class="sa-section-title">Gestión de Usuarios y Roles</h2>
           <span id="sa-users-count" class="sa-count-pill">0 activos · 0 inactivos</span>
         </div>
-        <label class="checkbox-inline">
-          <input id="sa-show-inactive" type="checkbox" />
-          <span>Mostrar inactivos</span>
-        </label>
+        <div id="sa-users-header-controls" class="sa-header-controls">
+          <label class="checkbox-inline">
+            <input id="sa-show-inactive" type="checkbox" />
+            <span>Mostrar inactivos</span>
+          </label>
+        </div>
       </div>
 
       <form id="create-user-form" class="sa-user-form">
@@ -188,18 +190,20 @@
         </div>
       </form>
 
-      <table class="sa-table">
-        <thead>
-          <tr>
-            <th>Usuario</th>
-            <th>Rol</th>
-            <th>Acceso Remoto</th>
-            <th>Estado</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="superadmin-users-body"></tbody>
-      </table>
+      <div id="sa-users-scroll-wrap" class="table-wrap audit-folios-scroll">
+        <table class="sa-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Rol</th>
+              <th>Acceso Remoto</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="superadmin-users-body"></tbody>
+        </table>
+      </div>
     </article>
 
     <!-- Sección 2: Dispositivos Autorizados y Wizard -->
@@ -265,7 +269,7 @@
           </div>
           <div class="sa-ha-row">
             <span>Versión App Shell</span>
-            <strong id="ha-sw-version">v97</strong>
+            <strong id="ha-sw-version">v98</strong>
           </div>
         </div>
 

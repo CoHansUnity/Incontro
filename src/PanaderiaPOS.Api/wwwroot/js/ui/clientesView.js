@@ -4,9 +4,10 @@ import {
   fetchClientes,
   importClientesExcel,
   updateCliente
-} from '../api/clientesApi.js?v=97';
-import { showToast } from './toast.js?v=97';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=97';
+} from '../api/clientesApi.js?v=98';
+import { showToast } from './toast.js?v=98';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=98';
+import { createTablePagination } from '../utils/tablePagination.js?v=98';
 
 export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   if (!containerEl) {
@@ -137,12 +138,13 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
 
   // Barra de búsqueda y filtro
   const filterBar = document.createElement('div');
-  filterBar.className = 'toolbar';
+  filterBar.className = 'toolbar clientes-filter-bar';
 
   const searchInput = document.createElement('input');
   searchInput.id = 'admin-clientes-search';
   searchInput.type = 'search';
-  searchInput.placeholder = 'Buscar cliente por nombre, teléfono o dirección...';
+  searchInput.className = 'clientes-search-input';
+  searchInput.placeholder = 'Buscar cliente por nombre, teléfono o RFC...';
 
   const toggleLabel = document.createElement('label');
   toggleLabel.className = 'form-inline';
@@ -153,11 +155,19 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   toggleText.textContent = 'Mostrar inactivos';
   toggleLabel.append(showInactiveChk, toggleText);
 
-  filterBar.append(searchInput, toggleLabel);
-
   // Tabla
   const wrap = document.createElement('div');
-  wrap.className = 'table-wrap';
+  wrap.className = 'table-wrap audit-folios-scroll';
+  const pagination = createTablePagination({
+    scrollWrap: wrap,
+    itemLabel: 'clientes',
+    defaultPageSize: 50,
+    ariaLabel: 'Clientes por página',
+    onPageChange: () => renderTable()
+  });
+
+  filterBar.append(searchInput, toggleLabel, pagination.pageSizeWrap);
+
   const table = document.createElement('table');
   table.className = 'data-table';
   table.innerHTML = `
@@ -177,11 +187,11 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   table.appendChild(tbody);
   wrap.appendChild(table);
 
-  root.append(header, form, filterBar, wrap);
+  root.append(header, form, filterBar, wrap, pagination.paginationBar);
   containerEl.appendChild(root);
 
   let editingClient = null;
-  let searchTimer = null;
+  let cachedClientes = [];
 
   function resetForm() {
     editingClient = null;
@@ -208,32 +218,36 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
     nombreInput.focus();
   }
 
-  async function reload() {
+  function renderTable() {
     tbody.innerHTML = '';
-    try {
-      const allRows = await fetchClientes(searchInput.value.trim(), true);
-      const activos = allRows.filter((c) => c.activo !== false).length;
-      const inactivos = allRows.length - activos;
-      subtitle.textContent = `${activos} activos · ${inactivos} inactivos`;
-      if (typeof onCountChange === 'function') {
-        onCountChange(activos);
-      }
+    const activos = cachedClientes.filter((c) => c.activo !== false).length;
+    const inactivos = cachedClientes.length - activos;
+    subtitle.textContent = `${activos} activos · ${inactivos} inactivos`;
+    if (typeof onCountChange === 'function') {
+      onCountChange(activos);
+    }
 
-      const visibleRows = showInactiveChk.checked
-        ? allRows
-        : allRows.filter((c) => c.activo !== false);
+    const q = searchInput.value.trim().toLowerCase();
+    const visibleRows = cachedClientes.filter((c) => {
+      if (!showInactiveChk.checked && c.activo === false) return false;
+      if (!q) return true;
+      const hay = `${c.nombre || ''} ${c.telefono || ''} ${c.rfc || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
 
-      if (!visibleRows.length) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 7;
-        td.textContent = 'No hay clientes que coincidan con el filtro.';
-        tr.appendChild(td);
-        tbody.appendChild(tr);
-        return;
-      }
+    const { pageItems } = pagination.paginate(visibleRows);
 
-      for (const c of visibleRows) {
+    if (!pageItems.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.textContent = 'No hay clientes que coincidan con el filtro.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    for (const c of pageItems) {
         const tr = document.createElement('tr');
 
         const nameTd = document.createElement('td');
@@ -300,7 +314,15 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
         tr.append(nameTd, telTd, dirTd, fiscalTd, ordersTd, statusTd, actionsTd);
         tbody.appendChild(tr);
       }
+  }
+
+  async function reload() {
+    tbody.innerHTML = '';
+    try {
+      cachedClientes = await fetchClientes('', true);
+      renderTable();
     } catch (err) {
+      pagination.setEmpty();
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 7;
@@ -351,11 +373,14 @@ export function mountAdminClientesPanel(containerEl, { onCountChange } = {}) {
   });
 
   searchInput.addEventListener('input', () => {
-    if (searchTimer) clearTimeout(searchTimer);
-    searchTimer = setTimeout(reload, 200);
+    pagination.resetPage();
+    renderTable();
   });
 
-  showInactiveChk.addEventListener('change', reload);
+  showInactiveChk.addEventListener('change', () => {
+    pagination.resetPage();
+    renderTable();
+  });
 
   templateBtn.addEventListener('click', async () => {
     try {

@@ -1,5 +1,5 @@
-import { logoutSession } from '../api/authApi.js?v=97';
-import { checkServerHealth } from '../api/syncApi.js?v=97';
+import { logoutSession } from '../api/authApi.js?v=98';
+import { checkServerHealth } from '../api/syncApi.js?v=98';
 import {
   changeUsuarioAutorizaDescuentos,
   changeUsuarioEstado,
@@ -10,13 +10,14 @@ import {
   fetchUsuarios,
   updateLicenciaPolicy,
   updateUsuario
-} from '../api/usuariosApi.js?v=97';
-import { syncQueue } from '../offline/syncQueue.js?v=97';
-import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=97';
-import { mountImpresorasSection } from './impresorasSection.js?v=97';
-import { mountSoporteView } from './soporteView.js?v=97';
-import { showToast } from './toast.js?v=97';
-import { uiModal } from './uiModal.js?v=97';
+} from '../api/usuariosApi.js?v=98';
+import { syncQueue } from '../offline/syncQueue.js?v=98';
+import { mountTerminalesSection, normalizeListResponse } from './terminalesSection.js?v=98';
+import { mountImpresorasSection } from './impresorasSection.js?v=98';
+import { mountSoporteView } from './soporteView.js?v=98';
+import { showToast } from './toast.js?v=98';
+import { uiModal } from './uiModal.js?v=98';
+import { createTablePagination } from '../utils/tablePagination.js?v=98';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',
@@ -67,6 +68,8 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   });
 
   const tbody = document.getElementById('superadmin-users-body');
+  const usersScrollWrap = document.getElementById('sa-users-scroll-wrap');
+  const usersHeaderControls = document.getElementById('sa-users-header-controls');
   const usersCountPill = document.getElementById('sa-users-count');
   const showInactiveCheck = document.getElementById('sa-show-inactive');
   const dynamicTitle = document.getElementById('sa-dynamic-title');
@@ -237,6 +240,24 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
   rolSelect?.addEventListener('change', syncRemoteFieldsState);
   syncRemoteFieldsState();
 
+  const usersPagination = createTablePagination({
+    scrollWrap: usersScrollWrap,
+    itemLabel: 'usuarios',
+    defaultPageSize: 50,
+    ariaLabel: 'Usuarios por página',
+    onPageChange: () => renderUsersTable()
+  });
+
+  if (usersHeaderControls) {
+    usersHeaderControls.appendChild(usersPagination.pageSizeWrap);
+  }
+  if (usersScrollWrap?.parentElement) {
+    usersScrollWrap.parentElement.insertBefore(
+      usersPagination.paginationBar,
+      usersScrollWrap.nextSibling
+    );
+  }
+
   function renderUsersTable() {
     tbody.innerHTML = '';
     const activeCount = cachedUsers.filter((u) => u.activo).length;
@@ -250,8 +271,9 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
 
     const showInactive = Boolean(showInactiveCheck?.checked) || activeCount === 0;
     const visibleUsers = showInactive ? cachedUsers : cachedUsers.filter((u) => u.activo);
+    const { pageItems } = usersPagination.paginate(visibleUsers);
 
-    if (!visibleUsers.length) {
+    if (!pageItems.length) {
       const emptyTr = document.createElement('tr');
       const emptyTd = document.createElement('td');
       emptyTd.colSpan = 5;
@@ -261,7 +283,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
       return;
     }
 
-    for (const u of visibleUsers) {
+    for (const u of pageItems) {
         const tr = document.createElement('tr');
 
         const tdUser = document.createElement('td');
@@ -492,7 +514,10 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
     }
   }
 
-  showInactiveCheck?.addEventListener('change', renderUsersTable);
+  showInactiveCheck?.addEventListener('change', () => {
+    usersPagination.resetPage();
+    renderUsersTable();
+  });
 
   document.getElementById('create-user-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();

@@ -1,3 +1,5 @@
+import { bindSuggestionChips, recordSuggestion } from '../../services/textPredictorService.js?v=110';
+
 export function createCajaTurnoManager({
   formatMxn,
   createLocalUuid,
@@ -31,6 +33,11 @@ export function createCajaTurnoManager({
   const movPrintLastBtn = document.getElementById('btn-caja-mov-print-last');
   const movExportBtn = document.getElementById('btn-caja-mov-export');
   const movTbody = document.getElementById('caja-mov-tbody');
+  const movPredictiveChips = document.getElementById('caja-mov-predictive-chips');
+
+  if (movPredictiveChips && movMotivoInput) {
+    bindSuggestionChips(movPredictiveChips, 'motivosCaja', movMotivoInput, { max: 5, append: false });
+  }
 
   let aperturaCounter = null;
   if (aperturaDenomWrap) {
@@ -366,6 +373,7 @@ export function createCajaTurnoManager({
 
     try {
       const res = await registrarMovimientoCaja(payload);
+      recordSuggestion('motivosCaja', motivo);
       lastMovEscPosBase64 = res?.escposBase64 || '';
       movPrintLastBtn?.classList.toggle('hidden', !lastMovEscPosBase64);
       if (movMontoInput) movMontoInput.value = '';

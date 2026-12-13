@@ -1,0 +1,42 @@
+/* Chips de sugerencias predictivas por frecuencia de captura */
+.predictive-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.predictive-chips-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #6b5e53;
+  margin-right: 0.15rem;
+}
+
+.predictive-chip {
+  appearance: none;
+  border: 1px solid rgba(154, 91, 34, 0.28);
+  background: #fbf7f0;
+  color: #4a3522;
+  border-radius: 999px;
+  padding: 0.28rem 0.68rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.predictive-chip:hover {
+  background: #f3e6d3;
+  border-color: #9a5b22;
+}
+
+.predictive-chip:active {
+  transform: scale(0.97);
+}

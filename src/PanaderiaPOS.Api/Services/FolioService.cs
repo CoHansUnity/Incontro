@@ -2700,4 +2700,96 @@ public sealed class FolioService
         string trimmed = value.Trim();
         return trimmed.Length <= maxLen ? trimmed : trimmed[..maxLen];
     }
+
+    public async Task<PosSugerenciasTextoResponse> GetSugerenciasTextoAsync(CancellationToken ct = default)
+    {
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        async Task<List<string>> QueryListAsync(string sql, int maxItems)
+        {
+            var items = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            await using var cmd = new SqlCommand(sql, conn);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                if (r.IsDBNull(0)) continue;
+                string raw = r.GetString(0).Trim();
+                if (raw.Length < 3) continue;
+                if (seen.Add(raw))
+                {
+                    items.Add(raw);
+                    if (items.Count >= maxItems) break;
+                }
+            }
+            return items;
+        }
+
+        const string clientesSql = """
+            SELECT TOP 25 [Nombre]
+            FROM (
+                SELECT LTRIM(RTRIM([Nombre])) AS [Nombre]
+                FROM [pos].[Clientes]
+                WHERE [Activo] = 1 AND LEN(LTRIM(RTRIM(ISNULL([Nombre], N'')))) >= 3
+                UNION ALL
+                SELECT LTRIM(RTRIM([NombreClienteOrden])) AS [Nombre]
+                FROM [pos].[Folios]
+                WHERE LEN(LTRIM(RTRIM(ISNULL([NombreClienteOrden], N'')))) >= 3
+            ) src
+            GROUP BY [Nombre]
+            ORDER BY COUNT(*) DESC, [Nombre] ASC;
+            """;
+
+        const string notasRawSql = """
+            SELECT TOP 40 LTRIM(RTRIM(SUBSTRING([DescripcionLibre], CHARINDEX(N'Nota:', [DescripcionLibre]) + 5, 500))) AS [NotaTexto]
+            FROM [pos].[FolioDetalles]
+            WHERE [DescripcionLibre] LIKE N'%Nota:%'
+            GROUP BY LTRIM(RTRIM(SUBSTRING([DescripcionLibre], CHARINDEX(N'Nota:', [DescripcionLibre]) + 5, 500)))
+            ORDER BY COUNT(*) DESC;
+            """;
+
+        const string motivosCajaSql = """
+            SELECT TOP 15 LTRIM(RTRIM([Motivo])) AS [Motivo]
+            FROM [pos].[MovimientosCaja]
+            WHERE LEN(LTRIM(RTRIM(ISNULL([Motivo], N'')))) >= 3
+            GROUP BY LTRIM(RTRIM([Motivo]))
+            ORDER BY COUNT(*) DESC, LTRIM(RTRIM([Motivo])) ASC;
+            """;
+
+        const string motivosEdicionSql = """
+            SELECT TOP 10 LTRIM(RTRIM([MotivoEdicion])) AS [Motivo]
+            FROM [pos].[Folios]
+            WHERE LEN(LTRIM(RTRIM(ISNULL([MotivoEdicion], N'')))) >= 3
+            GROUP BY LTRIM(RTRIM([MotivoEdicion]))
+            ORDER BY COUNT(*) DESC, LTRIM(RTRIM([MotivoEdicion])) ASC;
+            """;
+
+        List<string> clientes = await QueryListAsync(clientesSql, 25);
+
+        var notasCocina = new List<string>();
+        var seenNotas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var cmd = new SqlCommand(notasRawSql, conn))
+        await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
+        {
+            while (await r.ReadAsync(ct))
+            {
+                if (r.IsDBNull(0)) continue;
+                string raw = r.GetString(0).Split('|')[0].Trim();
+                if (raw.StartsWith("Nota:", StringComparison.OrdinalIgnoreCase))
+                    raw = raw[5..].Trim();
+                if (raw.Length < 3) continue;
+                if (seenNotas.Add(raw))
+                {
+                    notasCocina.Add(raw);
+                    if (notasCocina.Count >= 20) break;
+                }
+            }
+        }
+
+        List<string> motivosCaja = await QueryListAsync(motivosCajaSql, 15);
+        List<string> motivosEdicion = await QueryListAsync(motivosEdicionSql, 10);
+
+        return new PosSugerenciasTextoResponse(clientes, notasCocina, motivosCaja, motivosEdicion);
+    }
 }

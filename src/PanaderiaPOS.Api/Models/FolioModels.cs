@@ -335,3 +335,9 @@ public sealed record ReconcileMirrorResponse(
     int YaExistentes,
     int Recuperados,
     IReadOnlyList<FolioDto> FoliosRecuperados);
+
+public sealed record PosSugerenciasTextoResponse(
+    IReadOnlyList<string> Clientes,
+    IReadOnlyList<string> NotasCocina,
+    IReadOnlyList<string> MotivosCaja,
+    IReadOnlyList<string> MotivosEdicion);

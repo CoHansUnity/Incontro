@@ -505,6 +505,14 @@ public static class FolioEndpoints
         .WithTags("Catalogo")
         .RequireAuthorization("PosAccess");
 
+        app.MapGet("/api/pos/sugerencias-texto", async (FolioService folioService, CancellationToken ct) =>
+        {
+            PosSugerenciasTextoResponse res = await folioService.GetSugerenciasTextoAsync(ct);
+            return Results.Ok(res);
+        })
+        .WithTags("POS")
+        .RequireAuthorization("PosAccess");
+
         group.MapGet("/{id:int}/auditoria", async (int id, FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<AuditoriaFolioDto> audit = await folioService.GetAuditoriaByFolioIdAsync(id, ct);

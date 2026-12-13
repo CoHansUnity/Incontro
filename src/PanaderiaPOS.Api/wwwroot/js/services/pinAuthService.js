@@ -1,4 +1,4 @@
-import { verificarPinOperativoApi } from '../api/authPinApi.js?v=109';
+import { verificarPinOperativoApi } from '../api/authPinApi.js?v=110';
 
 const OPERATOR_PIN_CACHE_KEY = 'incontro_operator_pin_cache';
 

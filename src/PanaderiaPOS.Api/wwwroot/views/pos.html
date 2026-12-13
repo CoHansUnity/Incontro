@@ -566,7 +566,7 @@
       </div>
       <div class="form-group">
         <label for="caja-mov-motivo">Motivo / Nota (obligatorio, mín. 5 caracteres)</label>
-        <input id="caja-mov-motivo" type="text" minlength="5" maxlength="300" class="input-compact" placeholder="Ej. Compra de insumos o cambio/morralla" required />
+        <input id="caja-mov-motivo" type="text" list="dl-motivos-caja" minlength="5" maxlength="300" class="input-compact" placeholder="Ej. Compra de insumos o cambio/morralla" required />
       </div>
     </div>
     <div class="caja-chip-row" aria-label="Sugerencias rápidas de motivo">
@@ -574,6 +574,7 @@
       <button type="button" class="btn btn-secondary btn-sm caja-motivo-chip" data-motivo="Cambio / Morralla">Cambio / Morralla</button>
       <button type="button" class="btn btn-secondary btn-sm caja-motivo-chip" data-motivo="Retiro parcial de seguridad">Retiro parcial de seguridad</button>
     </div>
+    <div id="caja-mov-predictive-chips" class="predictive-chips-row hidden" aria-label="Motivos frecuentes de caja"></div>
     <div class="form-inline">
       <button id="btn-caja-mov-submit" type="submit" class="btn btn-primary btn-auto">Guardar e Imprimir Vale 80mm</button>
       <button id="btn-caja-mov-print-last" type="button" class="btn btn-secondary hidden">Reimprimir Último Vale</button>
@@ -881,6 +882,7 @@
           <input
             id="pos-cliente-orden-nombre"
             type="text"
+            list="dl-clientes-orden"
             maxlength="120"
             class="pos-cliente-orden-input"
             placeholder="Ej. Mesa 4, Laura, Para llevar..."
@@ -1102,7 +1104,8 @@
         <span id="pizza-note-req-badge" class="pizza-note-badge-req">OBLIGATORIO</span>
         <span class="pizza-note-req-hint">Indica qué ingrediente extra pidió el cliente</span>
       </div>
-      <input id="pizza-kitchen-note" type="text" maxlength="120" class="input-compact" placeholder="Nota breve para cocina (opcional, ej. sin piña, bien dorada)..." />
+      <input id="pizza-kitchen-note" type="text" list="dl-notas-cocina" maxlength="120" class="input-compact" placeholder="Nota breve para cocina (opcional, ej. sin piña, bien dorada)..." />
+      <div id="pizza-note-predictive-chips" class="predictive-chips-row hidden" aria-label="Notas frecuentes de cocina"></div>
       <div id="pizza-note-error" class="pizza-note-error-msg hidden" role="alert"></div>
     </div>
 

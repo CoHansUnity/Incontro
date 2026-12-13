@@ -1,13 +1,14 @@
-import { buscarFoliosPeriodo, fetchFolioByNumero } from '../api/folioApi.js?v=109';
-import { requestOperatorPin } from './pinPadModal.js?v=109';
-import { openTicketPreviewModal } from '../utils/ticketPreview.js?v=109';
-import { showToast } from './toast.js?v=109';
+import { buscarFoliosPeriodo, fetchFolioByNumero } from '../api/folioApi.js?v=110';
+import { requestOperatorPin } from './pinPadModal.js?v=110';
+import { openTicketPreviewModal } from '../utils/ticketPreview.js?v=110';
+import { showToast } from './toast.js?v=110';
+import { recordSuggestion, syncDatalists } from '../services/textPredictorService.js?v=110';
 
 let partialLoaded = false;
 
 async function ensurePartialMounted() {
   if (partialLoaded && document.getElementById('buscar-tickets-modal')) return;
-  const resp = await fetch('/views/partials/buscar-tickets-modal.html?v=109');
+  const resp = await fetch('/views/partials/buscar-tickets-modal.html?v=110');
   if (!resp.ok) throw new Error('No se pudo cargar el buscador de tickets.');
   const html = await resp.text();
   const wrapper = document.createElement('div');
@@ -285,6 +286,7 @@ export function createBuscarTicketsModal({ onStartEdit } = {}) {
 
         try {
           const raw = await fetchFolioByNumero(pendingEditItem.numeroFolioConsecutivo);
+          recordSuggestion('motivosEdicion', motivo);
           const fullFolio = raw?.folio || raw;
           const editTarget = {
             folio: fullFolio,

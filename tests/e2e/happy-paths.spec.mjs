@@ -636,6 +636,18 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     expect(postPrevRes.ok()).toBe(true);
     const postPrev = await postPrevRes.json();
     expect(Number(postPrev.totalMostrador)).toBeCloseTo(Number(prePrev.totalMostrador) + 16, 2);
+
+    // Verificar endpoint de sugerencias predictivas (v110)
+    const sugRes = await request.get('/api/pos/sugerencias-texto', { headers: authHeaders });
+    expect(sugRes.status()).toBe(200);
+    const sugJson = await sugRes.json();
+    expect(Array.isArray(sugJson.clientes)).toBe(true);
+    expect(Array.isArray(sugJson.notasCocina)).toBe(true);
+    expect(Array.isArray(sugJson.motivosCaja)).toBe(true);
+    expect(Array.isArray(sugJson.motivosEdicion)).toBe(true);
+    expect(sugJson.motivosCaja.some((m) => m.includes('Fondo adicional E2E'))).toBe(true);
+    expect(sugJson.notasCocina.some((n) => n.includes('Extra champiñones'))).toBe(true);
+    expect(sugJson.motivosEdicion.some((m) => m.includes('Correccion E2E'))).toBe(true);
   });
 
   test('8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno', async ({ request }) => {

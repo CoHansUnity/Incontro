@@ -647,7 +647,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     expect(Array.isArray(sugJson.motivosEdicion)).toBe(true);
     expect(sugJson.motivosCaja.some((m) => m.includes('Fondo adicional E2E'))).toBe(true);
     expect(sugJson.notasCocina.some((n) => n.includes('Extra champiñones'))).toBe(true);
-    expect(sugJson.motivosEdicion.some((m) => m.includes('Correccion E2E'))).toBe(true);
+    expect(sugJson.motivosEdicion.some((m) => m.includes('Corrección de prueba E2E'))).toBe(true);
   });
 
   test('8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno', async ({ request }) => {

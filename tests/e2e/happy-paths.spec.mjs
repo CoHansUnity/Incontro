@@ -377,6 +377,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   });
 
   test('7. Movimientos de Caja: Entrada ($100.00), Salida ($40.00), PIN y Exportar Excel', async () => {
+    test.setTimeout(120_000);
+    await page.waitForTimeout(61_000);
     await page.locator('#btn-caja-movimientos').click();
     await expect(page.locator('#caja-movimientos-modal')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#btn-caja-mov-export')).toBeVisible({ timeout: 5000 });

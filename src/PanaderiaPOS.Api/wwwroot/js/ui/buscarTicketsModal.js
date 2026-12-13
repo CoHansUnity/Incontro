@@ -162,8 +162,8 @@ export function createBuscarTicketsModal({ onStartEdit } = {}) {
       btnView.textContent = 'Ver / Reimprimir';
       btnView.addEventListener('click', async () => {
         try {
-          const full = await fetchFolioByNumero(item.numeroFolioConsecutivo);
-          openTicketPreviewModal(full);
+          const raw = await fetchFolioByNumero(item.numeroFolioConsecutivo);
+          openTicketPreviewModal(raw?.folio || raw);
         } catch (err) {
           showToast(err?.message || 'No se pudo cargar el ticket.', 'error');
         }
@@ -284,7 +284,8 @@ export function createBuscarTicketsModal({ onStartEdit } = {}) {
         }
 
         try {
-          const fullFolio = await fetchFolioByNumero(pendingEditItem.numeroFolioConsecutivo);
+          const raw = await fetchFolioByNumero(pendingEditItem.numeroFolioConsecutivo);
+          const fullFolio = raw?.folio || raw;
           const editTarget = {
             folio: fullFolio,
             motivoEdicion: motivo,

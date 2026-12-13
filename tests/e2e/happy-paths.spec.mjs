@@ -597,7 +597,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     // 4. Confirmar que el folio original quedó en Reemplazada y el Corte X refleja solo la diferencia (+$16.00)
     const origCheckRes = await request.get(`/api/folios/numero/${origNum}`, { headers: authHeaders });
     expect(origCheckRes.ok()).toBe(true);
-    const origCheck = await origCheckRes.json();
+    const origJson = await origCheckRes.json();
+    const origCheck = origJson?.folio || origJson;
     expect(origCheck.estado).toBe('Reemplazada');
     expect(origCheck.folioReemplazoId).toBe(newFolio.id);
 

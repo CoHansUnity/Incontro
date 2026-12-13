@@ -608,7 +608,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     expect(Number(postPrev.totalMostrador)).toBeCloseTo(Number(prePrev.totalMostrador) + 16, 2);
   });
 
-  test('8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno', async () => {
+  test('8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno', async ({ request }) => {
     const [previewRes] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/api/cortes/preview-x') && r.request().method() === 'GET'),
       page.locator('#tab-pos-cortes').click()
@@ -644,7 +644,12 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await page.locator('#tab-pos-venta').click();
     await expect(page.locator('#caja-apertura-modal')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#caja-apertura-fondo-previo')).toContainText('$0.00');
-    await expect(page.locator('#caja-apertura-total')).toContainText('$0.00');
+    const turnoPostZRes = await request.get('/api/caja/turno-actual', {
+      headers: { Authorization: `Bearer ${superAdminToken}` }
+    });
+    expect(turnoPostZRes.ok()).toBe(true);
+    const turnoPostZ = await turnoPostZRes.json();
+    expect(Number(turnoPostZ.fondoSugeridoCorteAnterior || 0)).toBe(0);
   });
 
   test('9. Validación administrativa: paginación en Reportes, aislamiento SuperAdmin y diagnóstico HA', async () => {

@@ -236,6 +236,24 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
         document.querySelectorAll('#pos-cart-items .cart-remove-btn, #pos-cart-items button[title*="Eliminar"]').forEach((b) => b.click());
       });
     }
+
+    // 3d. Venta en Modalidad Mesa (Comer Aquí)
+    await addProductBySearch('AMERICANO');
+    await page.locator('#btn-confirm-folio').click();
+    await expect(page.locator('#btn-step1-mesa')).toBeVisible({ timeout: 5000 });
+    await page.locator('#btn-step1-mesa').click();
+    const resMesa = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
+    expect(resMesa.status()).toBe(201);
+    const bodyMesa = await resMesa.json();
+    expect(bodyMesa.tipoCanal || bodyMesa.canal).toBe('Mesa');
+    await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#btn-sale-view-receipt').click();
+    await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#ticket-preview-modal')).toContainText('*** MESA / COMER AQUI ***');
+    await closeTicketPreviewIfOpen();
+    if (await page.locator('#btn-sale-done').isVisible().catch(() => false)) {
+      await page.locator('#btn-sale-done').click();
+    }
   });
 
   test('4. Domicilio (En Ruta): crear 2 pendientes, liquidar 1 individual y 1 en lote (v95)', async () => {
@@ -353,21 +371,26 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await page.locator('#tab-pos-venta').click();
   });
 
-  test('7. Movimientos de Caja: Entrada ($100.00) y Salida ($40.00)', async () => {
+  test('7. Movimientos de Caja: Entrada ($100.00), Salida ($40.00), PIN y Exportar Excel', async () => {
     await page.locator('#btn-caja-movimientos').click();
     await expect(page.locator('#caja-movimientos-modal')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#btn-caja-mov-export')).toBeVisible({ timeout: 5000 });
 
     await page.locator('#tab-caja-entrada').click();
     await page.locator('#caja-mov-monto').fill('100');
     await page.locator('#caja-mov-motivo').fill('Fondo adicional E2E');
-    await page.locator('#btn-caja-mov-submit').click();
+    const movRes1 = await submitWithOperatorPin(page.locator('#btn-caja-mov-submit'), e2eCashierPin, '/api/caja/movimientos');
+    expect(movRes1.status()).toBe(201);
     await expect(page.locator('#caja-mov-tbody')).toContainText('Fondo adicional E2E');
+    await expect(page.locator('#caja-mov-tbody .mov-tipo-badge.is-entrada').first()).toBeVisible();
 
     await page.locator('#tab-caja-salida').click();
     await page.locator('#caja-mov-monto').fill('40');
     await page.locator('#caja-mov-motivo').fill('Compra hielo E2E');
-    await page.locator('#btn-caja-mov-submit').click();
+    const movRes2 = await submitWithOperatorPin(page.locator('#btn-caja-mov-submit'), e2eCashierPin, '/api/caja/movimientos');
+    expect(movRes2.status()).toBe(201);
     await expect(page.locator('#caja-mov-tbody')).toContainText('Compra hielo E2E');
+    await expect(page.locator('#caja-mov-tbody .mov-tipo-badge.is-salida').first()).toBeVisible();
 
     await page.locator('#btn-close-caja-mov').click();
   });

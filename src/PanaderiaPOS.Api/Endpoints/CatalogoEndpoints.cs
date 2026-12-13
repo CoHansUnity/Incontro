@@ -22,6 +22,16 @@ public static class CatalogoEndpoints
         })
         .RequireAuthorization("AdminAccess");
 
+        group.MapGet("/exportar-excel", async (ExcelImportService excelService, CancellationToken ct) =>
+        {
+            byte[] bytes = await excelService.ExportCatalogExcelAsync(ct);
+            return Results.File(
+                bytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "catalogo_vigente_incontro.xlsx");
+        })
+        .RequireAuthorization("AdminAccess");
+
         group.MapPost("/importar-excel", async (
             IFormFile archivo,
             ClaimsPrincipal user,

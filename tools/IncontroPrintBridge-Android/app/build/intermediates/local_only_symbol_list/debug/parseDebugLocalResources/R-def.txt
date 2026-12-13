@@ -1,0 +1,16 @@
+R_DEF: Internal format may change without notice
+local
+color incontro_accent
+color incontro_cream
+color incontro_muted
+color incontro_olive
+color incontro_surface
+id btn_restart_service
+id btn_test_print
+id et_printer_ip
+id et_printer_port
+id tv_feedback
+id tv_service_status
+layout activity_main
+string app_name
+style Theme.IncontroPrintBridge

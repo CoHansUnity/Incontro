@@ -276,6 +276,29 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     }, prodName);
     expect(inPosCatalog).toBe(true);
 
+    // Descarga de catálogo actual Excel y reimportación sin duplicados
+    await expect(page.locator('#btn-download-catalog-excel')).toBeVisible({ timeout: 5000 });
+    const exportStatus = await page.evaluate(async () => {
+      const token = sessionStorage.getItem('panaderia_pos_jwt');
+      const expRes = await fetch('/api/catalogo/exportar-excel', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!expRes.ok) return { ok: false, status: expRes.status };
+      const blob = await expRes.blob();
+      const form = new FormData();
+      form.append('archivo', new File([blob], 'catalogo_vigente_incontro.xlsx', { type: blob.type }));
+      const impRes = await fetch('/api/catalogo/importar-excel', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form
+      });
+      const summary = await impRes.json();
+      return { ok: impRes.ok, status: impRes.status, summary };
+    });
+    expect(exportStatus.ok).toBe(true);
+    expect(exportStatus.summary?.productosCreados).toBe(0);
+    expect(exportStatus.summary?.productosActualizados).toBeGreaterThan(0);
+
     // Desactivar producto de prueba
     const deactOk = await page.evaluate(async (p) => {
       const token = sessionStorage.getItem('panaderia_pos_jwt');

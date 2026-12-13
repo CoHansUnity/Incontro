@@ -577,6 +577,7 @@
     <div class="form-inline">
       <button id="btn-caja-mov-submit" type="submit" class="btn btn-primary btn-auto">Guardar e Imprimir Vale 80mm</button>
       <button id="btn-caja-mov-print-last" type="button" class="btn btn-secondary hidden">Reimprimir Último Vale</button>
+      <button id="btn-caja-mov-export" type="button" class="btn btn-secondary">Exportar Excel</button>
     </div>
   </form>
   <div class="table-wrap">
@@ -587,7 +588,7 @@
           <th>Tipo</th>
           <th>Monto</th>
           <th>Motivo</th>
-          <th>Cajera</th>
+          <th>Cajera / Autorizó</th>
         </tr>
       </thead>
       <tbody id="caja-mov-tbody"></tbody>
@@ -758,6 +759,27 @@
         <span class="checkout-channel-text">
           <span class="checkout-channel-label">Mostrador</span>
           <span class="checkout-channel-desc">Ir directo a forma de pago</span>
+        </span>
+        <span class="checkout-channel-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="M13 6l6 6-6 6" />
+          </svg>
+        </span>
+      </button>
+      <button id="btn-step1-mesa" type="button" class="checkout-channel-card" data-tipo="Mesa">
+        <span class="checkout-channel-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 10h16" />
+            <path d="M6 10v8" />
+            <path d="M18 10v8" />
+            <path d="M12 10v8" />
+            <path d="M8 6h8" />
+          </svg>
+        </span>
+        <span class="checkout-channel-text">
+          <span class="checkout-channel-label">Mesa (Comer Aquí)</span>
+          <span class="checkout-channel-desc">Consumo en el local · Ir directo a pago</span>
         </span>
         <span class="checkout-channel-chevron" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

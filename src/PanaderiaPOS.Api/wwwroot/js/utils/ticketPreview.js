@@ -1,5 +1,11 @@
-import { printCorteByConfig, printFolioByConfig } from '../services/printClient.js?v=108';
-import { showToast } from '../ui/toast.js?v=108';
+import {
+  dispatchEscPosBase64,
+  getCachedPrinterConfig,
+  printCorteByConfig,
+  printFolioByConfig
+} from '../services/printClient.js?v=109';
+import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=109';
+import { showToast } from '../ui/toast.js?v=109';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -357,8 +363,9 @@ export function openTicketPreviewModal(folioData, options = {}) {
   }
   paper.appendChild(meta);
 
+  const isMesaComerAqui = String(folio.canal || folio.tipoCanal || '').trim().toLowerCase() === 'mesa';
   const opCase = folio.casoOperativo || (isTakeout ? 'Domicilio' : 'Mostrador');
-  if (opCase !== 'Mostrador' || isTakeout || folio.esProgramado) {
+  if (opCase !== 'Mostrador' || isTakeout || isMesaComerAqui || folio.esProgramado) {
     const banner = document.createElement('div');
     banner.className = 'ticket-80mm-center ticket-80mm-takeout-badge';
     if (folio.numeroMesa) {
@@ -373,6 +380,8 @@ export function openTicketPreviewModal(folioData, options = {}) {
       banner.textContent = folio.saldoPendiente > 0
         ? '*** POR COBRAR AL ENTREGAR ***'
         : '*** ENVIO A DOMICILIO ***';
+    } else if (isMesaComerAqui) {
+      banner.textContent = '*** MESA / COMER AQUI ***';
     } else {
       banner.textContent = '*** PARA LLEVAR ***';
     }
@@ -582,7 +591,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
       comandaBox.className = 'ticket-80mm-comanda';
 
       const banner = document.createElement('div');
-      banner.className = (isTakeout || folio.numeroMesa || opCase === 'PasteleriaEspecial')
+      banner.className = (isTakeout || isMesaComerAqui || folio.numeroMesa || opCase === 'PasteleriaEspecial')
         ? 'ticket-80mm-comanda-giant'
         : 'ticket-80mm-comanda-counter';
       if (folio.numeroMesa) {
@@ -591,6 +600,8 @@ export function openTicketPreviewModal(folioData, options = {}) {
         banner.textContent = '*** PASTELERIA ESPECIAL ***';
       } else if (opCase === 'Domicilio' || folio.canal === 'Domicilio') {
         banner.textContent = '*** DOMICILIO ***';
+      } else if (isMesaComerAqui) {
+        banner.textContent = '*** MESA / COMER AQUI ***';
       } else {
         banner.textContent = isTakeout ? '*** PARA LLEVAR ***' : 'Para llevar en mostrador';
       }
@@ -866,6 +877,133 @@ export function openCortePreviewModal(corteData) {
       } else {
         showToast(printRes?.reason || 'La impresora térmica no respondió.', 'error');
       }
+    } catch {
+      showToast('La impresora térmica no respondió.', 'error');
+    } finally {
+      printThermalBtn.disabled = false;
+    }
+  });
+
+  const browserPrintBtn = document.createElement('button');
+  browserPrintBtn.type = 'button';
+  browserPrintBtn.className = 'btn btn-secondary';
+  browserPrintBtn.textContent = 'Imprimir Navegador / PDF';
+  browserPrintBtn.addEventListener('click', triggerBrowserPrint);
+
+  actions.append(printThermalBtn, browserPrintBtn);
+  dialog.append(header, paper, actions);
+
+  if (typeof dialog.showModal === 'function') {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
+}
+
+export function openRepartoLiquidacionPreviewModal({
+  folios = [],
+  cajeroNombre = 'Cajera',
+  turnoId = null,
+  metodoPago = 'Efectivo',
+  fecha = new Date().toISOString()
+} = {}) {
+  const dialog = ensureTicketDialog();
+  dialog.innerHTML = '';
+
+  const totalEntregado = folios.reduce((acc, f) => acc + Number(f?.monto ?? f?.saldoPendiente ?? f?.total ?? 0), 0);
+
+  const header = document.createElement('div');
+  header.className = 'pos-modal-header ticket-preview-no-print';
+  const titleWrap = document.createElement('div');
+  const title = document.createElement('h3');
+  title.className = 'pos-modal-title';
+  title.textContent = `Comprobante de Liquidación · Reparto (${folios.length})`;
+  const sub = document.createElement('p');
+  sub.className = 'pos-modal-subtitle';
+  sub.textContent = `Total entregado: ${formatMxn(totalEntregado)}`;
+  titleWrap.append(title, sub);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'btn btn-secondary btn-sm';
+  closeBtn.textContent = 'Cerrar';
+  closeBtn.addEventListener('click', () => dialog.close?.());
+  header.append(titleWrap, closeBtn);
+
+  const paper = document.createElement('div');
+  paper.className = 'ticket-80mm-paper';
+  appendFiscalHeader(paper);
+
+  const sep1 = document.createElement('div');
+  sep1.className = 'ticket-80mm-sep';
+  paper.appendChild(sep1);
+
+  const badge = document.createElement('div');
+  badge.className = 'ticket-80mm-center ticket-80mm-takeout-badge';
+  badge.textContent = 'COMPROBANTE LIQUIDACION REPARTO';
+  paper.appendChild(badge);
+
+  const meta = document.createElement('div');
+  meta.className = 'ticket-80mm-meta';
+  const metaLines = [
+    `FECHA/HORA: ${formatTicketDateTime(fecha)}`,
+    ...(turnoId ? [`TURNO: #${turnoId}`] : []),
+    `RECIBE EN CAJA: ${cajeroNombre}`,
+    `METODO: ${metodoPago}`
+  ];
+  for (const l of metaLines) {
+    const d = document.createElement('div');
+    d.textContent = l;
+    meta.appendChild(d);
+  }
+  paper.appendChild(meta);
+
+  const sep2 = document.createElement('div');
+  sep2.className = 'ticket-80mm-sep';
+  paper.appendChild(sep2);
+
+  const listWrap = document.createElement('div');
+  listWrap.className = 'ticket-80mm-totals';
+  for (const f of folios) {
+    const row = document.createElement('div');
+    row.className = 'ticket-80mm-total-row';
+    const num = `#${String(f?.numeroFolioConsecutivo || f?.id || '').padStart(4, '0')}`;
+    const cli = f?.clienteNombre || f?.nombreClienteOrden || 'Domicilio';
+    const l = document.createElement('span');
+    l.textContent = `${num} · ${cli}`;
+    const v = document.createElement('span');
+    v.textContent = formatMxn(f?.monto ?? f?.saldoPendiente ?? f?.total ?? 0);
+    row.append(l, v);
+    listWrap.appendChild(row);
+  }
+  const totalRow = document.createElement('div');
+  totalRow.className = 'ticket-80mm-total-row is-bold';
+  const tl = document.createElement('span');
+  tl.textContent = 'TOTAL ENTREGADO:';
+  const tv = document.createElement('span');
+  tv.textContent = formatMxn(totalEntregado);
+  totalRow.append(tl, tv);
+  listWrap.appendChild(totalRow);
+  paper.appendChild(listWrap);
+
+  const footer = document.createElement('div');
+  footer.className = 'ticket-80mm-center ticket-80mm-footer';
+  footer.innerHTML = '<div>_____________________________</div><div>FIRMA REPARTIDOR / CAJERA</div>';
+  paper.appendChild(footer);
+
+  const actions = document.createElement('div');
+  actions.className = 'ticket-preview-actions ticket-preview-no-print';
+  const printThermalBtn = document.createElement('button');
+  printThermalBtn.type = 'button';
+  printThermalBtn.className = 'btn btn-primary';
+  printThermalBtn.textContent = 'Imprimir en Térmica';
+  printThermalBtn.addEventListener('click', async () => {
+    printThermalBtn.disabled = true;
+    try {
+      const cfg = getCachedPrinterConfig();
+      const base64 = buildRepartoLiquidacionEscPosBase64({ folios, cajeroNombre, turnoId, metodoPago, fecha });
+      await dispatchEscPosBase64({ base64, cfg });
+      showToast('Comprobante de reparto enviado a impresora.', 'success');
     } catch {
       showToast('La impresora térmica no respondió.', 'error');
     } finally {

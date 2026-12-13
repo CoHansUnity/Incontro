@@ -217,6 +217,13 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     }
     pushBytes(NORMAL_SIZE);
     pushBytes(BOLD_OFF);
+  } else if (String(folio?.tipoCanal || folio?.canal || '').trim().toLowerCase() === 'mesa') {
+    pushBytes(ALIGN_CENTER);
+    pushBytes(BOLD_ON);
+    pushLine('*** MESA / COMER AQUI ***');
+    pushBytes(BOLD_OFF);
+    pushBytes(ALIGN_LEFT);
+    if (folio?.clienteNombre) pushLine(`CLIENTE: ${folio.clienteNombre}`);
   } else if (takeout) {
     pushBytes(ALIGN_CENTER);
     pushBytes(BOLD_ON);
@@ -338,7 +345,11 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     pushBytes(ESC_INIT);
     pushBytes(ALIGN_CENTER);
     pushBytes(BOLD_ON);
-    if (takeout) {
+    if (String(folio?.tipoCanal || folio?.canal || '').trim().toLowerCase() === 'mesa') {
+      pushBytes(DOUBLE_SIZE_ON);
+      pushLine('*** MESA / COMER AQUI ***');
+      pushBytes(NORMAL_SIZE);
+    } else if (takeout) {
       pushBytes(DOUBLE_SIZE_ON);
       pushLine('*** PARA LLEVAR ***');
       pushBytes(NORMAL_SIZE);
@@ -376,6 +387,75 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     pushLine();
   }
 
+  pushBytes(CUT_PAPER);
+  return bytesToBase64(new Uint8Array(out));
+}
+
+export function buildRepartoLiquidacionEscPosBase64({
+  folios = [],
+  cajeroNombre = 'Cajera',
+  turnoId = null,
+  metodoPago = 'Efectivo',
+  fecha = new Date().toISOString()
+} = {}) {
+  const out = [];
+  const pushBytes = (arr) => {
+    for (const b of arr) out.push(b);
+  };
+  const pushLine = (text = '') => {
+    const clean = sanitizeAscii(text);
+    for (let i = 0; i < clean.length; i++) {
+      out.push(clean.charCodeAt(i));
+    }
+    out.push(0x0a);
+  };
+
+  const dtStr = formatTicketDateTime(fecha);
+  const totalEntregado = folios.reduce((acc, f) => acc + Number(f?.monto ?? f?.saldoPendiente ?? f?.total ?? 0), 0);
+
+  pushBytes(ESC_INIT);
+  pushBytes(ALIGN_CENTER);
+  pushBytes(BOLD_ON);
+  pushBytes(DOUBLE_WIDTH_ON);
+  pushLine('INCONTRO');
+  pushBytes(NORMAL_SIZE);
+  pushLine('COMPROBANTE LIQUIDACION REPARTO');
+  pushBytes(BOLD_OFF);
+  pushBytes(ALIGN_LEFT);
+  pushLine('-'.repeat(LINE_WIDTH));
+  pushLine(`FECHA/HORA : ${dtStr}`);
+  if (turnoId) pushLine(`TURNO      : #${turnoId}`);
+  pushLine(`RECIBE CAJA: ${sanitizeAscii(cajeroNombre)}`);
+  pushLine(`METODO     : ${sanitizeAscii(metodoPago)}`);
+  pushLine('-'.repeat(LINE_WIDTH));
+  pushBytes(BOLD_ON);
+  pushLine('FOLIO  CLIENTE                     MONTO');
+  pushBytes(BOLD_OFF);
+  pushLine('-'.repeat(LINE_WIDTH));
+
+  for (const f of folios) {
+    const num = `#${String(f?.numeroFolioConsecutivo || f?.id || '').padStart(4, '0')}`;
+    const amt = formatMxn(f?.monto ?? f?.saldoPendiente ?? f?.total ?? 0);
+    const cliMax = Math.max(8, LINE_WIDTH - num.length - amt.length - 2);
+    const cli = sanitizeAscii(f?.clienteNombre || f?.nombreClienteOrden || 'Domicilio').slice(0, cliMax);
+    const left = `${num} ${cli}`;
+    const pad = Math.max(1, LINE_WIDTH - left.length - amt.length);
+    pushLine(`${left}${' '.repeat(pad)}${amt}`);
+  }
+
+  pushLine('-'.repeat(LINE_WIDTH));
+  pushBytes(BOLD_ON);
+  pushBytes(DOUBLE_WIDTH_ON);
+  pushLine(formatTotal('TOTAL ENTREGADO:', formatMxn(totalEntregado)));
+  pushBytes(NORMAL_SIZE);
+  pushBytes(BOLD_OFF);
+  pushLine();
+  pushLine();
+  pushBytes(ALIGN_CENTER);
+  pushLine('_______________________________');
+  pushLine('FIRMA REPARTIDOR / CAJERA');
+  pushLine();
+  pushLine();
   pushBytes(CUT_PAPER);
   return bytesToBase64(new Uint8Array(out));
 }

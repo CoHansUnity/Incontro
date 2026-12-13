@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="incontro_accent">#C85A32</color>
+    <color name="incontro_cream">#FAF8F5</color>
+    <color name="incontro_muted">#6B655D</color>
+    <color name="incontro_olive">#28351C</color>
+    <color name="incontro_surface">#FFFFFF</color>
+    <string name="app_name">Incontro Print Bridge</string>
+    <style name="Theme.IncontroPrintBridge" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/incontro_olive</item>
+        <item name="colorSecondary">@color/incontro_accent</item>
+        <item name="android:statusBarColor">@color/incontro_olive</item>
+    </style>
+</resources>

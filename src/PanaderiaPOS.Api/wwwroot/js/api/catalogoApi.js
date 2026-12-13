@@ -1,4 +1,4 @@
-import { apiDownloadBlob, apiRequest } from './httpClient.js?v=108';
+import { apiDownloadBlob, apiRequest } from './httpClient.js?v=109';
 
 export async function downloadExcelTemplate() {
   const blob = await apiDownloadBlob('/api/catalogo/plantilla-excel');
@@ -6,6 +6,18 @@ export async function downloadExcelTemplate() {
   const link = document.createElement('a');
   link.href = url;
   link.download = 'plantilla_catalogo_panaderia.xlsx';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function downloadCurrentCatalogExcel() {
+  const blob = await apiDownloadBlob('/api/catalogo/exportar-excel');
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'catalogo_vigente_incontro.xlsx';
   document.body.appendChild(link);
   link.click();
   link.remove();

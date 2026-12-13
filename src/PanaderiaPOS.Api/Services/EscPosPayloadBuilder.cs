@@ -44,6 +44,7 @@ public static class EscPosPayloadBuilder
         }
 
         bool isParaLlevar = IsTakeoutChannel(folio.TipoCanal);
+        bool isMesaComerAqui = string.Equals(folio.TipoCanal, "Mesa", StringComparison.OrdinalIgnoreCase);
         string folioNorm = $"#{folio.NumeroFolioConsecutivo:D4}";
         string fechaStr = folio.FechaCreacion.ToString("dd/MM/yyyy hh:mm:ss tt", CultureInfo.InvariantCulture);
         string cajero = string.IsNullOrWhiteSpace(cajeraNombre) ? "Cajera" : cajeraNombre.Trim();
@@ -114,6 +115,20 @@ public static class EscPosPayloadBuilder
             }
             WriteBytes(NormalSize);
             WriteBytes(BoldOff);
+        }
+        else if (isMesaComerAqui)
+        {
+            WriteBytes(AlignCenter);
+            WriteBytes(BoldOn);
+            WriteLine("*** MESA / COMER AQUI ***");
+            WriteBytes(BoldOff);
+            WriteBytes(AlignLeft);
+            if (!string.IsNullOrWhiteSpace(clienteOrden))
+            {
+                WriteBytes(BoldOn);
+                WriteLine($"CLIENTE: {clienteOrden}");
+                WriteBytes(BoldOff);
+            }
         }
         else if (isParaLlevar)
         {
@@ -363,6 +378,12 @@ public static class EscPosPayloadBuilder
             {
                 WriteBytes(DoubleSizeOn);
                 WriteLine("*** PASTELERIA ***");
+                WriteBytes(NormalSize);
+            }
+            else if (isMesaComerAqui)
+            {
+                WriteBytes(DoubleSizeOn);
+                WriteLine("*** MESA / COMER AQUI ***");
                 WriteBytes(NormalSize);
             }
             else if (isParaLlevar)
@@ -774,7 +795,7 @@ public static class EscPosPayloadBuilder
         }
 
         DateTime localDt = mov.FechaCreacion.Kind == DateTimeKind.Utc
-            ? mov.FechaCreacion.AddHours(-6)
+            ? TimeZoneInfo.ConvertTimeFromUtc(mov.FechaCreacion, TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time (Mexico)"))
             : mov.FechaCreacion;
         bool isEntrada = string.Equals(mov.Tipo, "Entrada", StringComparison.OrdinalIgnoreCase);
 
@@ -792,6 +813,8 @@ public static class EscPosPayloadBuilder
         WriteLine($"FOLIO VALE : #{mov.Id}");
         WriteLine($"FECHA/HORA : {localDt:dd/MM/yyyy HH:mm}");
         WriteLine($"CAJERA     : {mov.CajeroNombre}");
+        if (!string.IsNullOrWhiteSpace(mov.UsuarioAutorizaNombre))
+            WriteLine($"AUTORIZA   : {mov.UsuarioAutorizaNombre}");
         WriteLine(new string('-', LineWidth));
         WriteBytes(BoldOn);
         WriteBytes(DoubleWidthOn);

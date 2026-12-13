@@ -128,7 +128,7 @@ public sealed class CajaService
         if (reqId is not null)
         {
             const string existingSql = """
-                SELECT TOP 1 [Id], [TurnoId], [Tipo], [Monto], [Motivo], [CajeroId], [CajeroNombre], [FechaCreacion], [ClientRequestId]
+                SELECT TOP 1 [Id], [TurnoId], [Tipo], [Monto], [Motivo], [CajeroId], [CajeroNombre], [FechaCreacion], [ClientRequestId], [UsuarioAutorizaId], [UsuarioAutorizaNombre]
                 FROM [pos].[MovimientosCaja]
                 WHERE [ClientRequestId] = @ReqId;
                 """;
@@ -147,14 +147,31 @@ public sealed class CajaService
 
         TurnoCajaDto? openTurno = await GetOpenTurnoAsync(conn, ct);
 
+        int? usuarioAutorizaId = req.UsuarioAutorizaId;
+        string? usuarioAutorizaNombre = null;
+        if (usuarioAutorizaId.HasValue)
+        {
+            const string authSql = "SELECT [Nombre] FROM [admin].[Usuarios] WHERE [Id] = @Uid AND [Activo] = 1;";
+            await using var authCmd = new SqlCommand(authSql, conn);
+            authCmd.Parameters.AddWithValue("@Uid", usuarioAutorizaId.Value);
+            object? authObj = await authCmd.ExecuteScalarAsync(ct);
+            if (authObj is not null && authObj != DBNull.Value)
+            {
+                usuarioAutorizaNombre = Convert.ToString(authObj);
+            }
+        }
+        usuarioAutorizaNombre ??= cajeroNombre;
+        usuarioAutorizaId ??= cajeroId;
+
         const string insertSql = """
             INSERT INTO [pos].[MovimientosCaja] (
-                [TurnoId], [Tipo], [Monto], [Motivo], [CajeroId], [CajeroNombre], [ClientRequestId]
+                [TurnoId], [Tipo], [Monto], [Motivo], [CajeroId], [CajeroNombre], [ClientRequestId], [UsuarioAutorizaId], [UsuarioAutorizaNombre]
             )
             OUTPUT INSERTED.[Id], INSERTED.[TurnoId], INSERTED.[Tipo], INSERTED.[Monto], INSERTED.[Motivo],
-                   INSERTED.[CajeroId], INSERTED.[CajeroNombre], INSERTED.[FechaCreacion], INSERTED.[ClientRequestId]
+                   INSERTED.[CajeroId], INSERTED.[CajeroNombre], INSERTED.[FechaCreacion], INSERTED.[ClientRequestId],
+                   INSERTED.[UsuarioAutorizaId], INSERTED.[UsuarioAutorizaNombre]
             VALUES (
-                @TurnoId, @Tipo, @Monto, @Motivo, @CajeroId, @CajeroNombre, @ClientRequestId
+                @TurnoId, @Tipo, @Monto, @Motivo, @CajeroId, @CajeroNombre, @ClientRequestId, @UsuarioAutorizaId, @UsuarioAutorizaNombre
             );
             """;
 
@@ -168,6 +185,8 @@ public sealed class CajaService
             cmd.Parameters.AddWithValue("@CajeroId", cajeroId);
             cmd.Parameters.AddWithValue("@CajeroNombre", cajeroNombre);
             cmd.Parameters.AddWithValue("@ClientRequestId", (object?)reqId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@UsuarioAutorizaId", (object?)usuarioAutorizaId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@UsuarioAutorizaNombre", (object?)usuarioAutorizaNombre ?? DBNull.Value);
 
             await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
             await r.ReadAsync(ct);
@@ -233,7 +252,7 @@ public sealed class CajaService
         CancellationToken ct)
     {
         const string sql = """
-            SELECT [Id], [TurnoId], [Tipo], [Monto], [Motivo], [CajeroId], [CajeroNombre], [FechaCreacion], [ClientRequestId]
+            SELECT [Id], [TurnoId], [Tipo], [Monto], [Motivo], [CajeroId], [CajeroNombre], [FechaCreacion], [ClientRequestId], [UsuarioAutorizaId], [UsuarioAutorizaNombre]
             FROM [pos].[MovimientosCaja]
             WHERE (@TurnoId IS NOT NULL AND [TurnoId] = @TurnoId)
                OR (@TurnoId IS NULL AND [TurnoId] IS NULL AND CAST(([FechaCreacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @SinceLocal)
@@ -346,5 +365,7 @@ public sealed class CajaService
         r.GetInt32(5),
         r.GetString(6),
         r.GetDateTime(7),
-        r.IsDBNull(8) ? null : r.GetString(8));
+        r.IsDBNull(8) ? null : r.GetString(8),
+        r.FieldCount > 9 && !r.IsDBNull(9) ? r.GetInt32(9) : null,
+        r.FieldCount > 10 && !r.IsDBNull(10) ? r.GetString(10) : null);
 }

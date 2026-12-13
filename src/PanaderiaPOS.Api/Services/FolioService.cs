@@ -2425,6 +2425,7 @@ public sealed class FolioService
 
     private static string NormalizeCanal(string raw)
     {
+        if (string.Equals(raw, "Mesa", StringComparison.OrdinalIgnoreCase)) return "Mesa";
         if (string.Equals(raw, "Para Llevar", StringComparison.OrdinalIgnoreCase)) return "Para Llevar";
         if (string.Equals(raw, "Domicilio", StringComparison.OrdinalIgnoreCase)) return "Domicilio";
         return "Mostrador";

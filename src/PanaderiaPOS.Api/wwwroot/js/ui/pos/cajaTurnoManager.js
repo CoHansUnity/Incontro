@@ -2,6 +2,7 @@ export function createCajaTurnoManager({
   formatMxn,
   createLocalUuid,
   showToast,
+  requestOperatorPin,
   createDenominacionesCounter,
   fetchTurnoActual,
   abrirTurnoCaja,
@@ -28,6 +29,7 @@ export function createCajaTurnoManager({
   const movMontoInput = document.getElementById('caja-mov-monto');
   const movMotivoInput = document.getElementById('caja-mov-motivo');
   const movPrintLastBtn = document.getElementById('btn-caja-mov-print-last');
+  const movExportBtn = document.getElementById('btn-caja-mov-export');
   const movTbody = document.getElementById('caja-mov-tbody');
 
   let aperturaCounter = null;
@@ -139,16 +141,31 @@ export function createCajaTurnoManager({
     }
     for (const m of movs) {
       const tr = document.createElement('tr');
+      const isEntrada = String(m.tipo || '').toLowerCase() === 'entrada';
+      tr.className = isEntrada ? 'mov-row-entrada' : 'mov-row-salida';
+
       const hora = m.fechaCreacion
         ? new Date(m.fechaCreacion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
         : '—';
-      const tipoLabel = m.tipo === 'Entrada' ? '+ Entrada' : '- Salida';
-      const cells = [hora, tipoLabel, formatMxn(m.monto), m.motivo || '', m.cajeroNombre || 'Cajera'];
-      for (const text of cells) {
-        const td = document.createElement('td');
-        td.textContent = text;
-        tr.appendChild(td);
-      }
+      const horaTd = document.createElement('td');
+      horaTd.textContent = hora;
+
+      const tipoTd = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = `mov-tipo-badge ${isEntrada ? 'is-entrada' : 'is-salida'}`;
+      badge.textContent = isEntrada ? '+ Entrada' : '- Salida';
+      tipoTd.appendChild(badge);
+
+      const montoTd = document.createElement('td');
+      montoTd.textContent = formatMxn(m.monto);
+
+      const motivoTd = document.createElement('td');
+      motivoTd.textContent = m.motivo || '';
+
+      const authTd = document.createElement('td');
+      authTd.textContent = m.usuarioAutorizaNombre || m.cajeroNombre || 'Cajera';
+
+      tr.append(horaTd, tipoTd, montoTd, motivoTd, authTd);
       movTbody.appendChild(tr);
     }
   }
@@ -276,6 +293,42 @@ export function createCajaTurnoManager({
     }
   });
 
+  movExportBtn?.addEventListener('click', () => {
+    const movs = turnoActualCache?.movimientos || [];
+    if (!movs.length) {
+      showToast('No hay movimientos registrados en el turno actual para exportar.', 'info');
+      return;
+    }
+    const escCsv = (val) => `"${String(val ?? '').replaceAll('"', '""')}"`;
+    const header = ['Id', 'TurnoId', 'FechaHora', 'Tipo', 'Monto', 'Motivo', 'Cajero', 'Autorizo'];
+    const lines = [header.join(',')];
+    for (const m of movs) {
+      const fechaStr = m.fechaCreacion ? new Date(m.fechaCreacion).toLocaleString('es-MX') : '';
+      lines.push([
+        escCsv(m.id),
+        escCsv(m.turnoId ?? ''),
+        escCsv(fechaStr),
+        escCsv(m.tipo),
+        Number(m.monto || 0).toFixed(2),
+        escCsv(m.motivo || ''),
+        escCsv(m.cajeroNombre || ''),
+        escCsv(m.usuarioAutorizaNombre || m.cajeroNombre || '')
+      ].join(','));
+    }
+    const csvContent = `\uFEFF${lines.join('\r\n')}`;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const turnoTag = turnoActualCache?.turno?.id ? `turno_${turnoActualCache.turno.id}` : 'actual';
+    a.download = `movimientos_caja_${turnoTag}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Movimientos exportados a Excel (CSV UTF-8).', 'success');
+  });
+
   movForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const monto = Number(movMontoInput?.value || 0);
@@ -290,10 +343,24 @@ export function createCajaTurnoManager({
       return;
     }
 
+    let usuarioAutorizaId = null;
+    if (typeof requestOperatorPin === 'function') {
+      const operatorPin = await requestOperatorPin({
+        titulo: 'Confirma tu PIN para registrar movimiento de caja',
+        subtitulo: `${activeMovTipo} de ${formatMxn(monto)}`
+      });
+      if (!operatorPin) {
+        showToast('Confirmación de PIN cancelada.', 'info');
+        return;
+      }
+      usuarioAutorizaId = operatorPin.usuarioId ?? null;
+    }
+
     const payload = {
       tipo: activeMovTipo,
       monto,
       motivo,
+      usuarioAutorizaId,
       clientRequestId: createLocalUuid()
     };
 

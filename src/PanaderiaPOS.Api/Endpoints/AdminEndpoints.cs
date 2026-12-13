@@ -249,7 +249,7 @@ public static class AdminEndpoints
                 ISNULL(SUM([Subtotal]), 0) AS Ingresos,
                 COUNT(1) AS Ordenes,
                 COUNT(DISTINCT COALESCE(CAST([ClienteId] AS NVARCHAR(20)), NULLIF(LTRIM(RTRIM([ClienteNombre])), N''))) AS Clientes,
-                ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                ISNULL(SUM(CASE WHEN [TipoCanal] IN (N'Mostrador', N'Mesa') THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
                 ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio,
                 ISNULL(SUM(CASE WHEN [Estado] <> N'Pagada' THEN [Anticipo] ELSE 0 END), 0) AS AnticiposPendientes
             FROM [pos].[Folios]
@@ -301,7 +301,7 @@ public static class AdminEndpoints
                         WHEN DATEPART(HOUR, [FechaCreacion]) >= 21 THEN 7
                         ELSE (DATEPART(HOUR, [FechaCreacion]) - 7) / 2
                     END AS Bucket,
-                    ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                    ISNULL(SUM(CASE WHEN [TipoCanal] IN (N'Mostrador', N'Mesa') THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
                     ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio
                 FROM [pos].[Folios]
                 WHERE [Estado] <> N'Cancelada'
@@ -340,7 +340,7 @@ public static class AdminEndpoints
             const string sqlMonths = """
                 SELECT
                     MONTH([FechaCreacion]) AS Mes,
-                    ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                    ISNULL(SUM(CASE WHEN [TipoCanal] IN (N'Mostrador', N'Mesa') THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
                     ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio
                 FROM [pos].[Folios]
                 WHERE [Estado] <> N'Cancelada'
@@ -369,7 +369,7 @@ public static class AdminEndpoints
         const string sqlDays = """
             SELECT
                 CAST([FechaCreacion] AS DATE) AS Dia,
-                ISNULL(SUM(CASE WHEN [TipoCanal] = N'Mostrador' THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
+                ISNULL(SUM(CASE WHEN [TipoCanal] IN (N'Mostrador', N'Mesa') THEN [Subtotal] ELSE 0 END), 0) AS Mostrador,
                 ISNULL(SUM(CASE WHEN [TipoCanal] = N'Domicilio' THEN [Subtotal] ELSE 0 END), 0) AS Domicilio
             FROM [pos].[Folios]
             WHERE [Estado] <> N'Cancelada'

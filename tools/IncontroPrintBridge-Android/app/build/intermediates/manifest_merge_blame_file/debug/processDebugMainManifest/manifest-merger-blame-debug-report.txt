@@ -1,0 +1,194 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="mx.com.reactor5.incontro.printbridge"
+4    android:versionCode="2"
+5    android:versionName="1.1.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:4:5-67
+11-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:5:5-79
+12-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:5:22-76
+13    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+13-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:6:5-77
+13-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:6:22-74
+14    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+14-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:7:5-87
+14-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:7:22-84
+15    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+15-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:8:5-81
+15-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:8:22-78
+16    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+16-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:9:5-77
+16-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:9:22-74
+17
+18    <permission
+18-->[androidx.core:core:1.13.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
+19        android:name="mx.com.reactor5.incontro.printbridge.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+19-->[androidx.core:core:1.13.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
+20        android:protectionLevel="signature" />
+20-->[androidx.core:core:1.13.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
+21
+22    <uses-permission android:name="mx.com.reactor5.incontro.printbridge.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+22-->[androidx.core:core:1.13.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
+22-->[androidx.core:core:1.13.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
+23
+24    <application
+24-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:11:5-51:19
+25        android:allowBackup="true"
+25-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:12:9-35
+26        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+26-->[androidx.core:core:1.13.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
+27        android:debuggable="true"
+28        android:extractNativeLibs="false"
+29        android:label="@string/app_name"
+29-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:13:9-41
+30        android:supportsRtl="true"
+30-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:14:9-35
+31        android:theme="@style/Theme.IncontroPrintBridge"
+31-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:15:9-57
+32        android:usesCleartextTraffic="true" >
+32-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:16:9-44
+33        <activity
+33-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:18:9-34:20
+34            android:name="mx.com.reactor5.incontro.printbridge.MainActivity"
+34-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:19:13-41
+35            android:exported="true"
+35-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:20:13-36
+36            android:launchMode="singleTask" >
+36-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:21:13-44
+37            <intent-filter>
+37-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:22:13-25:29
+38                <action android:name="android.intent.action.MAIN" />
+38-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:23:17-69
+38-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:23:25-66
+39
+40                <category android:name="android.intent.category.LAUNCHER" />
+40-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:24:17-77
+40-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:24:27-74
+41            </intent-filter>
+42            <intent-filter>
+42-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:26:13-33:29
+43                <action android:name="android.intent.action.VIEW" />
+43-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:27:17-69
+43-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:27:25-66
+44
+45                <category android:name="android.intent.category.DEFAULT" />
+45-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:28:17-76
+45-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:28:27-73
+46                <category android:name="android.intent.category.BROWSABLE" />
+46-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:29:17-78
+46-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:29:27-75
+47
+48                <data
+48-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:30:17-32:43
+49                    android:host="wake"
+49-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:32:21-40
+50                    android:scheme="incontroprint" />
+50-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:31:21-51
+51            </intent-filter>
+52        </activity>
+53
+54        <service
+54-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:36:9-40:56
+55            android:name="mx.com.reactor5.incontro.printbridge.PrintBridgeService"
+55-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:37:13-47
+56            android:enabled="true"
+56-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:38:13-35
+57            android:exported="false"
+57-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:39:13-37
+58            android:foregroundServiceType="dataSync" />
+58-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:40:13-53
+59
+60        <receiver
+60-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:42:9-50:20
+61            android:name="mx.com.reactor5.incontro.printbridge.BootReceiver"
+61-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:43:13-41
+62            android:enabled="true"
+62-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:44:13-35
+63            android:exported="true" >
+63-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:45:13-36
+64            <intent-filter>
+64-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:46:13-49:29
+65                <action android:name="android.intent.action.BOOT_COMPLETED" />
+65-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:47:17-79
+65-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:47:25-76
+66                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+66-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:48:17-82
+66-->C:\Users\Administrator\Documents\Incontro\tools\IncontroPrintBridge-Android\app\src\main\AndroidManifest.xml:48:25-79
+67            </intent-filter>
+68        </receiver>
+69
+70        <provider
+70-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Administrator\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+71            android:name="androidx.startup.InitializationProvider"
+71-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Administrator\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+72            android:authorities="mx.com.reactor5.incontro.printbridge.androidx-startup"
+72-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Administrator\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+73            android:exported="false" >
+73-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Administrator\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+74            <meta-data
+74-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Administrator\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+75                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+75-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Administrator\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+76                android:value="androidx.startup" />
+76-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Administrator\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+77            <meta-data
+77-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\Administrator\.gradle\caches\8.9\transforms\64df9306e28eb24aa644527ba1e28127\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:29:13-31:52
+78                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+78-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\Administrator\.gradle\caches\8.9\transforms\64df9306e28eb24aa644527ba1e28127\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:30:17-78
+79                android:value="androidx.startup" />
+79-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\Administrator\.gradle\caches\8.9\transforms\64df9306e28eb24aa644527ba1e28127\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:31:17-49
+80            <meta-data
+80-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+81                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+81-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+82                android:value="androidx.startup" />
+82-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+83        </provider>
+84
+85        <receiver
+85-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+86            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+86-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+87            android:directBootAware="false"
+87-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+88            android:enabled="true"
+88-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+89            android:exported="true"
+89-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+90            android:permission="android.permission.DUMP" >
+90-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+91            <intent-filter>
+91-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+92                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+92-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+92-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+93            </intent-filter>
+94            <intent-filter>
+94-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+95                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+95-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+95-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+96            </intent-filter>
+97            <intent-filter>
+97-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+98                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+98-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+98-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+99            </intent-filter>
+100            <intent-filter>
+100-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+101                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+101-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+101-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\Administrator\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+102            </intent-filter>
+103        </receiver>
+104    </application>
+105
+106</manifest>

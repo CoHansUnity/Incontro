@@ -9,7 +9,9 @@ public sealed record MovimientoCajaDto(
     int CajeroId,
     string CajeroNombre,
     DateTime FechaCreacion,
-    string? ClientRequestId);
+    string? ClientRequestId,
+    int? UsuarioAutorizaId = null,
+    string? UsuarioAutorizaNombre = null);
 
 public sealed record TurnoCajaDto(
     int Id,
@@ -59,7 +61,8 @@ public sealed record CrearMovimientoCajaRequest(
     string Tipo,
     decimal Monto,
     string Motivo,
-    string? ClientRequestId);
+    string? ClientRequestId,
+    int? UsuarioAutorizaId = null);
 
 public sealed record CrearMovimientoCajaResponse(
     MovimientoCajaDto Movimiento,

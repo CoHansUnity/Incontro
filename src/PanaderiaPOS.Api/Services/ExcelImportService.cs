@@ -37,6 +37,46 @@ public sealed class ExcelImportService
         return ms.ToArray();
     }
 
+    public async Task<byte[]> ExportCatalogExcelAsync(CancellationToken cancellationToken = default)
+    {
+        using var workbook = new XLWorkbook();
+        IXLWorksheet sheet = workbook.Worksheets.Add("Productos");
+        string[] headers = ["Codigo", "Nombre", "Precio", "Categoria", "AreaImpresion", "PrecioAbierto", "Activo"];
+        WriteStyledHeaderRow(sheet, headers);
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(cancellationToken);
+
+        const string sql = """
+            SELECT p.[Codigo], p.[Nombre], p.[Precio], c.[Nombre] AS Categoria,
+                   c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo]
+            FROM [pos].[Productos] p
+            INNER JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
+            ORDER BY c.[Orden] ASC, c.[Nombre] ASC, p.[Nombre] ASC;
+            """;
+
+        await using var cmd = new SqlCommand(sql, conn);
+        await using SqlDataReader r = await cmd.ExecuteReaderAsync(cancellationToken);
+        int row = 2;
+        while (await r.ReadAsync(cancellationToken))
+        {
+            sheet.Cell(row, 1).Value = r.GetString(0);
+            sheet.Cell(row, 2).Value = r.GetString(1);
+            sheet.Cell(row, 3).Value = r.GetDecimal(2);
+            sheet.Cell(row, 3).Style.NumberFormat.Format = "0.00";
+            sheet.Cell(row, 4).Value = r.GetString(3);
+            sheet.Cell(row, 5).Value = r.GetString(4);
+            sheet.Cell(row, 6).Value = r.GetBoolean(5) ? "SI" : "NO";
+            sheet.Cell(row, 7).Value = r.GetBoolean(6) ? "SI" : "NO";
+            row++;
+        }
+
+        sheet.Columns().AdjustToContents();
+        using var ms = new MemoryStream();
+        workbook.SaveAs(ms);
+        return ms.ToArray();
+    }
+
     public async Task<ExcelImportSummary> ImportExcelAsync(
         Stream fileStream,
         string usuario,
@@ -109,8 +149,15 @@ public sealed class ExcelImportService
         int colPrecio = cols["precio"];
         int colCategoria = isNativePosFormat ? cols["grupodeproductos"] : cols["categoria"];
         int colCodigo = isNativePosFormat ? cols.GetValueOrDefault("clave") : cols.GetValueOrDefault("codigo");
-        int colDestino = isNativePosFormat ? cols.GetValueOrDefault("zona") : cols.GetValueOrDefault("destinoimpresion");
-        int colAbierto = cols.GetValueOrDefault("esprecioabierto");
+        int colDestino = isNativePosFormat
+            ? cols.GetValueOrDefault("zona")
+            : (cols.GetValueOrDefault("destinoimpresion") > 0
+                ? cols.GetValueOrDefault("destinoimpresion")
+                : cols.GetValueOrDefault("areaimpresion"));
+        int colAbierto = cols.GetValueOrDefault("esprecioabierto") > 0
+            ? cols.GetValueOrDefault("esprecioabierto")
+            : cols.GetValueOrDefault("precioabierto");
+        int colActivo = cols.GetValueOrDefault("activo");
         int colModificador = cols.GetValueOrDefault("modificador");
 
         int created = 0;
@@ -129,6 +176,8 @@ public sealed class ExcelImportService
             string codigo = colCodigo > 0 ? CleanLeadingApostrophe(xlRow.Cell(colCodigo).GetString()) : string.Empty;
             string destino = colDestino > 0 ? xlRow.Cell(colDestino).GetString().Trim() : string.Empty;
             string rawAbierto = colAbierto > 0 ? xlRow.Cell(colAbierto).GetString().Trim() : "NO";
+            string rawActivo = colActivo > 0 ? xlRow.Cell(colActivo).GetString().Trim() : "SI";
+            bool activo = string.IsNullOrWhiteSpace(rawActivo) || IsTruthy(rawActivo);
             string modificador = colModificador > 0 ? xlRow.Cell(colModificador).GetString().Trim().ToLowerInvariant() : string.Empty;
 
             if (isNativePosFormat && string.Equals(categoria, "INVALIDO", StringComparison.OrdinalIgnoreCase))
@@ -189,7 +238,7 @@ public sealed class ExcelImportService
                         [CategoriaId] = @CategoriaId,
                         [EsPrecioAbierto] = @EsPrecioAbierto,
                         [Icono] = COALESCE(@Icono, [Icono]),
-                        [Activo] = 1
+                        [Activo] = @Activo
                     WHERE [Id] = @Id;
                     """;
 
@@ -201,6 +250,7 @@ public sealed class ExcelImportService
                     cmd.Parameters.AddWithValue("@CategoriaId", categoriaId);
                     cmd.Parameters.AddWithValue("@EsPrecioAbierto", esPrecioAbierto);
                     cmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Activo", activo);
                     await cmd.ExecuteNonQueryAsync(ct);
                 }
 

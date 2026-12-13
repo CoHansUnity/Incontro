@@ -1,25 +1,26 @@
-import { logoutSession } from '../api/authApi.js?v=108';
+import { logoutSession } from '../api/authApi.js?v=109';
 import {
   createProducto,
+  downloadCurrentCatalogExcel,
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile,
   updateCategoriaOrden
-} from '../api/catalogoApi.js?v=108';
-import { apiRequest } from '../api/httpClient.js?v=108';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=108';
-import { mountAdminClientesPanel } from './clientesView.js?v=108';
-import { mountAdminCortesPanel } from './cortesView.js?v=108';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=108';
-import { mountMovimientosView } from './movimientosView.js?v=108';
-import { mountSoporteView } from './soporteView.js?v=108';
-import { mountTerminalesSection } from './terminalesSection.js?v=108';
-import { mountImpresorasSection } from './impresorasSection.js?v=108';
-import { mountReportesAdminPanel } from './reportesView.js?v=108';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=108';
-import { showToast } from './toast.js?v=108';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=108';
-import { createTablePagination } from '../utils/tablePagination.js?v=108';
+} from '../api/catalogoApi.js?v=109';
+import { apiRequest } from '../api/httpClient.js?v=109';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=109';
+import { mountAdminClientesPanel } from './clientesView.js?v=109';
+import { mountAdminCortesPanel } from './cortesView.js?v=109';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=109';
+import { mountMovimientosView } from './movimientosView.js?v=109';
+import { mountSoporteView } from './soporteView.js?v=109';
+import { mountTerminalesSection } from './terminalesSection.js?v=109';
+import { mountImpresorasSection } from './impresorasSection.js?v=109';
+import { mountReportesAdminPanel } from './reportesView.js?v=109';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=109';
+import { showToast } from './toast.js?v=109';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=109';
+import { createTablePagination } from '../utils/tablePagination.js?v=109';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -430,6 +431,15 @@ export async function renderAdminView(container, session, onLogout) {
       showToast('Plantilla Excel descargada', 'success');
     } catch (err) {
       showToast(err.message || 'Error al descargar plantilla', 'error');
+    }
+  });
+
+  document.getElementById('btn-download-catalog-excel')?.addEventListener('click', async () => {
+    try {
+      await downloadCurrentCatalogExcel();
+      showToast('Catálogo vigente descargado en Excel.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Error al descargar catálogo actual', 'error');
     }
   });
 

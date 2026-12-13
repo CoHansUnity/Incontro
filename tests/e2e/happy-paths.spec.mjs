@@ -247,7 +247,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     const resMesa = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
     expect(resMesa.status()).toBe(201);
     const bodyMesa = await resMesa.json();
-    expect(bodyMesa.tipoCanal || bodyMesa.canal).toBe('Mesa');
+    expect(bodyMesa.folio?.tipoCanal || bodyMesa.folio?.canal || bodyMesa.tipoCanal).toBe('Mesa');
     await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
     await page.locator('#btn-sale-view-receipt').click();
     await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
@@ -308,6 +308,9 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     // Validar fix v95: barra flotante oculta y modal cerrado al quedar 0 pendientes
     await expect(page.locator('#bulk-bar-modal')).toBeHidden({ timeout: 10000 });
     await expect(page.locator('#pending-balances-modal')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#ticket-preview-modal')).toContainText('COMPROBANTE LIQUIDACION REPARTO');
+    await closeTicketPreviewIfOpen();
   });
 
   test('5. Pasteles para Eventos: alta con anticipo ($200) y liquidación de saldo ($300)', async () => {

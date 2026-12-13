@@ -4147,7 +4147,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       await refreshFacturasBadge();
       const count = res?.liquidadasCount ?? pendings.length;
       showToast(`${count} orden(es) liquidada(s) en Efectivo de forma atómica.`, 'success');
-      void printOrPreviewRepartoLiquidacion(
+      await printOrPreviewRepartoLiquidacion(
         pendings.map((f) => ({
           id: f.id,
           numeroFolioConsecutivo: f.numeroFolioConsecutivo,
@@ -4433,7 +4433,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         const wasEnRuta = String(cpmFolio?.estado || '').toLowerCase() === 'enruta' ||
           String(cpmFolio?.tipoCanal || cpmFolio?.canal || '').toLowerCase() === 'domicilio';
         if (wasEnRuta) {
-          void printOrPreviewRepartoLiquidacion([{
+          await printOrPreviewRepartoLiquidacion([{
             id: updated.id,
             numeroFolioConsecutivo: updated.numeroFolioConsecutivo,
             clienteNombre: updated.nombreClienteOrden || updated.clienteNombre || cpmFolio?.clienteNombre || 'Domicilio',

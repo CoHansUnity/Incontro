@@ -242,6 +242,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await page.locator('#btn-confirm-folio').click();
     await expect(page.locator('#btn-step1-mesa')).toBeVisible({ timeout: 5000 });
     await page.locator('#btn-step1-mesa').click();
+    await page.locator('#pos-payment-methods button[data-method="Efectivo"]').click();
+    await page.locator('#pos-cash-received').fill('30');
     const resMesa = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
     expect(resMesa.status()).toBe(201);
     const bodyMesa = await resMesa.json();

@@ -11,7 +11,7 @@ namespace PanaderiaPOS.Api.Services;
 /// </summary>
 public sealed class FolioService
 {
-    private static readonly HashSet<string> ValidCanales = new(StringComparer.OrdinalIgnoreCase) { "Mostrador", "Para Llevar", "Domicilio" };
+    private static readonly HashSet<string> ValidCanales = new(StringComparer.OrdinalIgnoreCase) { "Mostrador", "Mesa", "Para Llevar", "Domicilio" };
     private static readonly HashSet<string> ValidMetodosPago = new(StringComparer.OrdinalIgnoreCase)
     {
         "Efectivo", "Transferencia", "Tarjeta", "Cargo a Nómina", "Cargo a Nomina", "Crédito", "Credito"
@@ -31,7 +31,7 @@ public sealed class FolioService
         CancellationToken ct = default)
     {
         if (!ValidCanales.Contains(req.TipoCanal))
-            throw new ArgumentException("TipoCanal debe ser 'Mostrador', 'Para Llevar' o 'Domicilio'.");
+            throw new ArgumentException("TipoCanal debe ser 'Mostrador', 'Mesa', 'Para Llevar' o 'Domicilio'.");
 
         if (req.Detalles is null || req.Detalles.Count == 0)
             throw new ArgumentException("El folio debe contener al menos una línea de detalle.");

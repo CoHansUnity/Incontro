@@ -98,13 +98,8 @@ export function createCajaTurnoManager({
     isMandatoryApertura = true;
     btnCloseApertura?.classList.add('hidden');
     if (aperturaFondoPrevioEl) {
-      const sugerido = data?.fondoSugeridoCorteAnterior;
-      if (sugerido !== null && sugerido !== undefined && Number.isFinite(Number(sugerido))) {
-        aperturaFondoPrevioEl.textContent = `Fondo dejado en Corte Z anterior: ${formatMxn(Number(sugerido))}`;
-        aperturaFondoPrevioEl.classList.remove('hidden');
-      } else {
-        aperturaFondoPrevioEl.classList.add('hidden');
-      }
+      aperturaFondoPrevioEl.textContent = 'Cada turno inicia en $0.00 (sin arrastre de fondo anterior).';
+      aperturaFondoPrevioEl.classList.remove('hidden');
     }
     aperturaCounter?.reset(0);
     if (aperturaNotaInput) aperturaNotaInput.value = '';

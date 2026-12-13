@@ -309,9 +309,9 @@ public sealed class CajaService
         decimal efectivoEsperado = fondoInicial + ventasEfectivo + totalEntradas - totalSalidas;
 
         int? ultimoCorteZId = null;
-        decimal? fondoSugeridoCorteAnterior = null;
+        decimal? fondoSugeridoCorteAnterior = turno is null ? 0m : null;
         const string lastZSql = """
-            SELECT TOP 1 [Id], [FondoSalidaContado]
+            SELECT TOP 1 [Id]
             FROM [pos].[CortesCaja]
             WHERE [TipoCorte] = 'Z'
             ORDER BY [FechaCorte] DESC, [Id] DESC;
@@ -322,10 +322,6 @@ public sealed class CajaService
             if (await zr.ReadAsync(ct))
             {
                 ultimoCorteZId = zr.GetInt32(0);
-                if (turno is null && !zr.IsDBNull(1))
-                {
-                    fondoSugeridoCorteAnterior = zr.GetDecimal(1);
-                }
             }
         }
 

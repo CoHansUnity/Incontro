@@ -67,6 +67,12 @@ public static class EscPosPayloadBuilder
         WriteLine(new string('-', LineWidth));
 
         WriteLine($"FOLIO: {folioNorm}");
+        if (folio.FolioOrigenId.HasValue)
+        {
+            WriteBytes(BoldOn);
+            WriteLine($"REEMPLAZA FOLIO #{folio.FolioOrigenId.Value}");
+            WriteBytes(BoldOff);
+        }
         WriteLine($"FECHA: {fechaStr}");
         WriteLine($"CAJERO: {cajero}");
         if (!string.IsNullOrWhiteSpace(folio.TomadoPorNombre))
@@ -373,6 +379,12 @@ public static class EscPosPayloadBuilder
 
             WriteBytes(AlignLeft);
             WriteLine($"ESTACION: {station}   FOLIO: {folioNorm}");
+            if (folio.FolioOrigenId.HasValue)
+            {
+                WriteBytes(BoldOn);
+                WriteLine($"REEMPLAZA FOLIO #{folio.FolioOrigenId.Value}");
+                WriteBytes(BoldOff);
+            }
             WriteLine($"FECHA: {fechaStr}");
             WriteLine($"CAJERO: {cajero}");
             if (!string.IsNullOrWhiteSpace(clienteOrden))

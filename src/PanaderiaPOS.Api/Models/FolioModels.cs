@@ -40,7 +40,10 @@ public sealed record CreateFolioRequest(
     decimal? PorcentajeDescuento = null,
     IReadOnlyList<FolioPagoInput>? Pagos = null,
     string? NombreClienteOrden = null,
-    int? UsuarioVendedorId = null);
+    int? UsuarioVendedorId = null,
+    int? FolioOrigenId = null,
+    string? MotivoEdicion = null,
+    int? UsuarioEditaId = null);
 
 public sealed record FolioPagoInput(
     string MetodoPago,
@@ -221,7 +224,12 @@ public sealed record FolioDto(
     int? UsuarioVendedorId = null,
     string? VendedorNombre = null,
     bool ValidadoPorCaja = true,
-    string? MetodoPagoReportado = null);
+    string? MetodoPagoReportado = null,
+    int? FolioOrigenId = null,
+    int? FolioReemplazoId = null,
+    string? MotivoEdicion = null,
+    string? UsuarioEditaNombre = null,
+    DateTime? FechaEdicion = null);
 
 public sealed record ConfirmarEntregaResponse(
     FolioDto Folio,
@@ -277,7 +285,18 @@ public sealed record FolioRecienteDto(
     int? UsuarioVendedorId = null,
     string? VendedorNombre = null,
     bool ValidadoPorCaja = true,
-    string? MetodoPagoReportado = null);
+    string? MetodoPagoReportado = null,
+    int? FolioOrigenId = null,
+    int? FolioReemplazoId = null,
+    string? MotivoEdicion = null,
+    string? UsuarioEditaNombre = null,
+    DateTime? FechaEdicion = null);
+
+public sealed record BuscarFoliosResponse(
+    int TotalCount,
+    int Page,
+    int PageSize,
+    IReadOnlyList<FolioRecienteDto> Items);
 
 public sealed record BancoDto(
     int Id,

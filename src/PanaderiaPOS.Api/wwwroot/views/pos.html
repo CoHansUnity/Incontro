@@ -94,6 +94,7 @@
           <button id="btn-switch-cashier" type="button" class="btn-switch-cashier" title="Cambiar cajera sin perder la comanda">Cambiar PIN</button>
         </div>
         <div class="pos-status-group">
+          <button id="btn-buscar-tickets" type="button" class="btn-recent-tickets" title="Buscar tickets por periodo y editar">Buscar Tickets</button>
           <button id="btn-validar-pagos" type="button" class="btn-validar-pagos" title="Validar pagos tomados por Toma de Órdenes">
             <span>Validar Pagos</span>
             <span id="badge-validar-pagos" class="caja-val-badge hidden">0</span>
@@ -139,6 +140,7 @@
         <h3 class="card-title">Notas en Ruta y Pendientes (Hoy y Abiertas)</h3>
         <div class="form-inline">
           <span class="card-subtitle">Mantén presionada una orden (0.5s) para selección múltiple</span>
+          <button id="btn-enruta-buscar-tickets" type="button" class="btn btn-secondary btn-sm">Buscar Tickets</button>
           <button id="btn-refresh-folios" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
         </div>
       </div>
@@ -207,6 +209,10 @@
         </div>
       </div>
 
+      <div id="pos-edit-banner" class="pos-edit-banner hidden" role="status">
+        <span id="pos-edit-banner-text">Modo Edición: Reemplazando Folio #0000</span>
+        <button id="btn-cancel-pos-edit" type="button" class="btn btn-secondary btn-xs">Cancelar edición</button>
+      </div>
       <div id="client-debt-alert" class="client-debt-alert hidden" role="status"></div>
     </div>
 

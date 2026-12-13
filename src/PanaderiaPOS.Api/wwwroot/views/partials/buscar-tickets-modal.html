@@ -1,0 +1,84 @@
+<div id="buscar-tickets-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bt-modal-title">
+  <div class="modal-card bt-modal-card">
+    <div class="bt-header">
+      <div>
+        <h3 id="bt-modal-title" class="bt-title">Buscar y Auditar Tickets</h3>
+        <p class="bt-subtitle">Consulta tickets por periodo, revisa trazabilidad de reemplazos o edita un ticket</p>
+      </div>
+      <button id="btn-bt-close" type="button" class="btn-modal-close" aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="bt-filters-bar">
+      <div class="bt-quick-ranges" role="group" aria-label="Rangos rápidos">
+        <button type="button" class="btn btn-secondary btn-xs bt-range-btn" data-range="today">Hoy</button>
+        <button type="button" class="btn btn-secondary btn-xs bt-range-btn" data-range="yesterday">Ayer</button>
+        <button type="button" class="btn btn-secondary btn-xs bt-range-btn" data-range="7days">Últimos 7 días</button>
+      </div>
+
+      <div class="bt-inputs-row">
+        <label class="bt-field">
+          <span>Desde</span>
+          <input id="bt-desde" type="date" class="input-compact" />
+        </label>
+        <label class="bt-field">
+          <span>Hasta</span>
+          <input id="bt-hasta" type="date" class="input-compact" />
+        </label>
+        <label class="bt-field bt-field-grow">
+          <span>Folio o cliente</span>
+          <input id="bt-search-q" type="search" class="input-compact" placeholder="Núm. folio, cliente u orden..." autocomplete="off" />
+        </label>
+        <label class="bt-field">
+          <span>Estado</span>
+          <select id="bt-estado-select" class="input-compact">
+            <option value="">Todos</option>
+            <option value="Pagada">Pagada</option>
+            <option value="Reemplazada">Reemplazada</option>
+            <option value="Cancelada">Cancelada</option>
+            <option value="EnRuta">EnRuta</option>
+            <option value="PendienteValidacionCaja">PendienteValidacionCaja</option>
+          </select>
+        </label>
+        <button id="btn-bt-search" type="button" class="btn btn-primary btn-sm btn-auto">Buscar</button>
+      </div>
+    </div>
+
+    <div id="bt-edit-reason-box" class="bt-edit-reason-box hidden" role="region" aria-label="Motivo de edición">
+      <div class="bt-edit-reason-head">
+        <strong id="bt-edit-target-label">Editar Folio #0000</strong>
+        <button id="btn-bt-cancel-reason" type="button" class="btn btn-secondary btn-xs">Cancelar</button>
+      </div>
+      <p class="bt-edit-reason-hint">El ticket original quedará marcado como <strong>Reemplazada</strong> y se emitirá un nuevo folio con tu corrección.</p>
+      <div class="bt-edit-reason-row">
+        <input id="bt-edit-motivo-input" type="text" maxlength="300" class="input-compact" placeholder="Motivo obligatorio de edición (mín. 5 caracteres)..." />
+        <button id="btn-bt-confirm-reason" type="button" class="btn btn-primary btn-sm btn-auto">Continuar con PIN</button>
+      </div>
+      <div id="bt-edit-reason-error" class="bt-edit-reason-error hidden" role="alert"></div>
+    </div>
+
+    <div class="audit-folios-scroll bt-table-scroll">
+      <table class="data-table bt-table">
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Fecha</th>
+            <th>Cliente / Orden</th>
+            <th>Estado</th>
+            <th>Trazabilidad / Motivo</th>
+            <th>Total</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="bt-results-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="bt-pagination">
+      <span id="bt-page-info" class="bt-page-info">Mostrando 0 de 0</span>
+      <div class="bt-page-btns">
+        <button id="btn-bt-prev" type="button" class="btn btn-secondary btn-xs">Anterior</button>
+        <button id="btn-bt-next" type="button" class="btn btn-secondary btn-xs">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</div>

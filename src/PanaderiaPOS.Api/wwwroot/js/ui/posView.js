@@ -1,8 +1,8 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=107';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=107';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=107';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=107';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=107';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=108';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=108';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=108';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=108';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=108';
 import {
   dispatchEscPosBase64,
   getCachedPrinterConfig,
@@ -11,27 +11,28 @@ import {
   printFolioByConfig,
   triggerAndroidBridgeWakeIntent,
   wakeAndWaitAndroidBridge
-} from '../services/printClient.js?v=107';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=107';
-import { sqliteClient } from '../offline/sqliteClient.js?v=107';
-import { syncQueue } from '../offline/syncQueue.js?v=107';
-import { CartManager } from './cartManager.js?v=107';
-import { mountPosCortesPanel } from './cortesView.js?v=107';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=107';
-import { createOpenPriceNumpadController } from './numpadController.js?v=107';
-import { mountSoporteView } from './soporteView.js?v=107';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=107';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=107';
-import { showToast } from './toast.js?v=107';
-import { uiModal } from './uiModal.js?v=107';
-import { requestOperatorPin } from './pinPadModal.js?v=107';
-import { createCajaValidacionView } from './cajaValidacionView.js?v=107';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=107';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=107';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=107';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=107';
-import { createModifiersModal } from './pos/modifiersModal.js?v=107';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=107';
+} from '../services/printClient.js?v=108';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=108';
+import { sqliteClient } from '../offline/sqliteClient.js?v=108';
+import { syncQueue } from '../offline/syncQueue.js?v=108';
+import { CartManager } from './cartManager.js?v=108';
+import { mountPosCortesPanel } from './cortesView.js?v=108';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=108';
+import { createOpenPriceNumpadController } from './numpadController.js?v=108';
+import { mountSoporteView } from './soporteView.js?v=108';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=108';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=108';
+import { showToast } from './toast.js?v=108';
+import { uiModal } from './uiModal.js?v=108';
+import { requestOperatorPin } from './pinPadModal.js?v=108';
+import { createCajaValidacionView } from './cajaValidacionView.js?v=108';
+import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=108';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=108';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=108';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=108';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=108';
+import { createModifiersModal } from './pos/modifiersModal.js?v=108';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=108';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -41,7 +42,7 @@ import {
   markPendingPrint,
   normalizeFolioForTicket,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=107';
+} from '../utils/ticketPreview.js?v=108';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -99,7 +100,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=107');
+  const response = await fetch('/views/pos.html?v=108');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -163,6 +164,22 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   const LAST_NODE_KEY = 'incontro_last_active_node';
   let cajaValidacionView = null;
+  let editingFolioContext = null;
+  const posEditBanner = document.getElementById('pos-edit-banner');
+  const posEditBannerText = document.getElementById('pos-edit-banner-text');
+  const btnCancelPosEdit = document.getElementById('btn-cancel-pos-edit');
+
+  function clearEditingFolioContext() {
+    editingFolioContext = null;
+    if (posEditBanner) posEditBanner.classList.add('hidden');
+  }
+
+  btnCancelPosEdit?.addEventListener('click', () => {
+    clearEditingFolioContext();
+    cart.clear();
+    renderCart();
+    showToast('Edición de ticket cancelada.', 'info');
+  }, { signal: viewSignal });
   let activeNodeName = '';
   let reconcileInFlight = false;
   let initialReconcileDone = false;
@@ -3469,6 +3486,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       notas: transferNotes,
       efectivoRecibido,
       cambio,
+      folioOrigenId: editingFolioContext?.folioOrigenId ?? null,
+      motivoEdicion: editingFolioContext?.motivoEdicion ?? null,
+      usuarioEditaId: editingFolioContext?.usuarioEditaId ?? null,
       detalles: cart.items.map((i) => ({
         productoId: i.productoId,
         descripcionLibre: i.descripcionLibre,
@@ -3607,6 +3627,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     confirmarVentaModal?.close();
+    clearEditingFolioContext();
     resetOperationalCartState();
     refreshRecentTicketsBadge();
     if (folioForPrint?.estado === 'PendienteValidacionCaja') {
@@ -5449,6 +5470,52 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     registerInterval,
     signal: viewSignal
   });
+
+  const buscarTicketsModal = createBuscarTicketsModal({
+    onStartEdit: async ({ folio, motivoEdicion, usuarioEditaId, usuarioEditaNombre }) => {
+      cart.clear();
+      for (const d of (folio.detalles || [])) {
+        const catalogProd = d.productoId ? productos.find((p) => p.id === d.productoId) : null;
+        cart.addCatalogProduct(
+          catalogProd || {
+            id: d.productoId || null,
+            nombre: d.productoNombre || 'Artículo',
+            precio: d.precioUnitario,
+            destinoImpresion: d.destinoImpresion || 'Cocina',
+            esPrecioAbierto: !d.productoId
+          },
+          {
+            descripcionLibre: d.descripcionLibre || null,
+            precioUnitario: Number(d.precioUnitario || 0),
+            cantidad: Number(d.cantidad || 1)
+          }
+        );
+      }
+      const cliOrdenInput = document.getElementById('pos-cliente-orden-nombre');
+      if (cliOrdenInput) cliOrdenInput.value = folio.nombreClienteOrden || '';
+      editingFolioContext = {
+        folioOrigenId: folio.id,
+        folioOrigenNumero: folio.numeroFolioConsecutivo,
+        motivoEdicion,
+        usuarioEditaId,
+        usuarioEditaNombre
+      };
+      if (posEditBannerText) {
+        posEditBannerText.textContent = `Modo Edición: Reemplazando Folio #${String(folio.numeroFolioConsecutivo).padStart(4, '0')} · ${motivoEdicion}`;
+      }
+      posEditBanner?.classList.remove('hidden');
+      document.getElementById('tab-pos-venta')?.click();
+      renderCart();
+      showToast(`Ticket #${String(folio.numeroFolioConsecutivo).padStart(4, '0')} cargado en carrito para edición.`, 'info');
+    }
+  });
+  document.getElementById('btn-buscar-tickets')?.addEventListener('click', () => {
+    buscarTicketsModal.open().catch((err) => showToast(err?.message || 'Error al abrir buscador.', 'error'));
+  }, { signal: viewSignal });
+  document.getElementById('btn-enruta-buscar-tickets')?.addEventListener('click', () => {
+    buscarTicketsModal.open().catch((err) => showToast(err?.message || 'Error al abrir buscador.', 'error'));
+  }, { signal: viewSignal });
+
   refreshRecentTicketsBadge();
   const printerCfg = await loadPrinterConfig();
   if (isAndroidWithPrinter(printerCfg)) {

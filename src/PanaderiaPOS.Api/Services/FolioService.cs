@@ -212,6 +212,48 @@ public sealed class FolioService
                 }
             }
 
+            bool isEdicionReemplazo = req.FolioOrigenId.HasValue;
+            string? motivoEdicion = null;
+            int? usuarioEditaId = null;
+            if (isEdicionReemplazo)
+            {
+                motivoEdicion = NullIfEmpty(req.MotivoEdicion);
+                if (motivoEdicion is null || motivoEdicion.Length < 5)
+                    throw new ArgumentException("El motivo de edición es obligatorio y debe tener al menos 5 caracteres.");
+                if (motivoEdicion.Length > 300)
+                    motivoEdicion = motivoEdicion[..300];
+
+                int edId = req.UsuarioEditaId is > 0 ? req.UsuarioEditaId.Value : cajeraId;
+                const string edRoleSql = "SELECT [Rol], [Activo] FROM [admin].[Usuarios] WHERE [Id] = @EdId;";
+                await using (var edCmd = new SqlCommand(edRoleSql, conn, tx))
+                {
+                    edCmd.Parameters.AddWithValue("@EdId", edId);
+                    await using SqlDataReader er = await edCmd.ExecuteReaderAsync(ct);
+                    if (!await er.ReadAsync(ct))
+                        throw new UnauthorizedAccessException("Usuario editor no encontrado.");
+                    string edRol = er.GetString(0);
+                    bool edActivo = er.GetBoolean(1);
+                    if (!edActivo || string.Equals(edRol, "TomaOrdenes", StringComparison.OrdinalIgnoreCase))
+                        throw new UnauthorizedAccessException("Solo Cajera, Administrador o SuperAdmin pueden editar tickets.");
+                }
+                usuarioEditaId = edId;
+
+                const string origCheckSql = "SELECT [Estado] FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = @OrigId;";
+                await using (var origCmd = new SqlCommand(origCheckSql, conn, tx))
+                {
+                    origCmd.Parameters.AddWithValue("@OrigId", req.FolioOrigenId!.Value);
+                    object? origEstadoObj = await origCmd.ExecuteScalarAsync(ct);
+                    if (origEstadoObj is null || origEstadoObj == DBNull.Value)
+                        throw new KeyNotFoundException($"No existe el folio origen {req.FolioOrigenId.Value}.");
+                    string origEstado = Convert.ToString(origEstadoObj) ?? string.Empty;
+                    if (string.Equals(origEstado, "Reemplazada", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(origEstado, "Cancelada", StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new FolioConcurrenciaException("Este ticket ya fue reemplazado o cancelado.");
+                    }
+                }
+            }
+
             const string nextSeqSql = "SELECT NEXT VALUE FOR [pos].[SeqNumeroFolioConsecutivo];";
             int nextConsecutivo;
             await using (var seqCmd = new SqlCommand(nextSeqSql, conn, tx))
@@ -247,7 +289,8 @@ public sealed class FolioService
                     [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
                     [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
                     [TomadoPorUsuarioId], [TomadoPorNombre], [NombreClienteOrden], [UsuarioVendedorId],
-                    [ValidadoPorCaja], [MetodoPagoReportado]
+                    [ValidadoPorCaja], [MetodoPagoReportado],
+                    [FolioOrigenId], [MotivoEdicion], [UsuarioEditaId], [FechaEdicion]
                 )
                 OUTPUT INSERTED.[Id]
                 VALUES (
@@ -261,7 +304,8 @@ public sealed class FolioService
                     @PagoConEfectivo, @VueltoDomicilio, @RequiereFactura, @CondicionPago,
                     @DetallesPastelJson, @AutorizadoPorUsuarioId, @AutorizadoPorNombre,
                     @TomadoPorUsuarioId, @TomadoPorNombre, @NombreClienteOrden, @UsuarioVendedorId,
-                    @ValidadoPorCaja, @MetodoPagoReportado
+                    @ValidadoPorCaja, @MetodoPagoReportado,
+                    @FolioOrigenId, @MotivoEdicion, @UsuarioEditaId, CASE WHEN @FolioOrigenId IS NOT NULL THEN SYSUTCDATETIME() ELSE NULL END
                 );
                 """;
 
@@ -336,6 +380,9 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@UsuarioVendedorId", vendedorId);
                 cmd.Parameters.AddWithValue("@ValidadoPorCaja", validadoPorCaja);
                 cmd.Parameters.AddWithValue("@MetodoPagoReportado", (object?)metodoPagoReportado ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@FolioOrigenId", (object?)req.FolioOrigenId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@MotivoEdicion", (object?)motivoEdicion ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@UsuarioEditaId", (object?)usuarioEditaId ?? DBNull.Value);
                 folioId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             }
 
@@ -385,6 +432,42 @@ public sealed class FolioService
                 spCmd.Parameters.AddWithValue("@UsuarioNombre", usuario);
                 spCmd.Parameters.AddWithValue("@UsuarioRecibeId", pagoUsuarioRecibeId);
                 await spCmd.ExecuteNonQueryAsync(ct);
+            }
+
+            if (isEdicionReemplazo && req.FolioOrigenId.HasValue)
+            {
+                const string replaceOriginSql = """
+                    UPDATE [pos].[Folios]
+                    SET [Estado] = N'Reemplazada',
+                        [EstadoPago] = N'Cancelado',
+                        [FolioReemplazoId] = @NuevoFolioId,
+                        [MotivoEdicion] = @MotivoEdicion,
+                        [UsuarioEditaId] = @UsuarioEditaId,
+                        [FechaEdicion] = SYSUTCDATETIME()
+                    WHERE [Id] = @OrigId
+                      AND [Estado] NOT IN (N'Reemplazada', N'Cancelada');
+                    """;
+                await using (var repCmd = new SqlCommand(replaceOriginSql, conn, tx))
+                {
+                    repCmd.Parameters.AddWithValue("@NuevoFolioId", folioId);
+                    repCmd.Parameters.AddWithValue("@MotivoEdicion", (object?)motivoEdicion ?? DBNull.Value);
+                    repCmd.Parameters.AddWithValue("@UsuarioEditaId", (object?)usuarioEditaId ?? DBNull.Value);
+                    repCmd.Parameters.AddWithValue("@OrigId", req.FolioOrigenId.Value);
+                    int repRows = await repCmd.ExecuteNonQueryAsync(ct);
+                    if (repRows == 0)
+                        throw new FolioConcurrenciaException("Este ticket ya fue reemplazado o cancelado desde otra terminal.");
+                }
+
+                await InsertAuditoriaAsync(
+                    conn,
+                    tx,
+                    req.FolioOrigenId.Value,
+                    "REEMPLAZO_EDICION",
+                    valorAnterior: null,
+                    valorNuevo: JsonSerializer.Serialize(new { folioReemplazoId = folioId, nuevoConsecutivo = nextConsecutivo }),
+                    motivo: motivoEdicion,
+                    usuario: usuario,
+                    ct);
             }
 
             FolioDto created = await LoadFolioByIdAsync(conn, tx, folioId, ct)
@@ -1198,10 +1281,16 @@ public sealed class FolioService
                    f.[UsuarioVendedorId],
                    ISNULL(uv.[Nombre], ISNULL(u.[Nombre], N'Cajera')) AS VendedorNombre,
                    ISNULL(f.[ValidadoPorCaja], 1) AS ValidadoPorCaja,
-                   f.[MetodoPagoReportado]
+                   f.[MetodoPagoReportado],
+                   f.[FolioOrigenId],
+                   f.[FolioReemplazoId],
+                   f.[MotivoEdicion],
+                   ue.[Nombre] AS UsuarioEditaNombre,
+                   f.[FechaEdicion]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
             LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
+            LEFT JOIN [admin].[Usuarios] ue ON ue.[Id] = f.[UsuarioEditaId]
             WHERE CAST(f.[FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
             ORDER BY f.[FechaCreacion] DESC, f.[Id] DESC;
             """;
@@ -1214,7 +1303,8 @@ public sealed class FolioService
             decimal? EfectivoRecibido, decimal? Cambio,
             bool RequiereFactura, bool FacturaEmitida, string? FacturaNombre, string? FacturaTelefono,
             string? NombreClienteOrden, int? UsuarioVendedorId, string? VendedorNombre,
-            bool ValidadoPorCaja, string? MetodoPagoReportado)>();
+            bool ValidadoPorCaja, string? MetodoPagoReportado,
+            int? FolioOrigenId, int? FolioReemplazoId, string? MotivoEdicion, string? UsuarioEditaNombre, DateTime? FechaEdicion)>();
 
         await using (var cmd = new SqlCommand(sql, conn))
         {
@@ -1247,7 +1337,12 @@ public sealed class FolioService
                     r.IsDBNull(21) ? null : r.GetInt32(21),
                     r.IsDBNull(22) ? null : r.GetString(22),
                     r.IsDBNull(23) || r.GetBoolean(23),
-                    r.IsDBNull(24) ? null : r.GetString(24)));
+                    r.IsDBNull(24) ? null : r.GetString(24),
+                    r.IsDBNull(25) ? null : r.GetInt32(25),
+                    r.IsDBNull(26) ? null : r.GetInt32(26),
+                    r.IsDBNull(27) ? null : r.GetString(27),
+                    r.IsDBNull(28) ? null : r.GetString(28),
+                    r.IsDBNull(29) ? null : r.GetDateTime(29)));
             }
         }
 
@@ -1316,10 +1411,186 @@ public sealed class FolioService
                 UsuarioVendedorId: h.UsuarioVendedorId,
                 VendedorNombre: h.VendedorNombre,
                 ValidadoPorCaja: h.ValidadoPorCaja,
-                MetodoPagoReportado: h.MetodoPagoReportado));
+                MetodoPagoReportado: h.MetodoPagoReportado,
+                FolioOrigenId: h.FolioOrigenId,
+                FolioReemplazoId: h.FolioReemplazoId,
+                MotivoEdicion: h.MotivoEdicion,
+                UsuarioEditaNombre: h.UsuarioEditaNombre,
+                FechaEdicion: h.FechaEdicion));
         }
 
         return result;
+    }
+
+    public async Task<BuscarFoliosResponse> BuscarFoliosAsync(
+        DateTime? desde,
+        DateTime? hasta,
+        string? q,
+        string? estado,
+        int page = 1,
+        int pageSize = 50,
+        CancellationToken ct = default)
+    {
+        int safePage = Math.Max(1, page);
+        int safeSize = Math.Clamp(pageSize, 1, 200);
+        int offset = (safePage - 1) * safeSize;
+
+        DateTime desdeDt = (desde ?? DateTime.Today).Date;
+        DateTime hastaExcl = (hasta ?? DateTime.Today).Date.AddDays(1);
+        string? qTrim = NullIfEmpty(q);
+        string? estTrim = NullIfEmpty(estado);
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+
+        const string whereSql = """
+            WHERE f.[FechaCreacion] >= @Desde AND f.[FechaCreacion] < @HastaExcl
+              AND (@Estado IS NULL OR f.[Estado] = @Estado)
+              AND (
+                  @Q IS NULL
+                  OR CAST(f.[NumeroFolioConsecutivo] AS NVARCHAR(20)) LIKE N'%' + @Q + N'%'
+                  OR ISNULL(f.[NombreClienteOrden], N'') LIKE N'%' + @Q + N'%'
+                  OR ISNULL(f.[ClienteNombre], N'') LIKE N'%' + @Q + N'%'
+              )
+            """;
+
+        string countSql = $"""
+            SELECT COUNT(1)
+            FROM [pos].[Folios] f
+            {whereSql};
+            """;
+
+        int totalCount;
+        await using (var cCmd = new SqlCommand(countSql, conn))
+        {
+            cCmd.Parameters.AddWithValue("@Desde", desdeDt);
+            cCmd.Parameters.AddWithValue("@HastaExcl", hastaExcl);
+            cCmd.Parameters.AddWithValue("@Estado", (object?)estTrim ?? DBNull.Value);
+            cCmd.Parameters.AddWithValue("@Q", (object?)qTrim ?? DBNull.Value);
+            totalCount = Convert.ToInt32(await cCmd.ExecuteScalarAsync(ct));
+        }
+
+        if (totalCount == 0)
+            return new BuscarFoliosResponse(0, safePage, safeSize, Array.Empty<FolioRecienteDto>());
+
+        string listSql = $"""
+            SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion],
+                   ISNULL(u.[Nombre], N'Cajera') AS Cajera,
+                   f.[ClienteNombre], f.[ClienteTelefono], f.[ClienteDireccion],
+                   f.[TipoCanal], f.[MetodoPago], f.[EstadoPago], f.[Estado],
+                   f.[Subtotal], f.[Anticipo], f.[SaldoPendiente],
+                   f.[EfectivoRecibido], f.[Cambio],
+                   ISNULL(f.[RequiereFactura], 0) AS RequiereFactura,
+                   ISNULL(f.[FacturaEmitida], 0) AS FacturaEmitida,
+                   f.[FacturaNombre], f.[FacturaTelefono],
+                   f.[NombreClienteOrden],
+                   f.[UsuarioVendedorId],
+                   ISNULL(uv.[Nombre], ISNULL(u.[Nombre], N'Cajera')) AS VendedorNombre,
+                   ISNULL(f.[ValidadoPorCaja], 1) AS ValidadoPorCaja,
+                   f.[MetodoPagoReportado],
+                   f.[FolioOrigenId],
+                   f.[FolioReemplazoId],
+                   f.[MotivoEdicion],
+                   ue.[Nombre] AS UsuarioEditaNombre,
+                   f.[FechaEdicion]
+            FROM [pos].[Folios] f
+            LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
+            LEFT JOIN [admin].[Usuarios] ue ON ue.[Id] = f.[UsuarioEditaId]
+            {whereSql}
+            ORDER BY f.[FechaCreacion] DESC, f.[Id] DESC
+            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            """;
+
+        var heads = new List<(
+            int Id, int Consecutivo, DateTime FechaCreacion, string Cajera,
+            string? ClienteNombre, string? ClienteTelefono, string? ClienteDireccion,
+            string Canal, string? MetodoPago, string EstadoPago, string Estado,
+            decimal Subtotal, decimal Anticipo, decimal SaldoPendiente,
+            decimal? EfectivoRecibido, decimal? Cambio,
+            bool RequiereFactura, bool FacturaEmitida, string? FacturaNombre, string? FacturaTelefono,
+            string? NombreClienteOrden, int? UsuarioVendedorId, string? VendedorNombre,
+            bool ValidadoPorCaja, string? MetodoPagoReportado,
+            int? FolioOrigenId, int? FolioReemplazoId, string? MotivoEdicion, string? UsuarioEditaNombre, DateTime? FechaEdicion)>();
+
+        await using (var cmd = new SqlCommand(listSql, conn))
+        {
+            cmd.Parameters.AddWithValue("@Desde", desdeDt);
+            cmd.Parameters.AddWithValue("@HastaExcl", hastaExcl);
+            cmd.Parameters.AddWithValue("@Estado", (object?)estTrim ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Q", (object?)qTrim ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Offset", offset);
+            cmd.Parameters.AddWithValue("@PageSize", safeSize);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                heads.Add((
+                    r.GetInt32(0), r.GetInt32(1), r.GetDateTime(2), r.GetString(3),
+                    r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.IsDBNull(6) ? null : r.GetString(6),
+                    r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8), r.GetString(9), r.GetString(10),
+                    r.GetDecimal(11), r.GetDecimal(12), r.GetDecimal(13),
+                    r.IsDBNull(14) ? null : r.GetDecimal(14), r.IsDBNull(15) ? null : r.GetDecimal(15),
+                    !r.IsDBNull(16) && r.GetBoolean(16), !r.IsDBNull(17) && r.GetBoolean(17),
+                    r.IsDBNull(18) ? null : r.GetString(18), r.IsDBNull(19) ? null : r.GetString(19),
+                    r.IsDBNull(20) ? null : r.GetString(20), r.IsDBNull(21) ? null : r.GetInt32(21), r.IsDBNull(22) ? null : r.GetString(22),
+                    r.IsDBNull(23) || r.GetBoolean(23), r.IsDBNull(24) ? null : r.GetString(24),
+                    r.IsDBNull(25) ? null : r.GetInt32(25), r.IsDBNull(26) ? null : r.GetInt32(26),
+                    r.IsDBNull(27) ? null : r.GetString(27), r.IsDBNull(28) ? null : r.GetString(28),
+                    r.IsDBNull(29) ? null : r.GetDateTime(29)));
+            }
+        }
+
+        var detailsByFolio = new Dictionary<int, List<FolioRecienteDetalleDto>>();
+        if (heads.Count > 0)
+        {
+            string idList = string.Join(",", heads.Select(h => h.Id));
+            string detSql = $"""
+                SELECT d.[FolioId], d.[Cantidad],
+                       COALESCE(NULLIF(LTRIM(RTRIM(d.[DescripcionLibre])), N''), p.[Nombre], N'Artículo') AS ProductoNombre,
+                       d.[PrecioUnitario], d.[Importe]
+                FROM [pos].[FolioDetalles] d
+                LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
+                WHERE d.[FolioId] IN ({idList})
+                ORDER BY d.[Id] ASC;
+                """;
+            await using var detCmd = new SqlCommand(detSql, conn);
+            await using SqlDataReader dr = await detCmd.ExecuteReaderAsync(ct);
+            while (await dr.ReadAsync(ct))
+            {
+                int fId = dr.GetInt32(0);
+                if (!detailsByFolio.TryGetValue(fId, out List<FolioRecienteDetalleDto>? dList))
+                {
+                    dList = [];
+                    detailsByFolio[fId] = dList;
+                }
+                dList.Add(new FolioRecienteDetalleDto(dr.GetDecimal(1), dr.GetString(2), dr.GetDecimal(3), dr.GetDecimal(4)));
+            }
+        }
+
+        var items = heads.Select(h =>
+        {
+            detailsByFolio.TryGetValue(h.Id, out List<FolioRecienteDetalleDto>? dets);
+            return new FolioRecienteDto(
+                h.Id, h.Consecutivo, h.FechaCreacion, h.Cajera,
+                h.ClienteNombre, h.ClienteTelefono, h.ClienteDireccion,
+                h.Canal, h.MetodoPago, h.EstadoPago, h.Estado,
+                h.Subtotal, h.Subtotal, h.Anticipo, h.SaldoPendiente,
+                h.EfectivoRecibido, h.Cambio,
+                (IReadOnlyList<FolioRecienteDetalleDto>?)dets ?? Array.Empty<FolioRecienteDetalleDto>(),
+                h.RequiereFactura, h.FacturaEmitida, h.FacturaNombre, h.FacturaTelefono,
+                NombreClienteOrden: h.NombreClienteOrden,
+                UsuarioVendedorId: h.UsuarioVendedorId,
+                VendedorNombre: h.VendedorNombre,
+                ValidadoPorCaja: h.ValidadoPorCaja,
+                MetodoPagoReportado: h.MetodoPagoReportado,
+                FolioOrigenId: h.FolioOrigenId,
+                FolioReemplazoId: h.FolioReemplazoId,
+                MotivoEdicion: h.MotivoEdicion,
+                UsuarioEditaNombre: h.UsuarioEditaNombre,
+                FechaEdicion: h.FechaEdicion);
+        }).ToList();
+
+        return new BuscarFoliosResponse(totalCount, safePage, safeSize, items);
     }
 
     public async Task<IReadOnlyList<FacturaPendienteDto>> GetFacturasPendientesAsync(CancellationToken ct = default)
@@ -1976,9 +2247,15 @@ public sealed class FolioService
                    f.[RowVersion], f.[NombreClienteOrden], f.[UsuarioVendedorId],
                    ISNULL(uv.[Nombre], N'Cajera') AS VendedorNombre,
                    ISNULL(f.[ValidadoPorCaja], 1) AS ValidadoPorCaja,
-                   f.[MetodoPagoReportado]
+                   f.[MetodoPagoReportado],
+                   f.[FolioOrigenId],
+                   f.[FolioReemplazoId],
+                   f.[MotivoEdicion],
+                   ue.[Nombre] AS UsuarioEditaNombre,
+                   f.[FechaEdicion]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
+            LEFT JOIN [admin].[Usuarios] ue ON ue.[Id] = f.[UsuarioEditaId]
             WHERE f.[Id] = @Id;
             """;
 
@@ -2044,7 +2321,12 @@ public sealed class FolioService
                 UsuarioVendedorId: r.IsDBNull(50) ? null : r.GetInt32(50),
                 VendedorNombre: r.IsDBNull(51) ? null : r.GetString(51),
                 ValidadoPorCaja: r.IsDBNull(52) || r.GetBoolean(52),
-                MetodoPagoReportado: r.IsDBNull(53) ? null : r.GetString(53));
+                MetodoPagoReportado: r.IsDBNull(53) ? null : r.GetString(53),
+                FolioOrigenId: r.IsDBNull(54) ? null : r.GetInt32(54),
+                FolioReemplazoId: r.IsDBNull(55) ? null : r.GetInt32(55),
+                MotivoEdicion: r.IsDBNull(56) ? null : r.GetString(56),
+                UsuarioEditaNombre: r.IsDBNull(57) ? null : r.GetString(57),
+                FechaEdicion: r.IsDBNull(58) ? null : r.GetDateTime(58));
         }
 
         const string detSql = """

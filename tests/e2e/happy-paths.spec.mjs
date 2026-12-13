@@ -537,6 +537,76 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     }
   });
 
+  test('7d. Búsqueda de tickets por periodo y Edición atómica con Baja/Reemplazo', async ({ request }) => {
+    const authHeaders = { Authorization: `Bearer ${superAdminToken}` };
+    const prePrevRes = await request.get('/api/cortes/preview-x', { headers: authHeaders });
+    expect(prePrevRes.ok()).toBe(true);
+    const prePrev = await prePrevRes.json();
+
+    // 1. Abrir buscador desde Caja y consultar /api/folios/buscar
+    const [buscarRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios/buscar') && r.request().method() === 'GET'),
+      page.locator('#btn-buscar-tickets').click()
+    ]);
+    expect(buscarRes.status()).toBe(200);
+    const buscarJson = await buscarRes.json();
+    expect(Array.isArray(buscarJson.items)).toBe(true);
+
+    const valModal = page.locator('#buscar-tickets-modal');
+    await expect(valModal).toBeVisible({ timeout: 10000 });
+    const targetRow = valModal.locator('#bt-results-tbody tr', { hasText: 'Pagada' }).filter({ hasText: '$30.00' }).first();
+    await expect(targetRow).toBeVisible({ timeout: 10000 });
+    const origFolioText = (await targetRow.locator('td').first().innerText()).replace('#', '').trim();
+    const origNum = Number(origFolioText);
+
+    // 2. Pulsar Editar Ticket, capturar motivo >= 5 chars y confirmar con PIN de Cajera
+    await targetRow.locator('button:has-text("Editar Ticket")').click();
+    await expect(page.locator('#bt-edit-reason-box')).toBeVisible({ timeout: 5000 });
+    await page.locator('#bt-edit-motivo-input').fill('Corrección de prueba E2E v108');
+    await page.locator('#btn-bt-confirm-reason').click();
+
+    const pinDialog = page.locator('#operator-pin-modal');
+    await expect(pinDialog).toBeVisible({ timeout: 10000 });
+    for (const d of String(e2eCashierPin)) {
+      await pinDialog.locator(`.pin-key-btn[data-digit="${d}"]`).click();
+    }
+    await pinDialog.locator('#btn-pin-pad-confirm').click();
+
+    await expect(page.locator('#pos-edit-banner')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#pos-saldo')).toContainText('$30.00');
+
+    // 3. Agregar BISQUET ($16.00) -> total $46.00 y registrar reemplazo
+    await addProductBySearch('BISQUET');
+    await expect(page.locator('#pos-saldo')).toContainText('$46.00');
+
+    await page.locator('#btn-confirm-folio').click();
+    await page.locator('#btn-step1-mostrador').click();
+    await page.locator('#pos-cash-received').fill('50');
+    const repRes = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
+    expect(repRes.status()).toBe(201);
+    const repJson = await repRes.json();
+    const newFolio = repJson.folio;
+    expect(newFolio.estado).toBe('Pagada');
+    expect(newFolio.folioOrigenId).toBeTruthy();
+    expect(newFolio.motivoEdicion).toBe('Corrección de prueba E2E v108');
+
+    await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+    await page.locator('#btn-sale-done').click();
+    await expect(page.locator('#pos-edit-banner')).toBeHidden({ timeout: 5000 });
+
+    // 4. Confirmar que el folio original quedó en Reemplazada y el Corte X refleja solo la diferencia (+$16.00)
+    const origCheckRes = await request.get(`/api/folios/numero/${origNum}`, { headers: authHeaders });
+    expect(origCheckRes.ok()).toBe(true);
+    const origCheck = await origCheckRes.json();
+    expect(origCheck.estado).toBe('Reemplazada');
+    expect(origCheck.folioReemplazoId).toBe(newFolio.id);
+
+    const postPrevRes = await request.get('/api/cortes/preview-x', { headers: authHeaders });
+    expect(postPrevRes.ok()).toBe(true);
+    const postPrev = await postPrevRes.json();
+    expect(Number(postPrev.totalMostrador)).toBeCloseTo(Number(prePrev.totalMostrador) + 16, 2);
+  });
+
   test('8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno', async () => {
     const [previewRes] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/api/cortes/preview-x') && r.request().method() === 'GET'),
@@ -560,20 +630,20 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     ]);
     expect(resX.status()).toBe(201);
 
-    // Desmarcar rollover si está activo y ejecutar Corte Z
-    const rollover = page.locator('#pos-panel-cortes input[type="checkbox"]').first();
-    if (await rollover.isChecked().catch(() => false)) {
-      await rollover.uncheck();
-    }
+    // Confirmar que ya no existe el checkbox de arrastre de fondo para el siguiente turno
+    await expect(page.locator('#pos-panel-cortes input[type="checkbox"]')).toHaveCount(0);
+
     const [resZ] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/api/cortes/ejecutar') && r.request().method() === 'POST'),
       page.locator('#pos-panel-cortes button:has-text("Ejecutar Corte Final (Z)")').click()
     ]);
     expect(resZ.status()).toBe(201);
 
-    // Volver a Caja y confirmar que exige apertura de nuevo turno
+    // Volver a Caja y confirmar que exige apertura de nuevo turno arrancando en $0.00
     await page.locator('#tab-pos-venta').click();
     await expect(page.locator('#caja-apertura-modal')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#caja-apertura-fondo-previo')).toContainText('$0.00');
+    await expect(page.locator('#caja-apertura-total')).toContainText('$0.00');
   });
 
   test('9. Validación administrativa: paginación en Reportes, aislamiento SuperAdmin y diagnóstico HA', async () => {

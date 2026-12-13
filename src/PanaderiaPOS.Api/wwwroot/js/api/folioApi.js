@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=107';
+import { apiRequest } from './httpClient.js?v=108';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -127,6 +127,17 @@ export async function validarPagoFolioCaja(id, payload) {
     method: 'POST',
     body: JSON.stringify(payload || {})
   });
+}
+
+export async function buscarFoliosPeriodo({ desde, hasta, q, estado, page = 1, pageSize = 50 } = {}) {
+  const qs = new URLSearchParams();
+  if (desde) qs.set('desde', desde);
+  if (hasta) qs.set('hasta', hasta);
+  if (q) qs.set('q', q);
+  if (estado) qs.set('estado', estado);
+  qs.set('page', String(page));
+  qs.set('pageSize', String(pageSize));
+  return apiRequest(`/api/folios/buscar?${qs.toString()}`);
 }
 
 export async function fetchFolioByNumero(numeroFolio) {

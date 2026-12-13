@@ -407,6 +407,18 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     ]);
     expect(excelRes.status()).toBe(200);
     expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
+
+    // Abrir Buscar / Auditar Tickets desde Cortes e Historial
+    await page.locator('#tab-admin-cortes').click();
+    await expect(page.locator('#btn-admin-buscar-tickets')).toBeVisible({ timeout: 10000 });
+    const [buscarRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/folios/buscar') && r.request().method() === 'GET'),
+      page.locator('#btn-admin-buscar-tickets').click()
+    ]);
+    expect(buscarRes.status()).toBe(200);
+    await expect(page.locator('#buscar-tickets-modal')).toBeVisible({ timeout: 5000 });
+    await page.locator('#btn-bt-close').click();
+    await expect(page.locator('#buscar-tickets-modal')).toBeHidden({ timeout: 5000 });
   });
 
   test('6. Usuarios y Cajeras: sin SuperAdmin, TomaOrdenes, PIN único (409), login bloqueado (403) y alta/baja', async ({ request }) => {

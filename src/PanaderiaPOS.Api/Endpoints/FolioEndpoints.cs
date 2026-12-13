@@ -36,6 +36,10 @@ public static class FolioEndpoints
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
             }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status403Forbidden);
+            }
             catch (ArgumentException ex)
             {
                 return Results.BadRequest(new { message = ex.Message });
@@ -85,6 +89,10 @@ public static class FolioEndpoints
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (ArgumentException ex)
             {
@@ -473,6 +481,22 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/buscar", async (
+            DateTime? desde,
+            DateTime? hasta,
+            string? q,
+            string? estado,
+            int? page,
+            int? pageSize,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            BuscarFoliosResponse res = await folioService.BuscarFoliosAsync(
+                desde, hasta, q, estado, page ?? 1, pageSize ?? 50, ct);
+            return Results.Ok(res);
+        })
+        .RequireAuthorization("PosAccess");
+
         app.MapGet("/api/bancos", async (FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<BancoDto> bancos = await folioService.GetBancosActivosAsync(ct);
@@ -542,6 +566,10 @@ public static class FolioEndpoints
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (ArgumentException ex)
             {

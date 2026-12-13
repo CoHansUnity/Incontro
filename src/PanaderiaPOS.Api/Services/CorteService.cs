@@ -335,14 +335,14 @@ public sealed class CorteService
             SELECT
                 ISNULL(MIN(f.[NumeroFolioConsecutivo]), 0) AS FolioIni,
                 ISNULL(MAX(f.[NumeroFolioConsecutivo]), 0) AS FolioFin,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[TipoCanal] = N'Mostrador' THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Efectivo' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Transferencia' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Tarjeta' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[TipoCanal] = N'Mostrador' THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Efectivo' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Transferencia' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Tarjeta' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
                 ISNULL(SUM(CASE WHEN f.[Estado] = N'Pagada' THEN 1 ELSE 0 END), 0) AS Pagados,
                 ISNULL(SUM(CASE WHEN f.[Estado] IN (N'EnRuta', N'Abierta') THEN 1 ELSE 0 END), 0) AS Pendientes,
-                ISNULL(SUM(CASE WHEN f.[Estado] = N'Cancelada' THEN 1 ELSE 0 END), 0) AS Cancelados
+                ISNULL(SUM(CASE WHEN f.[Estado] IN (N'Cancelada', N'Reemplazada') THEN 1 ELSE 0 END), 0) AS Cancelados
             FROM [pos].[Folios] f
             LEFT JOIN (
                 SELECT DISTINCT [FolioId]
@@ -380,7 +380,7 @@ public sealed class CorteService
             INNER JOIN [pos].[Folios] f ON f.[Id] = d.[FolioId]
             LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
             WHERE f.[FechaCreacion] >= @Since
-              AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja')
+              AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada')
               AND (d.[ProductoId] IS NULL OR p.[EsPrecioAbierto] = 1);
             """;
 
@@ -393,18 +393,18 @@ public sealed class CorteService
 
         const string extraSql = """
             SELECT
-                ISNULL(SUM(CASE WHEN f.[FechaCreacion] >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND f.[EstadoPago] = N'Pagado' AND f.[FechaLiquidacion] IS NULL THEN f.[Subtotal] ELSE 0 END), 0) AS VentasLiquidadasHoy,
-                ISNULL(SUM(CASE WHEN f.[FechaCreacion] >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND f.[EstadoPago] = N'Anticipo' THEN f.[Anticipo] ELSE 0 END), 0) AS AnticiposRecibidosHoy,
-                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0) AS LiquidacionesCobradasHoy,
-                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') THEN f.[SaldoPendiente] ELSE 0 END), 0) AS SaldosPendientesPorCobrar,
-                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') THEN 1 ELSE 0 END), 0) AS FoliosConSaldoPendienteCount,
-                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Efectivo' AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
-                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Efectivo' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqEfectivo,
-                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Transferencia' AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
-                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Transferencia' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTransferencia,
-                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Tarjeta' AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
-                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Tarjeta' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTarjeta,
-                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja') AND f.[CasoOperativo] = N'Domicilio' THEN 1 ELSE 0 END), 0) AS PendientesDomicilioCount
+                ISNULL(SUM(CASE WHEN f.[FechaCreacion] >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND f.[EstadoPago] = N'Pagado' AND f.[FechaLiquidacion] IS NULL THEN f.[Subtotal] ELSE 0 END), 0) AS VentasLiquidadasHoy,
+                ISNULL(SUM(CASE WHEN f.[FechaCreacion] >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND f.[EstadoPago] = N'Anticipo' THEN f.[Anticipo] ELSE 0 END), 0) AS AnticiposRecibidosHoy,
+                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0) AS LiquidacionesCobradasHoy,
+                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') THEN f.[SaldoPendiente] ELSE 0 END), 0) AS SaldosPendientesPorCobrar,
+                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') THEN 1 ELSE 0 END), 0) AS FoliosConSaldoPendienteCount,
+                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Efectivo' AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Efectivo' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqEfectivo,
+                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Transferencia' AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Transferencia' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTransferencia,
+                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Tarjeta' AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Tarjeta' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTarjeta,
+                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND f.[CasoOperativo] = N'Domicilio' THEN 1 ELSE 0 END), 0) AS PendientesDomicilioCount
             FROM [pos].[Folios] f
             LEFT JOIN (
                 SELECT DISTINCT [FolioId]
@@ -462,7 +462,7 @@ public sealed class CorteService
                    END AS Origen,
                    [Subtotal]
             FROM [pos].[Folios]
-            WHERE [Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja')
+            WHERE [Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada')
               AND ISNULL([RequiereFactura], 0) = 1
               AND ([FechaCreacion] >= @Since OR ([FechaSolicitudFactura] IS NOT NULL AND [FechaSolicitudFactura] >= @Since))
             ORDER BY [NumeroFolioConsecutivo] ASC;
@@ -490,7 +490,7 @@ public sealed class CorteService
                    ISNULL(SUM(f.[Subtotal]), 0) AS TotalVendido
             FROM [pos].[Folios] f
             INNER JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
-            WHERE f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja')
+            WHERE f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada')
               AND f.[FechaCreacion] >= @Since
             GROUP BY uv.[Id], uv.[Nombre], uv.[Rol]
             ORDER BY TotalVendido DESC, uv.[Nombre] ASC;
@@ -687,9 +687,9 @@ public sealed class CorteService
         int folioInicial = rawItems[0].Consecutivo;
         int folioFinal = rawItems[^1].Consecutivo;
         int totalEmitidos = rawItems.Count;
-        int activos = rawItems.Count(x => x.Estado != "Cancelada");
+        int activos = rawItems.Count(x => x.Estado != "Cancelada" && x.Estado != "Reemplazada");
         int cancelados = totalEmitidos - activos;
-        decimal montoCancelado = rawItems.Where(x => x.Estado == "Cancelada").Sum(x => x.Total);
+        decimal montoCancelado = rawItems.Where(x => x.Estado == "Cancelada" || x.Estado == "Reemplazada").Sum(x => x.Total);
 
         // Verificar integridad de secuencia contra todos los consecutivos existentes en [folioInicial..folioFinal]
         var existingSet = new HashSet<int>();

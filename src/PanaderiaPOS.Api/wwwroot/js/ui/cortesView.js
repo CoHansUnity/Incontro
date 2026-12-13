@@ -5,14 +5,15 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=107';
-import { verificarTransferencia } from '../api/folioApi.js?v=107';
-import { printCorteByConfig } from '../services/printClient.js?v=107';
-import { showToast } from './toast.js?v=107';
-import { uiModal } from './uiModal.js?v=107';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=107';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=107';
-import { createTablePagination } from '../utils/tablePagination.js?v=107';
+} from '../api/corteApi.js?v=108';
+import { verificarTransferencia } from '../api/folioApi.js?v=108';
+import { printCorteByConfig } from '../services/printClient.js?v=108';
+import { showToast } from './toast.js?v=108';
+import { uiModal } from './uiModal.js?v=108';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=108';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=108';
+import { createTablePagination } from '../utils/tablePagination.js?v=108';
+import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=108';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -580,14 +581,7 @@ export async function mountPosCortesPanel(container) {
   arqueoDiffBadge.className = 'arqueo-diff-badge is-exact';
   arqueoDiffBadge.textContent = 'Cuadre Exacto ($0.00)';
 
-  const rolloverLabel = document.createElement('label');
-  rolloverLabel.className = 'checkbox-inline';
-  const rolloverCheck = document.createElement('input');
-  rolloverCheck.type = 'checkbox';
-  rolloverCheck.checked = true;
-  rolloverLabel.append(rolloverCheck, document.createTextNode(' Guardar fondo contado como referencia para el siguiente turno'));
-
-  arqueoCard.append(arqueoTitle, arqueoDenomWrap, arqueoDiffBadge, rolloverLabel);
+  arqueoCard.append(arqueoTitle, arqueoDenomWrap, arqueoDiffBadge);
 
   const pendingWarnBanner = document.createElement('div');
   pendingWarnBanner.id = 'cortes-por-cobrar-banner';
@@ -712,7 +706,7 @@ export async function mountPosCortesPanel(container) {
     try {
       const fondoSalidaContado = arqueoCounter.getTotal();
       const desgloseCierreJson = arqueoCounter.getBreakdownJson();
-      const mantenerFondoSiguienteTurno = tipo === 'Z' && rolloverCheck.checked;
+      const mantenerFondoSiguienteTurno = false;
       const turnoEtiqueta = tipo === 'Z' ? 'Cierre del Día' : (turnoSelect.value || defaultTurno);
       const res = await ejecutarCorte(tipo, notesInput.value.trim(), {
         fondoSalidaContado,
@@ -797,7 +791,17 @@ export async function mountAdminCortesPanel(container) {
   excelBtn.className = 'btn btn-primary btn-sm btn-auto';
   excelBtn.textContent = 'Descargar Excel Estadístico (.xlsx)';
 
-  controls.append(desdeInput, hastaInput, filterBtn, excelBtn);
+  const adminBuscarBtn = document.createElement('button');
+  adminBuscarBtn.id = 'btn-admin-buscar-tickets';
+  adminBuscarBtn.type = 'button';
+  adminBuscarBtn.className = 'btn btn-secondary btn-sm';
+  adminBuscarBtn.textContent = 'Buscar / Auditar Tickets';
+  const adminBuscarModal = createBuscarTicketsModal();
+  adminBuscarBtn.addEventListener('click', () => {
+    adminBuscarModal.open({ desde: desdeInput.value, hasta: hastaInput.value });
+  });
+
+  controls.append(desdeInput, hastaInput, filterBtn, adminBuscarBtn, excelBtn);
   toolbar.append(title, controls);
 
   const wrap = document.createElement('div');

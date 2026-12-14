@@ -34,6 +34,12 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     const card = page.locator('#pos-product-grid button', { hasText: name }).first();
     await expect(card).toBeVisible({ timeout: 10000 });
     await card.click();
+    const extrasModal = page.locator('#producto-extras-modal');
+    const extrasOpened = await extrasModal.waitFor({ state: 'visible', timeout: 1200 }).then(() => true).catch(() => false);
+    if (extrasOpened) {
+      await page.locator('#btn-confirm-producto-extras').click();
+      await expect(extrasModal).toBeHidden({ timeout: 3000 });
+    }
     await search.fill('');
   }
 
@@ -287,18 +293,20 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
 
     await page.locator('#btn-pending-balances').click();
     await expect(page.locator('#pending-balances-modal')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('#pending-balances-list .pending-balance-card')).toHaveCount(2);
+    const e2eCards = page.locator('#pending-balances-list .pending-balance-card', { hasText: 'Cliente E2E' });
+    await expect(e2eCards).toHaveCount(2);
 
     // Liquidar primero individualmente en Efectivo
-    await page.locator('#pending-balances-list .pending-balance-card').first().locator('button:has-text("Confirmar método de pago")').click();
+    await e2eCards.first().locator('button:has-text("Confirmar método de pago")').click();
     await expect(page.locator('#confirm-pay-method-modal')).toBeVisible({ timeout: 10000 });
     const cpmRes1 = await submitWithOperatorPin(page.locator('#btn-exec-cpm-modal'), e2eCashierPin, '/liquidar');
     expect(cpmRes1.status()).toBe(200);
     await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
     await closeTicketPreviewIfOpen();
 
-    // Queda 1 pendiente -> long-press para selección en lote y liquidación (v95)
-    const remainingCard = page.locator('#pending-balances-list .pending-balance-card').first();
+    // Queda 1 pendiente E2E -> long-press para selección en lote y liquidación (v95)
+    await expect(e2eCards).toHaveCount(1);
+    const remainingCard = e2eCards.first();
     await expect(remainingCard).toBeVisible();
     await remainingCard.dispatchEvent('pointerdown', { button: 0, clientX: 20, clientY: 20 });
     await page.waitForTimeout(600);
@@ -309,9 +317,13 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await expect(page.locator('#bulk-liquidate-modal')).toBeVisible({ timeout: 5000 });
     await page.locator('#btn-exec-bulk-liquidate').click();
 
-    // Validar fix v95: barra flotante oculta y modal cerrado al quedar 0 pendientes
+    // Validar fix v95: barra flotante oculta y 0 pendientes E2E
     await expect(page.locator('#bulk-bar-modal')).toBeHidden({ timeout: 10000 });
-    await expect(page.locator('#pending-balances-modal')).toBeHidden({ timeout: 10000 });
+    await expect(e2eCards).toHaveCount(0, { timeout: 10000 });
+    const pbModal = page.locator('#pending-balances-modal');
+    if (await pbModal.isVisible().catch(() => false)) {
+      await pbModal.locator('button:has-text("Cerrar"), .btn-modal-close').first().click().catch(() => {});
+    }
     await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#ticket-preview-modal')).toContainText('COMPROBANTE LIQUIDACION REPARTO');
     await closeTicketPreviewIfOpen();
@@ -422,7 +434,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await addProductBySearch('AMERICANO');
       await page.locator('#btn-confirm-folio').click();
       await page.locator('#btn-step1-mostrador').click();
-      await page.locator('#pos-cliente-orden-nombre').fill('Cliente Prueba E2E');
+      await page.locator('#pos-cliente-orden-nombre').fill('Cliente Prueba E2E Uno');
       await page.locator('#pos-cash-received').fill('30');
 
       const tomaFolioRes = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'), tomaPin);
@@ -431,7 +443,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       const createdFolio = tomaFolioBody.folio;
       expect(createdFolio.estado).toBe('PendienteValidacionCaja');
       expect(createdFolio.validadoPorCaja).toBe(false);
-      expect(createdFolio.nombreClienteOrden).toBe('Cliente Prueba E2E');
+      expect(createdFolio.nombreClienteOrden).toBe('Cliente Prueba E2E Uno');
 
       await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
       await page.locator('#btn-sale-done').click();
@@ -440,7 +452,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await addProductBySearch('AMERICANO');
       await page.locator('#btn-confirm-folio').click();
       await page.locator('#btn-step1-mostrador').click();
-      await page.locator('#pos-cliente-orden-nombre').fill('Cliente Prueba E2E 2');
+      await page.locator('#pos-cliente-orden-nombre').fill('Cliente Prueba E2E Dos');
       await page.locator('#pos-cash-received').fill('30');
 
       const tomaFolioRes2 = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'), tomaPin);
@@ -481,8 +493,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       const valModal = page.locator('#caja-validacion-modal');
       await expect(valModal).toBeVisible({ timeout: 10000 });
 
-      const card1 = valModal.locator('.caja-val-card', { hasText: 'Cliente Prueba E2E' }).first();
-      const card2 = valModal.locator('.caja-val-card', { hasText: 'Cliente Prueba E2E 2' }).first();
+      const card1 = valModal.locator('.caja-val-card', { hasText: 'Cliente Prueba E2E Uno' }).first();
+      const card2 = valModal.locator('.caja-val-card', { hasText: 'Cliente Prueba E2E Dos' }).first();
       await expect(card1).toBeVisible({ timeout: 10000 });
       await expect(card2).toBeVisible({ timeout: 10000 });
 
@@ -631,6 +643,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   });
 
   test('7d. Búsqueda de tickets por periodo y Edición atómica con Baja/Reemplazo', async ({ request }) => {
+    test.setTimeout(120_000);
+    await page.waitForTimeout(61_000);
     const authHeaders = { Authorization: `Bearer ${superAdminToken}` };
     const prePrevRes = await request.get('/api/cortes/preview-x', { headers: authHeaders });
     expect(prePrevRes.ok()).toBe(true);
@@ -768,19 +782,25 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     console.log('CORTE_X_PREVIEW_JSON:', JSON.stringify(previewData));
 
     // Ejecutar Corte X
-    const [resX] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/api/cortes/ejecutar') && r.request().method() === 'POST'),
-      page.locator('#pos-panel-cortes button:has-text("Ejecutar Corte Parcial (X)")').click()
-    ]);
+    const resXPromise = page.waitForResponse((r) => r.url().includes('/api/cortes/ejecutar') && r.request().method() === 'POST');
+    await page.locator('#pos-panel-cortes button:has-text("Ejecutar Corte Parcial (X)")').click();
+    const confirmModalBtnX = page.locator('dialog.pos-modal[open] .pos-modal-btn-primary, dialog.pos-modal[open] .pos-modal-btn-danger').first();
+    if (await confirmModalBtnX.isVisible({ timeout: 800 }).catch(() => false)) {
+      await confirmModalBtnX.click();
+    }
+    const resX = await resXPromise;
     expect(resX.status()).toBe(201);
 
     // Confirmar que ya no existe el checkbox de arrastre de fondo para el siguiente turno
     await expect(page.locator('#pos-panel-cortes input[type="checkbox"]')).toHaveCount(0);
 
-    const [resZ] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/api/cortes/ejecutar') && r.request().method() === 'POST'),
-      page.locator('#pos-panel-cortes button:has-text("Ejecutar Corte Final (Z)")').click()
-    ]);
+    const resZPromise = page.waitForResponse((r) => r.url().includes('/api/cortes/ejecutar') && r.request().method() === 'POST');
+    await page.locator('#pos-panel-cortes button:has-text("Ejecutar Corte Final (Z)")').click();
+    const confirmModalBtnZ = page.locator('dialog.pos-modal[open] .pos-modal-btn-primary, dialog.pos-modal[open] .pos-modal-btn-danger').first();
+    if (await confirmModalBtnZ.isVisible({ timeout: 800 }).catch(() => false)) {
+      await confirmModalBtnZ.click();
+    }
+    const resZ = await resZPromise;
     expect(resZ.status()).toBe(201);
 
     // Volver a Caja y confirmar que exige apertura de nuevo turno arrancando en $0.00

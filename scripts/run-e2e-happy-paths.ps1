@@ -61,7 +61,7 @@ foreach ($pf in ($pendientes.folios | Where-Object { $_.clienteNombre -like 'Cli
     Invoke-RestMethod -Uri "$BaseUrl/api/folios/$($pf.id)/cancelar" -Method PATCH -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($cancelBody)) -TimeoutSec 10 | Out-Null
 }
 $pendVal = Invoke-RestMethod -Uri "$BaseUrl/api/folios/pendientes-validacion" -Method GET -Headers $headers -TimeoutSec 10
-foreach ($vf in ($pendVal | Where-Object { $_.nombreClienteOrden -eq 'Cliente Prueba E2E' })) {
+foreach ($vf in ($pendVal | Where-Object { $_.nombreClienteOrden -like 'Cliente Prueba E2E*' })) {
     $cancelBody = @{ motivo = "Limpieza previa a suite E2E" } | ConvertTo-Json -Compress
     Invoke-RestMethod -Uri "$BaseUrl/api/folios/$($vf.id)/cancelar" -Method PATCH -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($cancelBody)) -TimeoutSec 10 | Out-Null
 }

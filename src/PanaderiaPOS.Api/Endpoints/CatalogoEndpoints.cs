@@ -95,10 +95,12 @@ public static class CatalogoEndpoints
                 }
             }
 
+            Dictionary<int, List<ProductoExtraDto>> extrasByProd = await LoadExtrasMapAsync(conn, onlyActive: true, ct);
             var productos = new List<ProductoDto>();
             const string prodSql = """
                 SELECT p.[Id], p.[Codigo], p.[Nombre], p.[Precio], p.[CategoriaId],
-                       c.[Nombre] AS CategoriaNombre, c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo], p.[Icono]
+                       c.[Nombre] AS CategoriaNombre, c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo], p.[Icono],
+                       ISNULL(p.[TieneExtras], 0) AS TieneExtras
                 FROM [pos].[Productos] p
                 INNER JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
                 WHERE p.[Activo] = 1
@@ -109,8 +111,11 @@ public static class CatalogoEndpoints
             {
                 while (await r.ReadAsync(ct))
                 {
+                    int prodId = r.GetInt32(0);
+                    bool tieneExtras = !r.IsDBNull(10) && r.GetBoolean(10);
+                    extrasByProd.TryGetValue(prodId, out List<ProductoExtraDto>? prodExtras);
                     productos.Add(new ProductoDto(
-                        r.GetInt32(0),
+                        prodId,
                         r.GetString(1),
                         r.GetString(2),
                         r.GetDecimal(3),
@@ -119,7 +124,9 @@ public static class CatalogoEndpoints
                         r.GetString(6),
                         r.GetBoolean(7),
                         r.GetBoolean(8),
-                        r.IsDBNull(9) ? null : r.GetString(9)));
+                        r.IsDBNull(9) ? null : r.GetString(9),
+                        tieneExtras,
+                        prodExtras));
                 }
             }
 
@@ -201,10 +208,12 @@ public static class CatalogoEndpoints
             await using SqlConnection conn = dbFactory.CreateConnection();
             await conn.OpenAsync(ct);
 
+            Dictionary<int, List<ProductoExtraDto>> extrasByProd = await LoadExtrasMapAsync(conn, onlyActive: true, ct);
             var productos = new List<ProductoDto>();
             const string prodSql = """
                 SELECT p.[Id], p.[Codigo], p.[Nombre], p.[Precio], p.[CategoriaId],
-                       c.[Nombre] AS CategoriaNombre, c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo], p.[Icono]
+                       c.[Nombre] AS CategoriaNombre, c.[DestinoImpresion], p.[EsPrecioAbierto], p.[Activo], p.[Icono],
+                       ISNULL(p.[TieneExtras], 0) AS TieneExtras
                 FROM [pos].[Productos] p
                 INNER JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
                 WHERE p.[Activo] = 1
@@ -214,8 +223,11 @@ public static class CatalogoEndpoints
             await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {
+                int prodId = r.GetInt32(0);
+                bool tieneExtras = !r.IsDBNull(10) && r.GetBoolean(10);
+                extrasByProd.TryGetValue(prodId, out List<ProductoExtraDto>? prodExtras);
                 productos.Add(new ProductoDto(
-                    r.GetInt32(0),
+                    prodId,
                     r.GetString(1),
                     r.GetString(2),
                     r.GetDecimal(3),
@@ -224,7 +236,9 @@ public static class CatalogoEndpoints
                     r.GetString(6),
                     r.GetBoolean(7),
                     r.GetBoolean(8),
-                    r.IsDBNull(9) ? null : r.GetString(9)));
+                    r.IsDBNull(9) ? null : r.GetString(9),
+                    tieneExtras,
+                    prodExtras));
             }
 
             return Results.Ok(productos);
@@ -251,9 +265,9 @@ public static class CatalogoEndpoints
             await conn.OpenAsync(ct);
 
             const string sql = """
-                INSERT INTO [pos].[Productos] ([Codigo], [Nombre], [Precio], [CategoriaId], [EsPrecioAbierto], [Activo], [Icono])
+                INSERT INTO [pos].[Productos] ([Codigo], [Nombre], [Precio], [CategoriaId], [EsPrecioAbierto], [Activo], [Icono], [TieneExtras])
                 OUTPUT INSERTED.[Id]
-                VALUES (@Codigo, @Nombre, @Precio, @CategoriaId, @EsPrecioAbierto, @Activo, @Icono);
+                VALUES (@Codigo, @Nombre, @Precio, @CategoriaId, @EsPrecioAbierto, @Activo, @Icono, @TieneExtras);
                 """;
 
             await using var cmd = new SqlCommand(sql, conn);
@@ -264,9 +278,10 @@ public static class CatalogoEndpoints
             cmd.Parameters.AddWithValue("@EsPrecioAbierto", req.EsPrecioAbierto);
             cmd.Parameters.AddWithValue("@Activo", req.Activo);
             cmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@TieneExtras", req.TieneExtras);
 
             int newId = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
-            return Results.Created($"/api/catalogo/productos/{newId}", new { id = newId, codigo, icono });
+            return Results.Created($"/api/catalogo/productos/{newId}", new { id = newId, codigo, icono, tieneExtras = req.TieneExtras });
         })
         .RequireAuthorization("AdminAccess");
 
@@ -336,7 +351,8 @@ public static class CatalogoEndpoints
                         [CategoriaId] = @CategoriaId,
                         [EsPrecioAbierto] = @EsPrecioAbierto,
                         [Activo] = @Activo,
-                        [Icono] = COALESCE(@Icono, [Icono])
+                        [Icono] = COALESCE(@Icono, [Icono]),
+                        [TieneExtras] = @TieneExtras
                     WHERE [Id] = @Id;
                     """;
 
@@ -350,6 +366,7 @@ public static class CatalogoEndpoints
                     updCmd.Parameters.AddWithValue("@EsPrecioAbierto", req.EsPrecioAbierto);
                     updCmd.Parameters.AddWithValue("@Activo", req.Activo);
                     updCmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
+                    updCmd.Parameters.AddWithValue("@TieneExtras", req.TieneExtras);
                     await updCmd.ExecuteNonQueryAsync(ct);
                 }
 
@@ -467,6 +484,245 @@ public static class CatalogoEndpoints
         })
         .RequireAuthorization("AdminAccess");
 
+        // ─── Extras Configurables por Producto (v111) ─────────────────────────────────
+        app.MapGet("/api/catalogo/productos/{productoId:int}/extras", async (int productoId, SqlConnectionFactory db, CancellationToken ct) =>
+        {
+            await using var conn = db.CreateConnection();
+            await conn.OpenAsync(ct);
+            var map = await LoadExtrasMapAsync(conn, onlyActive: false, ct, productoId);
+            return Results.Ok(map.TryGetValue(productoId, out var list) ? list : new List<ProductoExtraDto>());
+        })
+        .RequireAuthorization("AdminAccess");
+
+        app.MapPost("/api/catalogo/productos/{productoId:int}/extras", async (int productoId, SaveProductoExtraRequest req, SqlConnectionFactory db, CancellationToken ct) =>
+        {
+            var nombre = (req.Nombre ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(nombre))
+                return Results.BadRequest(new { error = "El nombre del extra es obligatorio." });
+            if (nombre.Length > 100)
+                return Results.BadRequest(new { error = "El nombre del extra no puede exceder 100 caracteres." });
+            if (req.Precio < 0)
+                return Results.BadRequest(new { error = "El precio del extra no puede ser negativo." });
+
+            await using var conn = db.CreateConnection();
+            await conn.OpenAsync(ct);
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
+
+            await using (var chk = new SqlCommand("SELECT COUNT(1) FROM [pos].[Productos] WHERE Id = @ProductoId", conn, tx))
+            {
+                chk.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+                var exists = Convert.ToInt32(await chk.ExecuteScalarAsync(ct)) > 0;
+                if (!exists)
+                {
+                    await tx.RollbackAsync(ct);
+                    return Results.NotFound(new { error = "Producto no encontrado." });
+                }
+            }
+
+            const string insertSql = """
+                INSERT INTO [pos].[ProductoExtras] (ProductoId, Nombre, Precio, PermiteCantidad, Orden, Activo)
+                OUTPUT INSERTED.Id, INSERTED.ProductoId, INSERTED.Nombre, INSERTED.Precio, INSERTED.EsGratis, INSERTED.PermiteCantidad, INSERTED.Orden, INSERTED.Activo
+                VALUES (@ProductoId, @Nombre, @Precio, @PermiteCantidad, @Orden, @Activo);
+                """;
+
+            ProductoExtraDto created;
+            await using (var cmd = new SqlCommand(insertSql, conn, tx))
+            {
+                cmd.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+                cmd.Parameters.Add(new SqlParameter("@Nombre", System.Data.SqlDbType.NVarChar, 100) { Value = nombre });
+                cmd.Parameters.Add(new SqlParameter("@Precio", System.Data.SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = Math.Round(req.Precio, 2) });
+                cmd.Parameters.Add(new SqlParameter("@PermiteCantidad", System.Data.SqlDbType.Bit) { Value = req.PermiteCantidad });
+                cmd.Parameters.Add(new SqlParameter("@Orden", System.Data.SqlDbType.Int) { Value = req.Orden });
+                cmd.Parameters.Add(new SqlParameter("@Activo", System.Data.SqlDbType.Bit) { Value = req.Activo });
+
+                await using var r = await cmd.ExecuteReaderAsync(ct);
+                await r.ReadAsync(ct);
+                created = new ProductoExtraDto(
+                    r.GetInt32(0), r.GetInt32(1), r.GetString(2), r.GetDecimal(3),
+                    r.GetBoolean(4), r.GetBoolean(5), r.GetInt32(6), r.GetBoolean(7));
+            }
+
+            await using (var upd = new SqlCommand("UPDATE [pos].[Productos] SET TieneExtras = 1 WHERE Id = @ProductoId AND TieneExtras = 0", conn, tx))
+            {
+                upd.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+                await upd.ExecuteNonQueryAsync(ct);
+            }
+
+            await tx.CommitAsync(ct);
+            return Results.Ok(created);
+        })
+        .RequireAuthorization("AdminAccess");
+
+        app.MapPut("/api/catalogo/productos/{productoId:int}/extras/{extraId:int}", async (int productoId, int extraId, SaveProductoExtraRequest req, SqlConnectionFactory db, CancellationToken ct) =>
+        {
+            var nombre = (req.Nombre ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(nombre))
+                return Results.BadRequest(new { error = "El nombre del extra es obligatorio." });
+            if (nombre.Length > 100)
+                return Results.BadRequest(new { error = "El nombre del extra no puede exceder 100 caracteres." });
+            if (req.Precio < 0)
+                return Results.BadRequest(new { error = "El precio del extra no puede ser negativo." });
+
+            await using var conn = db.CreateConnection();
+            await conn.OpenAsync(ct);
+            const string sql = """
+                UPDATE [pos].[ProductoExtras]
+                SET Nombre = @Nombre,
+                    Precio = @Precio,
+                    PermiteCantidad = @PermiteCantidad,
+                    Orden = @Orden,
+                    Activo = @Activo
+                OUTPUT INSERTED.Id, INSERTED.ProductoId, INSERTED.Nombre, INSERTED.Precio, INSERTED.EsGratis, INSERTED.PermiteCantidad, INSERTED.Orden, INSERTED.Activo
+                WHERE Id = @ExtraId AND ProductoId = @ProductoId;
+                """;
+
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.Add(new SqlParameter("@ExtraId", System.Data.SqlDbType.Int) { Value = extraId });
+            cmd.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+            cmd.Parameters.Add(new SqlParameter("@Nombre", System.Data.SqlDbType.NVarChar, 100) { Value = nombre });
+            cmd.Parameters.Add(new SqlParameter("@Precio", System.Data.SqlDbType.Decimal) { Precision = 10, Scale = 2, Value = Math.Round(req.Precio, 2) });
+            cmd.Parameters.Add(new SqlParameter("@PermiteCantidad", System.Data.SqlDbType.Bit) { Value = req.PermiteCantidad });
+            cmd.Parameters.Add(new SqlParameter("@Orden", System.Data.SqlDbType.Int) { Value = req.Orden });
+            cmd.Parameters.Add(new SqlParameter("@Activo", System.Data.SqlDbType.Bit) { Value = req.Activo });
+
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct))
+                return Results.NotFound(new { error = "Extra no encontrado." });
+
+            var updated = new ProductoExtraDto(
+                r.GetInt32(0), r.GetInt32(1), r.GetString(2), r.GetDecimal(3),
+                r.GetBoolean(4), r.GetBoolean(5), r.GetInt32(6), r.GetBoolean(7));
+            return Results.Ok(updated);
+        })
+        .RequireAuthorization("AdminAccess");
+
+        app.MapDelete("/api/catalogo/productos/{productoId:int}/extras/{extraId:int}", async (int productoId, int extraId, SqlConnectionFactory db, CancellationToken ct) =>
+        {
+            await using var conn = db.CreateConnection();
+            await conn.OpenAsync(ct);
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
+
+            int rows;
+            await using (var cmd = new SqlCommand("DELETE FROM [pos].[ProductoExtras] WHERE Id = @ExtraId AND ProductoId = @ProductoId", conn, tx))
+            {
+                cmd.Parameters.Add(new SqlParameter("@ExtraId", System.Data.SqlDbType.Int) { Value = extraId });
+                cmd.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+                rows = await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            if (rows == 0)
+            {
+                await tx.RollbackAsync(ct);
+                return Results.NotFound(new { error = "Extra no encontrado." });
+            }
+
+            await using (var chk = new SqlCommand("SELECT COUNT(1) FROM [pos].[ProductoExtras] WHERE ProductoId = @ProductoId", conn, tx))
+            {
+                chk.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+                var remaining = Convert.ToInt32(await chk.ExecuteScalarAsync(ct));
+                if (remaining == 0)
+                {
+                    await using var upd = new SqlCommand("UPDATE [pos].[Productos] SET TieneExtras = 0 WHERE Id = @ProductoId", conn, tx);
+                    upd.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+                    await upd.ExecuteNonQueryAsync(ct);
+                }
+            }
+
+            await tx.CommitAsync(ct);
+            return Results.Ok(new { deleted = true, extraId });
+        })
+        .RequireAuthorization("AdminAccess");
+
+        app.MapPost("/api/catalogo/productos/{productoId:int}/extras/copiar-desde/{origenProductoId:int}", async (int productoId, int origenProductoId, SqlConnectionFactory db, CancellationToken ct) =>
+        {
+            if (productoId == origenProductoId)
+                return Results.BadRequest(new { error = "El producto origen y destino deben ser distintos." });
+
+            await using var conn = db.CreateConnection();
+            await conn.OpenAsync(ct);
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
+
+            await using (var chk = new SqlCommand("SELECT COUNT(1) FROM [pos].[Productos] WHERE Id = @ProductoId", conn, tx))
+            {
+                chk.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId });
+                if (Convert.ToInt32(await chk.ExecuteScalarAsync(ct)) == 0)
+                {
+                    await tx.RollbackAsync(ct);
+                    return Results.NotFound(new { error = "Producto destino no encontrado." });
+                }
+            }
+
+            const string copySql = """
+                INSERT INTO [pos].[ProductoExtras] (ProductoId, Nombre, Precio, PermiteCantidad, Orden, Activo)
+                SELECT @DestinoId, src.Nombre, src.Precio, src.PermiteCantidad, src.Orden, 1
+                FROM [pos].[ProductoExtras] src
+                WHERE src.ProductoId = @OrigenId
+                  AND src.Activo = 1
+                  AND NOT EXISTS (
+                      SELECT 1 FROM [pos].[ProductoExtras] dst
+                      WHERE dst.ProductoId = @DestinoId
+                        AND LOWER(LTRIM(RTRIM(dst.Nombre))) = LOWER(LTRIM(RTRIM(src.Nombre)))
+                  );
+                """;
+
+            int inserted;
+            await using (var cmd = new SqlCommand(copySql, conn, tx))
+            {
+                cmd.Parameters.Add(new SqlParameter("@DestinoId", System.Data.SqlDbType.Int) { Value = productoId });
+                cmd.Parameters.Add(new SqlParameter("@OrigenId", System.Data.SqlDbType.Int) { Value = origenProductoId });
+                inserted = await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            if (inserted > 0)
+            {
+                await using var upd = new SqlCommand("UPDATE [pos].[Productos] SET TieneExtras = 1 WHERE Id = @DestinoId", conn, tx);
+                upd.Parameters.Add(new SqlParameter("@DestinoId", System.Data.SqlDbType.Int) { Value = productoId });
+                await upd.ExecuteNonQueryAsync(ct);
+            }
+
+            await tx.CommitAsync(ct);
+            var map = await LoadExtrasMapAsync(conn, onlyActive: false, ct, productoId);
+            return Results.Ok(new
+            {
+                copiedCount = inserted,
+                extras = map.TryGetValue(productoId, out var list) ? list : new List<ProductoExtraDto>()
+            });
+        })
+        .RequireAuthorization("AdminAccess");
+
         return app;
+    }
+
+    private static async Task<Dictionary<int, List<ProductoExtraDto>>> LoadExtrasMapAsync(
+        SqlConnection conn, bool onlyActive, CancellationToken ct, int? productoId = null)
+    {
+        var map = new Dictionary<int, List<ProductoExtraDto>>();
+        var sql = $"""
+            SELECT Id, ProductoId, Nombre, Precio, EsGratis, PermiteCantidad, Orden, Activo
+            FROM [pos].[ProductoExtras]
+            WHERE 1 = 1
+            {(onlyActive ? "AND Activo = 1" : "")}
+            {(productoId.HasValue ? "AND ProductoId = @ProductoId" : "")}
+            ORDER BY ProductoId ASC, Orden ASC, Id ASC;
+            """;
+
+        await using var cmd = new SqlCommand(sql, conn);
+        if (productoId.HasValue)
+            cmd.Parameters.Add(new SqlParameter("@ProductoId", System.Data.SqlDbType.Int) { Value = productoId.Value });
+
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            var pId = r.GetInt32(1);
+            if (!map.TryGetValue(pId, out var list))
+            {
+                list = new List<ProductoExtraDto>();
+                map[pId] = list;
+            }
+            list.Add(new ProductoExtraDto(
+                r.GetInt32(0), pId, r.GetString(2), r.GetDecimal(3),
+                r.GetBoolean(4), r.GetBoolean(5), r.GetInt32(6), r.GetBoolean(7)));
+        }
+        return map;
     }
 }

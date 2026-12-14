@@ -821,4 +821,94 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await expect(page.locator('#ha-nodoa-status')).toContainText('200 OK');
     await expect(page.locator('#ha-last-checked')).toContainText('Última verificación:');
   });
+
+  test('10. Extras Configurables en POS: modal #producto-extras-modal suma precio base + extras (v111)', async ({ request }) => {
+    const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
+    expect(token).toBeTruthy();
+
+    const syncRes = await request.get('/api/catalogo/sync', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    expect(syncRes.status()).toBe(200);
+    const syncData = await syncRes.json();
+    const cat = syncData.categorias?.find((c) => c.activo !== false) || syncData.categorias?.[0];
+    expect(cat?.id).toBeTruthy();
+
+    const prodCode = `POS-EXT-${Date.now().toString().slice(-5)}`;
+    const createProdRes = await request.post('/api/catalogo/productos', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        codigo: prodCode,
+        nombre: `Bebida Extras ${prodCode}`,
+        precio: 60,
+        categoriaId: cat.id,
+        esPrecioAbierto: false,
+        activo: true,
+        tieneExtras: true
+      }
+    });
+    expect([200, 201]).toContain(createProdRes.status());
+    const prod = await createProdRes.json();
+
+    await request.post(`/api/catalogo/productos/${prod.id}/extras`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { nombre: 'Canela E2E', precio: 0, permiteCantidad: false, orden: 1, activo: true }
+    });
+    await request.post(`/api/catalogo/productos/${prod.id}/extras`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { nombre: 'Leche Almendra E2E', precio: 18, permiteCantidad: false, orden: 2, activo: true }
+    });
+
+    try {
+      await page.goto('/');
+      await expect(page.locator('#nav-pos')).toBeVisible({ timeout: 10000 });
+      await page.locator('#nav-pos').click();
+
+      // Si el modal de apertura está visible, cerrarlo temporalmente o abrir turno si no es necesario para el carrito
+      const aperturaClose = page.locator('#caja-apertura-modal #btn-close-apertura-modal');
+      if (await aperturaClose.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await aperturaClose.click();
+      }
+
+      await page.locator('#pos-search-input').fill(`Bebida Extras ${prodCode}`);
+      const prodCard = page.locator('.product-card', { hasText: `Bebida Extras ${prodCode}` }).first();
+      await expect(prodCard).toBeVisible({ timeout: 10000 });
+      await prodCard.click();
+
+      await expect(page.locator('#producto-extras-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('.pos-extra-card', { hasText: 'Canela E2E' }).click();
+      await page.locator('.pos-extra-card', { hasText: 'Leche Almendra E2E' }).click();
+      await page.locator('#pos-extras-nota').fill('Poco hielo E2E');
+      await expect(page.locator('#pos-extras-total-price')).toContainText('$78.00');
+      await page.locator('#btn-confirm-producto-extras').click();
+
+      await expect(page.locator('#pos-cart-list')).toContainText('Canela E2E (Gratis)');
+      await expect(page.locator('#pos-cart-list')).toContainText('Leche Almendra E2E (+$18.00)');
+      await expect(page.locator('#pos-cart-list')).toContainText('$78.00');
+    } finally {
+      const extListRes = await request.get(`/api/catalogo/productos/${prod.id}/extras`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (extListRes.ok()) {
+        const extList = await extListRes.json();
+        for (const e of extList) {
+          await request.delete(`/api/catalogo/productos/${prod.id}/extras/${e.id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          }).catch(() => {});
+        }
+      }
+      await request.put(`/api/catalogo/productos/${prod.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          codigo: prodCode,
+          nombre: `Bebida Extras ${prodCode}`,
+          precio: 60,
+          categoriaId: cat.id,
+          esPrecioAbierto: false,
+          activo: false,
+          tieneExtras: false
+        }
+      }).catch(() => {});
+    }
+  });
 });

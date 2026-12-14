@@ -9,6 +9,23 @@ public sealed record CategoriaDto(
 
 public sealed record UpdateCategoriaOrdenRequest(int Orden);
 
+public sealed record ProductoExtraDto(
+    int Id,
+    int ProductoId,
+    string Nombre,
+    decimal Precio,
+    bool EsGratis,
+    bool PermiteCantidad,
+    int Orden,
+    bool Activo);
+
+public sealed record SaveProductoExtraRequest(
+    string Nombre,
+    decimal Precio,
+    bool PermiteCantidad = false,
+    int Orden = 0,
+    bool Activo = true);
+
 public sealed record ProductoDto(
     int Id,
     string Codigo,
@@ -19,7 +36,9 @@ public sealed record ProductoDto(
     string DestinoImpresion,
     bool EsPrecioAbierto,
     bool Activo,
-    string? Icono = null);
+    string? Icono = null,
+    bool TieneExtras = false,
+    IReadOnlyList<ProductoExtraDto>? Extras = null);
 
 public sealed record ClienteDto(
     int Id,
@@ -61,7 +80,8 @@ public sealed record UpsertProductoRequest(
     bool EsPrecioAbierto,
     bool Activo = true,
     string? Icono = null,
-    string? AreaImpresion = null);
+    string? AreaImpresion = null,
+    bool TieneExtras = false);
 
 public sealed record UpsertClienteRequest(
     string Nombre,

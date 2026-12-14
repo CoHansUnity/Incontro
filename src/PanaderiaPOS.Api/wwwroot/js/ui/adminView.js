@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js?v=110';
+import { logoutSession } from '../api/authApi.js?v=111';
 import {
   createProducto,
   downloadCurrentCatalogExcel,
@@ -7,22 +7,23 @@ import {
   importExcelFile,
   updateCategoriaOrden,
   updateProducto
-} from '../api/catalogoApi.js?v=110';
-import { uiModal } from './uiModal.js?v=110';
-import { apiRequest } from '../api/httpClient.js?v=110';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=110';
-import { mountAdminClientesPanel } from './clientesView.js?v=110';
-import { mountAdminCortesPanel } from './cortesView.js?v=110';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=110';
-import { mountMovimientosView } from './movimientosView.js?v=110';
-import { mountSoporteView } from './soporteView.js?v=110';
-import { mountTerminalesSection } from './terminalesSection.js?v=110';
-import { mountImpresorasSection } from './impresorasSection.js?v=110';
-import { mountReportesAdminPanel } from './reportesView.js?v=110';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=110';
-import { showToast } from './toast.js?v=110';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=110';
-import { createTablePagination } from '../utils/tablePagination.js?v=110';
+} from '../api/catalogoApi.js?v=111';
+import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=111';
+import { uiModal } from './uiModal.js?v=111';
+import { apiRequest } from '../api/httpClient.js?v=111';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=111';
+import { mountAdminClientesPanel } from './clientesView.js?v=111';
+import { mountAdminCortesPanel } from './cortesView.js?v=111';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=111';
+import { mountMovimientosView } from './movimientosView.js?v=111';
+import { mountSoporteView } from './soporteView.js?v=111';
+import { mountTerminalesSection } from './terminalesSection.js?v=111';
+import { mountImpresorasSection } from './impresorasSection.js?v=111';
+import { mountReportesAdminPanel } from './reportesView.js?v=111';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=111';
+import { showToast } from './toast.js?v=111';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=111';
+import { createTablePagination } from '../utils/tablePagination.js?v=111';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -59,7 +60,7 @@ function setDeltaPill(el, pct) {
   el.textContent = `${prefix}${val.toFixed(1)}%`;
 }
 
-function renderCatalogRows(tbody, productos, onOpenHistory, onEditProducto) {
+function renderCatalogRows(tbody, productos, onOpenHistory, onEditProducto, onOpenExtras) {
   tbody.innerHTML = '';
 
   if (!productos.length) {
@@ -111,13 +112,20 @@ function renderCatalogRows(tbody, productos, onOpenHistory, onEditProducto) {
     editBtn.textContent = 'Editar';
     editBtn.addEventListener('click', () => onEditProducto(prod));
 
+    const extrasBtn = document.createElement('button');
+    extrasBtn.type = 'button';
+    extrasBtn.className = 'btn btn-secondary btn-sm btn-config-extras';
+    const extrasCount = Array.isArray(prod.extras) ? prod.extras.length : 0;
+    extrasBtn.textContent = extrasCount > 0 ? `Extras (${extrasCount})` : 'Extras';
+    extrasBtn.addEventListener('click', () => onOpenExtras(prod));
+
     const historyBtn = document.createElement('button');
     historyBtn.type = 'button';
     historyBtn.className = 'btn btn-secondary btn-sm';
     historyBtn.textContent = 'Historial';
     historyBtn.addEventListener('click', () => onOpenHistory(prod));
 
-    actionWrap.append(editBtn, historyBtn);
+    actionWrap.append(editBtn, extrasBtn, historyBtn);
     actionTd.appendChild(actionWrap);
     tr.appendChild(actionTd);
 
@@ -293,6 +301,10 @@ export async function renderAdminView(container, session, onLogout) {
   const excelFileLabel = document.getElementById('excel-selected-filename');
 
   let allProductos = [];
+  const extrasAdminModal = createProductoExtrasAdminModal({
+    getAllProductos: () => allProductos,
+    onExtrasChanged: () => refreshCatalog()
+  });
 
   const catalogPagination = createTablePagination({
     scrollWrap: catalogTableWrap,
@@ -374,7 +386,8 @@ export async function renderAdminView(container, session, onLogout) {
         { name: 'nombre', label: 'Nombre del producto', type: 'text', value: prod.nombre, required: true },
         { name: 'precio', label: 'Precio ($)', type: 'number', value: String(Number(prod.precio || 0).toFixed(2)), step: '0.01', min: '0', required: true },
         { name: 'categoriaId', label: 'Categoría', type: 'select', value: String(prod.categoriaId), options: catOpts, required: true },
-        { name: 'areaImpresion', label: 'Área de impresión', type: 'select', value: prod.destinoImpresion || 'Cocina', options: ['Cocina', 'Barra'], required: true }
+        { name: 'areaImpresion', label: 'Área de impresión', type: 'select', value: prod.destinoImpresion || 'Cocina', options: ['Cocina', 'Barra'], required: true },
+        { name: 'tieneExtras', label: '¿Este producto lleva extras?', type: 'select', value: prod.tieneExtras ? 'true' : 'false', options: [{ value: 'false', label: 'No' }, { value: 'true', label: 'Sí' }] }
       ]
     });
     if (!values) return;
@@ -387,7 +400,8 @@ export async function renderAdminView(container, session, onLogout) {
         esPrecioAbierto: Boolean(prod.esPrecioAbierto),
         activo: prod.activo !== false,
         icono: prod.icono || null,
-        areaImpresion: values.areaImpresion
+        areaImpresion: values.areaImpresion,
+        tieneExtras: values.tieneExtras === 'true'
       });
       showToast('Producto actualizado correctamente.', 'success');
       await refreshCatalog();
@@ -410,7 +424,7 @@ export async function renderAdminView(container, session, onLogout) {
       );
     });
     const { pageItems } = catalogPagination.paginate(filtered);
-    renderCatalogRows(tbody, pageItems, openPriceHistory, openEditProducto);
+    renderCatalogRows(tbody, pageItems, openPriceHistory, openEditProducto, (prod) => extrasAdminModal.open(prod));
   }
 
   function renderCategoryOrderEditor(categorias = []) {
@@ -565,6 +579,7 @@ export async function renderAdminView(container, session, onLogout) {
     const precio = Number(document.getElementById('qp-precio').value);
     const categoriaId = Number(categorySelect.value);
     const esPrecioAbierto = document.getElementById('qp-abierto').checked;
+    const tieneExtras = Boolean(document.getElementById('qp-tiene-extras')?.checked);
     const icono = iconHiddenInput?.value?.trim() || null;
 
     if (!categoriaId) {
@@ -573,7 +588,7 @@ export async function renderAdminView(container, session, onLogout) {
     }
 
     try {
-      await createProducto({ codigo, nombre, precio, categoriaId, esPrecioAbierto, activo: true, icono });
+      await createProducto({ codigo, nombre, precio, categoriaId, esPrecioAbierto, activo: true, icono, tieneExtras });
       showToast('Producto agregado', 'success');
       event.target.reset();
       setSelectedProductIcon('');

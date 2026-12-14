@@ -270,6 +270,9 @@
         <label class="checkbox-inline">
           <input id="qp-abierto" type="checkbox" /> Precio abierto
         </label>
+        <label class="checkbox-inline">
+          <input id="qp-tiene-extras" type="checkbox" /> ¿Este producto lleva extras?
+        </label>
         <input id="qp-icono" type="hidden" value="" />
         <div id="qp-icon-picker" class="icon-picker-bar" role="group" aria-label="Icono del producto"></div>
         <button type="submit" class="btn btn-primary btn-auto">Agregar Producto</button>
@@ -327,6 +330,61 @@
           </tr>
         </thead>
         <tbody id="price-history-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="admin-producto-extras-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-extras-modal-title">
+  <div class="card modal-card">
+    <div class="toolbar">
+      <div>
+        <h3 id="admin-extras-modal-title" class="card-title">Configurar Extras</h3>
+        <p id="admin-extras-modal-subtitle" class="card-subtitle"></p>
+      </div>
+      <button id="btn-close-admin-extras-modal" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+    </div>
+
+    <form id="admin-extra-add-form">
+      <div class="admin-extras-form-grid">
+        <div>
+          <label for="admin-extra-nombre" class="form-label">Nombre del extra</label>
+          <input id="admin-extra-nombre" type="text" class="input-compact" maxlength="100" placeholder="Ej. Queso crema, Leche almendra..." required />
+        </div>
+        <div>
+          <label for="admin-extra-precio" class="form-label">Costo ($)</label>
+          <input id="admin-extra-precio" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" value="0.00" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" id="btn-admin-extra-add">Agregar Extra</button>
+      </div>
+      <div class="admin-extras-flags">
+        <label class="checkbox-inline">
+          <input id="admin-extra-gratis" type="checkbox" /> Es gratis ($0.00)
+        </label>
+        <label class="checkbox-inline">
+          <input id="admin-extra-permite-cantidad" type="checkbox" /> Permite cantidad (x2, x3...)
+        </label>
+      </div>
+    </form>
+
+    <div class="admin-extras-copy-bar">
+      <span class="text-muted" style="font-size:0.84rem;font-weight:600;">Copiar desde otro producto:</span>
+      <select id="admin-extras-copy-select" class="input-compact" style="flex:1;min-width:180px;"></select>
+      <button type="button" id="btn-admin-extras-copy" class="btn btn-secondary btn-sm">Copiar extras</button>
+    </div>
+
+    <div class="table-wrap" style="max-height:42vh;overflow-y:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Extra</th>
+            <th>Costo</th>
+            <th>Cantidad</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="admin-extras-table-body"></tbody>
       </table>
     </div>
   </div>

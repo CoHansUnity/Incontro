@@ -1,0 +1,174 @@
+/* ============================================================================
+ * Extras Configurables por Producto (v111)
+ * ============================================================================ */
+
+.extra-badge-gratis {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.extra-badge-costo {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+.extra-badge-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: #ede9fe;
+    color: #5b21b6;
+    border: 1px solid #c4b5fd;
+    margin-left: 6px;
+}
+
+/* Modal POS de selección de extras */
+#producto-extras-modal .modal-card {
+    max-width: 640px;
+    width: 94vw;
+}
+
+.pos-extras-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 10px;
+    max-height: 44vh;
+    overflow-y: auto;
+    padding: 4px 2px;
+}
+
+.pos-extra-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(44, 34, 30, 0.14);
+    background: #ffffff;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    user-select: none;
+    min-height: 76px;
+}
+
+.pos-extra-card:hover {
+    border-color: rgba(164, 102, 40, 0.45);
+}
+
+.pos-extra-card.selected {
+    border-color: #a46628;
+    background: #fffbeb;
+    box-shadow: 0 0 0 2px rgba(164, 102, 40, 0.16);
+}
+
+.pos-extra-card-name {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #2c221e;
+    line-height: 1.25;
+}
+
+.pos-extra-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.pos-extra-qty-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pos-extra-qty-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(44, 34, 30, 0.2);
+    background: #faf8f5;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pos-extra-qty-val {
+    min-width: 18px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.pos-extras-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #f5f0e8;
+    border: 1px solid rgba(44, 34, 30, 0.1);
+    margin-top: 12px;
+}
+
+/* Modal Admin de configuración de extras */
+#admin-producto-extras-modal .modal-card {
+    max-width: 720px;
+    width: 95vw;
+}
+
+.admin-extras-form-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 0.9fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 12px;
+}
+
+.admin-extras-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.admin-extras-copy-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f8f5f0;
+    border: 1px solid rgba(44, 34, 30, 0.1);
+    margin-bottom: 12px;
+}
+
+@media (max-width: 640px) {
+    .admin-extras-form-grid {
+        grid-template-columns: 1fr;
+    }
+}

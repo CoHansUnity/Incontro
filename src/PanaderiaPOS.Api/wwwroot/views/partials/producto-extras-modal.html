@@ -1,0 +1,35 @@
+<div class="modal-backdrop hidden" id="producto-extras-modal" role="dialog" aria-modal="true" aria-labelledby="pos-extras-modal-title">
+    <div class="modal-card">
+        <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+                <h3 id="pos-extras-modal-title" style="margin:0;">Personalizar Producto</h3>
+                <p id="pos-extras-modal-subtitle" class="text-muted" style="margin:2px 0 0;font-size:0.85rem;">Selecciona los extras opcionales</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-close-producto-extras">Cerrar</button>
+        </div>
+
+        <div class="modal-body" style="margin-top:12px;">
+            <div id="pos-extras-grid" class="pos-extras-grid"></div>
+
+            <div class="form-group" style="margin-top:12px;">
+                <label for="pos-extras-nota" class="form-label" style="font-size:0.85rem;font-weight:600;">Nota de cocina / barra (opcional)</label>
+                <input type="text" id="pos-extras-nota" class="form-input" maxlength="200" placeholder="Ej. Sin cebolla, poco hielo, bien dorada..." data-suggest-list="notasCocina">
+            </div>
+
+            <div class="pos-extras-summary">
+                <div>
+                    <span class="text-muted" style="font-size:0.82rem;">Base: <strong id="pos-extras-base-price">$0.00</strong></span>
+                    <span class="text-muted" style="font-size:0.82rem;margin-left:10px;">Extras: <strong id="pos-extras-added-price">$0.00</strong></span>
+                </div>
+                <div style="font-size:1.05rem;font-weight:800;color:#2c221e;">
+                    Total unitario: <span id="pos-extras-total-price">$0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-producto-extras">Cancelar</button>
+            <button type="button" class="btn btn-primary" id="btn-confirm-producto-extras">Agregar a Comanda</button>
+        </div>
+    </div>
+</div>

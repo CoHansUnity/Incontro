@@ -618,4 +618,104 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     await expect(page.locator('#ha-nodoa-status')).toContainText('200 OK');
     await expect(page.locator('#ha-last-checked')).toContainText('Última verificación:');
   });
+
+  test('8. Extras Configurables por Producto: alta gratis/costo, toggle y baja (v111)', async ({ request }) => {
+    const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
+    expect(token).toBeTruthy();
+
+    // Obtener primera categoría disponible
+    const syncRes = await request.get('/api/catalogo/sync', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    expect(syncRes.status()).toBe(200);
+    const syncData = await syncRes.json();
+    const cat = syncData.categorias?.[0];
+    expect(cat?.id).toBeTruthy();
+
+    const prodCode = `E2E-EXT-${Date.now().toString().slice(-5)}`;
+    const createProdRes = await request.post('/api/catalogo/productos', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        codigo: prodCode,
+        nombre: `Producto Extras ${prodCode}`,
+        precio: 50,
+        categoriaId: cat.id,
+        esPrecioAbierto: false,
+        activo: true,
+        tieneExtras: true
+      }
+    });
+    expect([200, 201]).toContain(createProdRes.status());
+    const prod = await createProdRes.json();
+
+    try {
+      // Ir a Administración -> Catálogo y Precios
+      await page.goto('/');
+      await expect(page.locator('#nav-admin')).toBeVisible({ timeout: 10000 });
+      await page.locator('#nav-admin').click();
+      await page.locator('#tab-admin-catalogos').click();
+      await expect(page.locator('#admin-panel-catalogos')).toBeVisible({ timeout: 10000 });
+
+      await page.locator('#catalog-search').fill(prodCode);
+      const row = page.locator('#catalog-table-body tr', { hasText: prodCode }).first();
+      await expect(row).toBeVisible({ timeout: 5000 });
+
+      // Abrir modal Configurar Extras
+      await row.locator('.btn-config-extras').click();
+      await expect(page.locator('#admin-producto-extras-modal')).toBeVisible({ timeout: 5000 });
+
+      // Agregar extra gratis
+      await page.locator('#admin-extra-nombre').fill('Crema Batida E2E');
+      await page.locator('#admin-extra-gratis').check();
+      await page.locator('#btn-admin-extra-add').click();
+      await expect(page.locator('#admin-extras-table-body')).toContainText('Crema Batida E2E');
+      await expect(page.locator('#admin-extras-table-body')).toContainText('GRATIS');
+
+      // Agregar extra con costo y cantidad
+      await page.locator('#admin-extra-gratis').uncheck();
+      await page.locator('#admin-extra-nombre').fill('Shot Espresso E2E');
+      await page.locator('#admin-extra-precio').fill('15.00');
+      await page.locator('#admin-extra-permite-cantidad').check();
+      await page.locator('#btn-admin-extra-add').click();
+      await expect(page.locator('#admin-extras-table-body')).toContainText('Shot Espresso E2E');
+      await expect(page.locator('#admin-extras-table-body')).toContainText('+$15.00');
+
+      // Verificar en /api/catalogo/sync
+      const verifySync = await request.get('/api/catalogo/sync', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const verifyData = await verifySync.json();
+      const syncedProd = verifyData.productos.find((p) => p.id === prod.id);
+      expect(syncedProd).toBeTruthy();
+      expect(syncedProd.tieneExtras).toBe(true);
+      expect(syncedProd.extras.length).toBe(2);
+
+      await page.locator('#btn-close-admin-extras-modal').click();
+    } finally {
+      // Limpieza de extras y desactivación del producto de prueba
+      const extListRes = await request.get(`/api/catalogo/productos/${prod.id}/extras`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (extListRes.ok()) {
+        const extList = await extListRes.json();
+        for (const e of extList) {
+          await request.delete(`/api/catalogo/productos/${prod.id}/extras/${e.id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          }).catch(() => {});
+        }
+      }
+      await request.put(`/api/catalogo/productos/${prod.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          codigo: prodCode,
+          nombre: `Producto Extras ${prodCode}`,
+          precio: 50,
+          categoriaId: cat.id,
+          esPrecioAbierto: false,
+          activo: false,
+          tieneExtras: false
+        }
+      }).catch(() => {});
+    }
+  });
 });

@@ -1,19 +1,304 @@
-/* Barra de filtros y edición rápida de catálogo en Administración */
+/* ============================================================================
+ * Catálogo de Productos y Precios — Armonía Visual y Táctil (v112)
+ * ============================================================================ */
+
+.catalog-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.catalog-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.catalog-title-group .card-title {
+  margin: 0;
+}
+
+.catalog-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2f5e3b;
+  background: #edf7f0;
+  border: 1px solid #cce7d3;
+}
+
+/* 1. Barra única de búsqueda, categoría y paginación */
 .catalog-filter-toolbar {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
+  gap: 12px;
+  flex-wrap: nowrap;
+  margin-bottom: 14px;
 }
 
-.catalog-filter-toolbar .search-input {
-  min-width: 240px;
-  flex: 1 1 260px;
+.catalog-search-wrap {
+  position: relative;
+  flex: 2 1 280px;
+  display: flex;
+  align-items: center;
+}
+
+.catalog-search-icon {
+  position: absolute;
+  left: 12px;
+  color: #7c6f64;
+  pointer-events: none;
+}
+
+.catalog-search-wrap .search-input {
+  width: 100%;
+  height: 42px;
+  padding-left: 38px;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+#catalog-category-filter {
+  flex: 1.2 1 190px;
+  height: 42px;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.catalog-filter-toolbar .audit-page-size-wrap {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  white-space: nowrap;
+}
+
+.catalog-filter-toolbar .audit-page-size-select {
+  height: 42px;
+  border-radius: 10px;
+}
+
+/* 2. Tarjeta compacta de alta rápida */
+.catalog-quick-card {
+  background: #fbf8f3;
+  border: 1px solid rgba(44, 34, 30, 0.12);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.catalog-quick-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #5b4b3f;
+  margin-bottom: 10px;
+  letter-spacing: 0.01em;
+}
+
+.catalog-quick-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.catalog-quick-row1 {
+  display: grid;
+  grid-template-columns: 1fr 2.2fr 1fr 1.4fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.catalog-quick-row1 .input-compact {
+  width: 100%;
+  height: 42px;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.catalog-quick-row2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.catalog-quick-toggles {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catalog-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(44, 34, 30, 0.18);
+  background: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #3a2f2a;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.catalog-chip-toggle:has(input:checked) {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #78350f;
+}
+
+.catalog-chip-toggle input[type="checkbox"] {
+  accent-color: #a46628;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.catalog-icon-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.catalog-icon-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #5b4b3f;
+  white-space: nowrap;
+}
+
+.catalog-quick-row2 .icon-picker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.catalog-quick-row2 .icon-picker-btn {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+  border-radius: 8px;
+}
+
+.catalog-quick-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+  border-top: 1px solid rgba(44, 34, 30, 0.1);
+}
+
+/* 3. Franja secundaria Excel */
+.catalog-excel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f6f4ef;
+  border: 1px solid rgba(44, 34, 30, 0.1);
+  margin-bottom: 12px;
+}
+
+.catalog-excel-group,
+.catalog-excel-import {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catalog-excel-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #5b4b3f;
+  margin-right: 4px;
+}
+
+/* 4. Tabla de productos armonizada */
+.catalog-data-table .catalog-price-col,
+.catalog-price-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.catalog-status-cell {
+  white-space: nowrap;
+}
+
+.catalog-badge-activo {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.catalog-badge-inactivo {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.catalog-badge-extras {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #92400e;
+  margin-left: 4px;
 }
 
 .catalog-actions-cell {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .catalog-filter-toolbar {
+    flex-wrap: wrap;
+  }
+  .catalog-quick-row1 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .catalog-quick-row1 {
+    grid-template-columns: 1fr;
+  }
 }

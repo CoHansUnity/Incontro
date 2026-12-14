@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js?v=111';
+import { logoutSession } from '../api/authApi.js?v=112';
 import {
   createProducto,
   downloadCurrentCatalogExcel,
@@ -7,23 +7,23 @@ import {
   importExcelFile,
   updateCategoriaOrden,
   updateProducto
-} from '../api/catalogoApi.js?v=111';
-import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=111';
-import { uiModal } from './uiModal.js?v=111';
-import { apiRequest } from '../api/httpClient.js?v=111';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=111';
-import { mountAdminClientesPanel } from './clientesView.js?v=111';
-import { mountAdminCortesPanel } from './cortesView.js?v=111';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=111';
-import { mountMovimientosView } from './movimientosView.js?v=111';
-import { mountSoporteView } from './soporteView.js?v=111';
-import { mountTerminalesSection } from './terminalesSection.js?v=111';
-import { mountImpresorasSection } from './impresorasSection.js?v=111';
-import { mountReportesAdminPanel } from './reportesView.js?v=111';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=111';
-import { showToast } from './toast.js?v=111';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=111';
-import { createTablePagination } from '../utils/tablePagination.js?v=111';
+} from '../api/catalogoApi.js?v=112';
+import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=112';
+import { uiModal } from './uiModal.js?v=112';
+import { apiRequest } from '../api/httpClient.js?v=112';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=112';
+import { mountAdminClientesPanel } from './clientesView.js?v=112';
+import { mountAdminCortesPanel } from './cortesView.js?v=112';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=112';
+import { mountMovimientosView } from './movimientosView.js?v=112';
+import { mountSoporteView } from './soporteView.js?v=112';
+import { mountTerminalesSection } from './terminalesSection.js?v=112';
+import { mountImpresorasSection } from './impresorasSection.js?v=112';
+import { mountReportesAdminPanel } from './reportesView.js?v=112';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=112';
+import { showToast } from './toast.js?v=112';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=112';
+import { createTablePagination } from '../utils/tablePagination.js?v=112';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -66,7 +66,7 @@ function renderCatalogRows(tbody, productos, onOpenHistory, onEditProducto, onOp
   if (!productos.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 6;
+    td.colSpan = 7;
     td.textContent = 'Sin productos que coincidan con el filtro.';
     tr.appendChild(td);
     tbody.appendChild(tr);
@@ -90,17 +90,33 @@ function renderCatalogRows(tbody, productos, onOpenHistory, onEditProducto, onOp
     nameTd.appendChild(nameWrap);
     tr.appendChild(nameTd);
 
-    const cells = [
-      prod.categoriaNombre,
-      prod.destinoImpresion,
-      `$${Number(prod.precio).toFixed(2)}`
-    ];
+    const catTd = document.createElement('td');
+    catTd.textContent = prod.categoriaNombre;
+    tr.appendChild(catTd);
 
-    for (const val of cells) {
-      const td = document.createElement('td');
-      td.textContent = val;
-      tr.appendChild(td);
+    const destTd = document.createElement('td');
+    destTd.textContent = prod.destinoImpresion;
+    tr.appendChild(destTd);
+
+    const priceTd = document.createElement('td');
+    priceTd.className = 'catalog-price-cell';
+    priceTd.textContent = `$${Number(prod.precio).toFixed(2)}`;
+    tr.appendChild(priceTd);
+
+    const statusTd = document.createElement('td');
+    statusTd.className = 'catalog-status-cell';
+    const activeBadge = document.createElement('span');
+    const isActive = prod.activo !== false;
+    activeBadge.className = isActive ? 'catalog-badge-activo' : 'catalog-badge-inactivo';
+    activeBadge.textContent = isActive ? 'Activo' : 'Inactivo';
+    statusTd.appendChild(activeBadge);
+    if (prod.tieneExtras) {
+      const extrasPill = document.createElement('span');
+      extrasPill.className = 'catalog-badge-extras';
+      extrasPill.textContent = 'Extras';
+      statusTd.appendChild(extrasPill);
     }
+    tr.appendChild(statusTd);
 
     const actionTd = document.createElement('td');
     const actionWrap = document.createElement('div');
@@ -314,11 +330,9 @@ export async function renderAdminView(container, session, onLogout) {
     onPageChange: () => applyFilter(false)
   });
 
-  if (searchInput?.parentElement) {
-    const searchToolsWrap = document.createElement('div');
-    searchToolsWrap.className = 'form-inline';
-    searchInput.parentElement.insertBefore(searchToolsWrap, searchInput);
-    searchToolsWrap.append(searchInput, catalogPagination.pageSizeWrap);
+  const filterToolbar = document.querySelector('#admin-panel-catalogos .catalog-filter-toolbar');
+  if (filterToolbar) {
+    filterToolbar.appendChild(catalogPagination.pageSizeWrap);
   }
 
   if (catalogTableWrap?.parentElement) {

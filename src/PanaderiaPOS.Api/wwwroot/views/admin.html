@@ -226,57 +226,83 @@
 
     <!-- Vista 2: Catálogo y Precios -->
     <article id="admin-panel-catalogos" class="dash-card hidden">
-      <div class="toolbar">
-        <div>
+      <div class="catalog-header-row">
+        <div class="catalog-title-group">
           <h3 class="card-title">Catálogo de Productos y Precios</h3>
-          <p id="catalog-stats" class="card-subtitle">Sincronizando catálogo...</p>
+          <span id="catalog-stats" class="catalog-status-badge">Sincronizando catálogo...</span>
         </div>
-        <div class="catalog-filter-toolbar">
+      </div>
+
+      <div class="catalog-filter-toolbar">
+        <div class="catalog-search-wrap">
+          <svg class="catalog-search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
           <input
             id="catalog-search-input"
             type="search"
             class="search-input"
             placeholder="Buscar por código, nombre o categoría..."
           />
-          <select id="catalog-category-filter" class="input-compact" aria-label="Filtrar por categoría">
-            <option value="">Todas las categorías</option>
-          </select>
         </div>
+        <select id="catalog-category-filter" class="input-compact" aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+        </select>
+      </div>
+
+      <div class="catalog-quick-card">
+        <div class="catalog-quick-title">+ Agregar Nuevo Producto</div>
+        <form id="quick-product-form" class="catalog-quick-form">
+          <div class="catalog-quick-row1">
+            <input id="qp-codigo" type="text" class="input-compact" placeholder="Código (opcional)" />
+            <input id="qp-nombre" type="text" class="input-compact" placeholder="Nombre del producto" required />
+            <input id="qp-precio" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="Precio ($)" required />
+            <select id="qp-categoria" class="input-compact" required></select>
+          </div>
+          <div class="catalog-quick-row2">
+            <div class="catalog-quick-toggles">
+              <label class="catalog-chip-toggle">
+                <input id="qp-abierto" type="checkbox" />
+                <span>Precio abierto</span>
+              </label>
+              <label class="catalog-chip-toggle">
+                <input id="qp-tiene-extras" type="checkbox" />
+                <span>¿Este producto lleva extras?</span>
+              </label>
+            </div>
+            <div class="catalog-icon-group">
+              <span class="catalog-icon-label">Ícono en POS:</span>
+              <input id="qp-icono" type="hidden" value="" />
+              <div id="qp-icon-picker" class="icon-picker-bar" role="group" aria-label="Icono del producto"></div>
+            </div>
+          </div>
+          <div class="catalog-quick-footer">
+            <button type="submit" class="btn btn-primary btn-auto">+ Agregar Producto</button>
+          </div>
+        </form>
       </div>
 
       <div class="catalog-excel-bar">
-        <button id="btn-download-template" type="button" class="btn btn-secondary">
-          Descargar Plantilla Excel (.xlsx)
-        </button>
-        <button id="btn-download-catalog-excel" type="button" class="btn btn-secondary">
-          Descargar Catálogo Actual (Excel)
-        </button>
+        <div class="catalog-excel-group">
+          <span class="catalog-excel-title">Catálogo Masivo (Excel)</span>
+          <button id="btn-download-template" type="button" class="btn btn-secondary btn-sm">
+            Plantilla (.xlsx)
+          </button>
+          <button id="btn-download-catalog-excel" type="button" class="btn btn-secondary btn-sm">
+            Exportar Catálogo (.xlsx)
+          </button>
+        </div>
 
-        <form id="excel-upload-form" class="form-inline">
+        <form id="excel-upload-form" class="catalog-excel-import">
           <input id="excel-file-input" type="file" accept=".xlsx" class="hidden" />
-          <button id="btn-pick-excel" type="button" class="btn btn-secondary">Seleccionar Excel (.xlsx)</button>
+          <button id="btn-pick-excel" type="button" class="btn btn-secondary btn-sm">Seleccionar .xlsx</button>
           <span id="excel-selected-filename" class="excel-file-chip">Ningún archivo seleccionado</span>
-          <button type="submit" class="btn btn-primary btn-auto">Importar Excel</button>
+          <button type="submit" class="btn btn-primary btn-sm btn-auto">Importar Excel</button>
         </form>
       </div>
 
       <div id="excel-import-result" class="summary-box hidden"></div>
-
-      <form id="quick-product-form" class="form-inline form-grid-compact">
-        <input id="qp-codigo" type="text" class="input-compact" placeholder="Código (opcional)" />
-        <input id="qp-nombre" type="text" class="input-compact" placeholder="Nombre del producto" required />
-        <input id="qp-precio" type="number" inputmode="decimal" step="0.01" min="0" class="input-compact" placeholder="Precio" required />
-        <select id="qp-categoria" class="input-compact" required></select>
-        <label class="checkbox-inline">
-          <input id="qp-abierto" type="checkbox" /> Precio abierto
-        </label>
-        <label class="checkbox-inline">
-          <input id="qp-tiene-extras" type="checkbox" /> ¿Este producto lleva extras?
-        </label>
-        <input id="qp-icono" type="hidden" value="" />
-        <div id="qp-icon-picker" class="icon-picker-bar" role="group" aria-label="Icono del producto"></div>
-        <button type="submit" class="btn btn-primary btn-auto">Agregar Producto</button>
-      </form>
 
       <details class="summary-box">
         <summary><strong>Orden de Categorías en POS (clic para editar)</strong></summary>
@@ -284,14 +310,15 @@
       </details>
 
       <div id="catalog-table-wrap" class="table-wrap audit-folios-scroll">
-        <table class="data-table">
+        <table class="data-table catalog-data-table">
           <thead>
             <tr>
               <th>Código</th>
               <th>Producto</th>
               <th>Categoría</th>
               <th>Destino</th>
-              <th>Precio</th>
+              <th class="catalog-price-col">Precio</th>
+              <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>

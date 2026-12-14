@@ -656,7 +656,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
       await page.locator('#tab-admin-catalogos').click();
       await expect(page.locator('#admin-panel-catalogos')).toBeVisible({ timeout: 10000 });
 
-      await page.locator('#catalog-search').fill(prodCode);
+      await page.locator('#catalog-search-input').fill(prodCode);
       const row = page.locator('#catalog-table-body tr', { hasText: prodCode }).first();
       await expect(row).toBeVisible({ timeout: 5000 });
 

@@ -859,19 +859,18 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       data: { nombre: 'Leche Almendra E2E', precio: 18, permiteCantidad: false, orden: 2, activo: true }
     });
 
+    await request.post('/api/caja/abrir', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { fondoInicial: 0, notaApertura: 'Apertura temporal E2E v111' }
+    });
+
     try {
       await page.goto('/');
       await expect(page.locator('#nav-pos')).toBeVisible({ timeout: 10000 });
       await page.locator('#nav-pos').click();
 
-      // Si el modal de apertura está visible, cerrarlo temporalmente o abrir turno si no es necesario para el carrito
-      const aperturaClose = page.locator('#caja-apertura-modal #btn-close-apertura-modal');
-      if (await aperturaClose.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await aperturaClose.click();
-      }
-
       await page.locator('#pos-search-input').fill(`Bebida Extras ${prodCode}`);
-      const prodCard = page.locator('.product-card', { hasText: `Bebida Extras ${prodCode}` }).first();
+      const prodCard = page.locator('#pos-product-grid button', { hasText: `Bebida Extras ${prodCode}` }).first();
       await expect(prodCard).toBeVisible({ timeout: 10000 });
       await prodCard.click();
 
@@ -882,9 +881,9 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await expect(page.locator('#pos-extras-total-price')).toContainText('$78.00');
       await page.locator('#btn-confirm-producto-extras').click();
 
-      await expect(page.locator('#pos-cart-list')).toContainText('Canela E2E (Gratis)');
-      await expect(page.locator('#pos-cart-list')).toContainText('Leche Almendra E2E (+$18.00)');
-      await expect(page.locator('#pos-cart-list')).toContainText('$78.00');
+      await expect(page.locator('#pos-cart-items')).toContainText('Canela E2E (Gratis)');
+      await expect(page.locator('#pos-cart-items')).toContainText('Leche Almendra E2E (+$18.00)');
+      await expect(page.locator('#pos-cart-items')).toContainText('$78.00');
     } finally {
       const extListRes = await request.get(`/api/catalogo/productos/${prod.id}/extras`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -908,6 +907,10 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
           activo: false,
           tieneExtras: false
         }
+      }).catch(() => {});
+      await request.post('/api/cortes/z', {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { notas: 'Cierre temporal E2E v111', fondoSalidaContado: 0, imprimir: false }
       }).catch(() => {});
     }
   });

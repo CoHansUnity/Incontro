@@ -1,4 +1,4 @@
-import { initPredictiveInputs } from '../../utils/predictiveInputs.js?v=111';
+import { syncDatalists, recordSuggestion } from '../../services/textPredictorService.js?v=111';
 
 export function createProductoExtrasModal({ cart, renderCart, formatMxn, viewSignal }) {
   let modalPromise = null;
@@ -55,7 +55,7 @@ export function createProductoExtrasModal({ cart, renderCart, formatMxn, viewSig
     if (basePriceEl) basePriceEl.textContent = formatMxn(basePrice);
 
     try {
-      initPredictiveInputs(modal);
+      syncDatalists();
     } catch {
       // predictive inputs optional
     }
@@ -202,6 +202,7 @@ export function createProductoExtrasModal({ cart, renderCart, formatMxn, viewSig
       }
 
       const nota = (notaInput?.value || '').trim();
+      if (nota) recordSuggestion('notasCocina', nota);
       const parts = [prod.nombre];
       if (extraLabels.length > 0) parts.push(`Extras: ${extraLabels.join(', ')}`);
       if (nota) parts.push(`Nota: ${nota}`);

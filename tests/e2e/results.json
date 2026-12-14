@@ -3,7 +3,8 @@
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
       "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\node_modules\\@playwright\\test\\cli.js",
-      "test"
+      "test",
+      "admin-happy-paths.spec.mjs"
     ],
     "configFile": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\playwright.config.mjs",
     "rootDir": "C:/Users/Administrator/Documents/Incontro/tests/e2e",
@@ -136,12 +137,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4354,
+                      "duration": 2287,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:30.205Z",
+                      "startTime": "2026-12-14T17:42:38.087Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -188,12 +189,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 304,
+                      "duration": 197,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:35.050Z",
+                      "startTime": "2026-12-14T17:42:40.762Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -240,12 +241,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7298,
+                      "duration": 4345,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:35.365Z",
+                      "startTime": "2026-12-14T17:42:40.968Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -292,12 +293,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 869,
+                      "duration": 1259,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:42.674Z",
+                      "startTime": "2026-12-14T17:42:45.321Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -344,12 +345,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1688,
+                      "duration": 1399,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:43.558Z",
+                      "startTime": "2026-12-14T17:42:46.589Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -396,12 +397,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3589,
+                      "duration": 3968,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:45.257Z",
+                      "startTime": "2026-12-14T17:42:47.997Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -448,12 +449,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1451,
+                      "duration": 1784,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:48.852Z",
+                      "startTime": "2026-12-14T17:42:51.977Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -500,12 +501,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1276,
+                      "duration": 1437,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:50.314Z",
+                      "startTime": "2026-12-14T17:42:53.771Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -526,26 +527,9 @@
               "file": "admin-happy-paths.spec.mjs",
               "line": 622,
               "column": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "happy-paths.spec.mjs",
-      "file": "happy-paths.spec.mjs",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "Incontro POS v95 — Happy Paths E2E",
-          "file": "happy-paths.spec.mjs",
-          "line": 8,
-          "column": 15,
-          "specs": [
+            },
             {
-              "title": "1. Autenticación en terminal vinculada y arranque limpio de catálogo",
+              "title": "9. Round-Trip Excel sin Clonación: exportar con TieneExtras/Extras, modificar precio y reimportar (v113)",
               "ok": true,
               "tags": [],
               "tests": [
@@ -555,7 +539,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
+                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs",
                         "line": 8,
                         "column": 15
                       }
@@ -569,17 +553,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3039,
+                      "duration": 1467,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-14T16:50:51.954Z",
+                      "startTime": "2026-12-14T17:42:55.219Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
+                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs",
                             "line": 8,
                             "column": 15
                           }
@@ -591,637 +575,9 @@
                   "status": "expected"
                 }
               ],
-              "id": "a5215cc124dc8a5c5109-96f405ad72372968ffb8",
-              "file": "happy-paths.spec.mjs",
-              "line": 124,
-              "column": 3
-            },
-            {
-              "title": "2. Apertura de turno y arqueo inicial obligatorio ($1,000.00)",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 1133,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:51:56.481Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-b0a254e53798df1c9610",
-              "file": "happy-paths.spec.mjs",
-              "line": 150,
-              "column": 3
-            },
-            {
-              "title": "3. Ventas en Mostrador (Efectivo con cambio, Tarjeta, Mixto) y TicketDocumentDto",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 18584,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:51:57.626Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-18e56dfc184c93ef0fcb",
-              "file": "happy-paths.spec.mjs",
-              "line": 176,
-              "column": 3
-            },
-            {
-              "title": "4. Domicilio (En Ruta): crear 2 pendientes, liquidar 1 individual y 1 en lote (v95)",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 120000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 76665,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:52:16.227Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-06ac4a8bb78a3c05af28",
-              "file": "happy-paths.spec.mjs",
-              "line": 265,
-              "column": 3
-            },
-            {
-              "title": "5. Pasteles para Eventos: alta con anticipo ($200) y liquidación de saldo ($300)",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 3023,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:53:32.900Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-33f4d2ba4c8097580fdc",
-              "file": "happy-paths.spec.mjs",
-              "line": 320,
-              "column": 3
-            },
-            {
-              "title": "6. Facturación (RequiereFactura): separar venta de ordinaria y listar en Facturas Pendientes",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 5501,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:53:35.932Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-03bf2562be29b58d58bb",
-              "file": "happy-paths.spec.mjs",
-              "line": 362,
-              "column": 3
-            },
-            {
-              "title": "7. Movimientos de Caja: Entrada ($100.00), Salida ($40.00), PIN y Exportar Excel",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 120000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 66239,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:53:41.440Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-604268cff31a18d02578",
-              "file": "happy-paths.spec.mjs",
-              "line": 383,
-              "column": 3
-            },
-            {
-              "title": "7b. Flujo completo TomaOrdenes -> PendienteValidacionCaja -> Validación en Caja",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 120000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 66379,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:54:47.687Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-264bef2003d58e62b7a0",
-              "file": "happy-paths.spec.mjs",
-              "line": 409,
-              "column": 3
-            },
-            {
-              "title": "7c. Pizza con Ingrediente Extra (+$21.00) y nota obligatoria + EnRuta de TomaOrdenes",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 7291,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:55:54.074Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-870e259749236c5ed0f4",
-              "file": "happy-paths.spec.mjs",
-              "line": 485,
-              "column": 3
-            },
-            {
-              "title": "7d. Búsqueda de tickets por periodo y Edición atómica con Baja/Reemplazo",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 12333,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:56:01.375Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-cec191d4d4163211a1a4",
-              "file": "happy-paths.spec.mjs",
-              "line": 574,
-              "column": 3
-            },
-            {
-              "title": "8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 1750,
-                      "errors": [],
-                      "stdout": [
-                        {
-                          "text": "CORTE_X_PREVIEW_JSON: {\"id\":0,\"tipoCorte\":\"X\",\"folioInicial\":431,\"folioFinal\":443,\"totalMostrador\":323,\"totalDomicilio\":0,\"totalEfectivo\":868,\"totalTransferencia\":0,\"totalTarjeta\":45,\"totalPrecioAbierto\":500,\"foliosPagadosCount\":11,\"foliosPendientesCount\":0,\"foliosCanceladosCount\":2,\"usuario\":\"Super Usuario\",\"fechaCorte\":\"2026-12-14T10:56:14.4928388-06:00\",\"notas\":null,\"ventasLiquidadasHoy\":383,\"anticiposRecibidosHoy\":0,\"liquidacionesCobradasHoy\":360,\"saldosPendientesPorCobrar\":0,\"foliosConSaldoPendienteCount\":0,\"auditoriaFolios\":{\"folioInicial\":355,\"folioFinal\":443,\"totalFoliosEmitidos\":48,\"foliosActivos\":40,\"foliosCancelados\":8,\"montoCancelado\":240,\"secuenciaIntegra\":false,\"foliosFaltantes\":[357,358,359,360,362,365,366,369,370,371,372,374,377,379,382,383,384,385,387,390,392,395,396,397,398,400,403,405,408,409,410,411,413,416,418,421,422,423,424,426,429],\"foliosDelDia\":[{\"id\":380,\"consecutivo\":355,\"fechaCreacion\":\"2026-12-14T09:11:33\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":381,\"consecutivo\":356,\"fechaCreacion\":\"2026-12-14T09:11:38\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}]},{\"id\":386,\"consecutivo\":361,\"fechaCreacion\":\"2026-12-14T09:13:12\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":388,\"consecutivo\":363,\"fechaCreacion\":\"2026-12-14T09:15:38\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}]},{\"id\":389,\"consecutivo\":364,\"fechaCreacion\":\"2026-12-14T09:15:40\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"Super Usuario\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":392,\"consecutivo\":367,\"fechaCreacion\":\"2026-12-14T09:22:08\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":393,\"consecutivo\":368,\"fechaCreacion\":\"2026-12-14T09:22:14\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}]},{\"id\":398,\"consecutivo\":373,\"fechaCreacion\":\"2026-12-14T09:23:50\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":400,\"consecutivo\":375,\"fechaCreacion\":\"2026-12-14T09:26:17\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}]},{\"id\":401,\"consecutivo\":376,\"fechaCreacion\":\"2026-12-14T09:26:19\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"Super Usuario\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":403,\"consecutivo\":378,\"fechaCreacion\":\"2026-12-14T09:26:30\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}]},{\"id\":405,\"consecutivo\":380,\"fechaCreacion\":\"2026-12-14T09:55:25\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":406,\"consecutivo\":381,\"fechaCreacion\":\"2026-12-14T09:55:31\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}]},{\"id\":411,\"consecutivo\":386,\"fechaCreacion\":\"2026-12-14T09:57:11\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":413,\"consecutivo\":388,\"fechaCreacion\":\"2026-12-14T09:59:38\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}]},{\"id\":414,\"consecutivo\":389,\"fechaCreacion\":\"2026-12-14T09:59:40\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"Super Usuario\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":416,\"consecutivo\":391,\"fechaCreacion\":\"2026-12-14T09:59:52\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}]},{\"id\":418,\"consecutivo\":393,\"fechaCreacion\":\"2026-12-14T10:02:20\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":419,\"consecutivo\":394,\"fechaCreacion\":\"2026-12-14T10:02:26\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}]},{\"id\":424,\"consecutivo\":399,\"fechaCreacion\":\"2026-12-14T10:04:03\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":426,\"consecutivo\":401,\"fechaCreacion\":\"2026-12-14T10:06:28\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}]},{\"id\":427,\"consecutivo\":402,\"fechaCreacion\":\"2026-12-14T10:06:31\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"Super Usuario\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":429,\"consecutivo\":404,\"fechaCreacion\":\"2026-12-14T10:06:41\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}]},{\"id\":431,\"consecutivo\":406,\"fechaCreacion\":\"2026-12-14T10:09:03\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":432,\"consecutivo\":407,\"fechaCreacion\":\"2026-12-14T10:09:09\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}]},{\"id\":437,\"consecutivo\":412,\"fechaCreacion\":\"2026-12-14T10:10:45\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":439,\"consecutivo\":414,\"fechaCreacion\":\"2026-12-14T10:13:09\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}]},{\"id\":440,\"consecutivo\":415,\"fechaCreacion\":\"2026-12-14T10:13:11\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"Super Usuario\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":442,\"consecutivo\":417,\"fechaCreacion\":\"2026-12-14T10:13:23\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}]},{\"id\":444,\"consecutivo\":419,\"fechaCreacion\":\"2026-12-14T10:16:48\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":445,\"consecutivo\":420,\"fechaCreacion\":\"2026-12-14T10:16:53\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}]},{\"id\":450,\"consecutivo\":425,\"fechaCreacion\":\"2026-12-14T10:18:37\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":452,\"consecutivo\":427,\"fechaCreacion\":\"2026-12-14T10:21:07\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}]},{\"id\":453,\"consecutivo\":428,\"fechaCreacion\":\"2026-12-14T10:21:10\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"Super Usuario\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":455,\"consecutivo\":430,\"fechaCreacion\":\"2026-12-14T10:21:24\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}]},{\"id\":456,\"consecutivo\":431,\"fechaCreacion\":\"2026-12-14T10:52:03\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO | Nota: Sin azúcar E2E\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":457,\"consecutivo\":432,\"fechaCreacion\":\"2026-12-14T10:52:07\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":458,\"consecutivo\":433,\"fechaCreacion\":\"2026-12-14T10:52:11\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}]},{\"id\":459,\"consecutivo\":434,\"fechaCreacion\":\"2026-12-14T10:52:14\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mesa\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":460,\"consecutivo\":435,\"fechaCreacion\":\"2026-12-14T10:53:21\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E Uno\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":461,\"consecutivo\":436,\"fechaCreacion\":\"2026-12-14T10:53:25\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E Dos\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":462,\"consecutivo\":437,\"fechaCreacion\":\"2026-12-14T10:53:34\",\"cajera\":\"Super Usuario\",\"cliente\":\"Evento E2E\",\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":200,\"saldoPendiente\":0,\"total\":500,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"Pastel E2E 20 personas\",\"cantidad\":1,\"precioUnitario\":500,\"importe\":500}]},{\"id\":463,\"consecutivo\":438,\"fechaCreacion\":\"2026-12-14T10:53:39\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":464,\"consecutivo\":439,\"fechaCreacion\":\"2026-12-14T10:55:52\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Reemplazada\",\"estadoPago\":\"Cancelado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":465,\"consecutivo\":440,\"fechaCreacion\":\"2026-12-14T10:56:00\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}]},{\"id\":466,\"consecutivo\":441,\"fechaCreacion\":\"2026-12-14T10:56:01\",\"cajera\":\"Super Usuario\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pendiente\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"Super Usuario\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}]},{\"id\":467,\"consecutivo\":442,\"fechaCreacion\":\"2026-12-14T10:56:06\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":46,\"saldoPendiente\":0,\"total\":46,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30},{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}]},{\"id\":468,\"consecutivo\":443,\"fechaCreacion\":\"2026-12-14T10:56:12\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}]}]},\"turnoId\":70,\"fondoInicial\":1000,\"entradasEfectivo\":100,\"salidasEfectivo\":40,\"efectivoEsperado\":1928,\"fondoSalidaContado\":null,\"diferencia\":0,\"movimientosCaja\":[{\"id\":65,\"turnoId\":70,\"tipo\":\"Salida\",\"monto\":40,\"motivo\":\"Compra hielo E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-14T16:54:47.4866667\",\"clientRequestId\":\"off-1797267287472-84\",\"usuarioAutorizaId\":203,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"},{\"id\":64,\"turnoId\":70,\"tipo\":\"Entrada\",\"monto\":100,\"motivo\":\"Fondo adicional E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-14T16:54:44.7\",\"clientRequestId\":\"off-1797267284654-5402\",\"usuarioAutorizaId\":203,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"}],\"pendientesDomicilioCount\":0,\"turnoEtiqueta\":null,\"totalFacturacionDescontada\":30,\"facturasPedidas\":[{\"folioId\":463,\"numeroFolioConsecutivo\":438,\"origen\":\"Mostrador\",\"monto\":30}],\"ventasPorVendedor\":[{\"usuarioId\":3,\"nombre\":\"Super Usuario\",\"rol\":\"SuperAdmin\",\"cantidadFolios\":1,\"totalVendido\":500},{\"usuarioId\":203,\"nombre\":\"E2E Cajera Operativa\",\"rol\":\"Cajera\",\"cantidadFolios\":10,\"totalVendido\":443}],\"foliosPendientesValidacion\":0,\"totalMesa\":30,\"totalProgramados\":200,\"totalFacturasExcluidas\":30,\"totalGeneralConFacturas\":583}\n"
-                        }
-                      ],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:56:13.721Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-27a9e983ab327eb5ef5f",
-              "file": "happy-paths.spec.mjs",
-              "line": 691,
-              "column": 3
-            },
-            {
-              "title": "9. Validación administrativa: paginación en Reportes, aislamiento SuperAdmin y diagnóstico HA",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 2766,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:56:15.481Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-9956d96b295fb506f511",
-              "file": "happy-paths.spec.mjs",
-              "line": 739,
-              "column": 3
-            },
-            {
-              "title": "10. Extras Configurables en POS: modal #producto-extras-modal suma precio base + extras (v111)",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [
-                    {
-                      "type": "serial",
-                      "location": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "line": 8,
-                        "column": 15
-                      }
-                    }
-                  ],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 2148,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-14T16:56:18.260Z",
-                      "annotations": [
-                        {
-                          "type": "serial",
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "line": 8,
-                            "column": 15
-                          }
-                        }
-                      ],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a5215cc124dc8a5c5109-61a9491f5b7b5c05cbc5",
-              "file": "happy-paths.spec.mjs",
-              "line": 825,
+              "id": "3153429987158641a7a6-23d46769d80980a44c7b",
+              "file": "admin-happy-paths.spec.mjs",
+              "line": 722,
               "column": 3
             }
           ]
@@ -1231,9 +587,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-14T16:50:28.651Z",
-    "duration": 352059.531,
-    "expected": 21,
+    "startTime": "2026-12-14T17:42:36.770Z",
+    "duration": 20402.554,
+    "expected": 9,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

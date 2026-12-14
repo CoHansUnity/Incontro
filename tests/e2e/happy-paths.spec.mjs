@@ -436,6 +436,21 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
       await page.locator('#btn-sale-done').click();
 
+      // Crear segundo folio pendiente por TomaOrdenes para validar ambos en lote
+      await addProductBySearch('AMERICANO');
+      await page.locator('#btn-confirm-folio').click();
+      await page.locator('#btn-step1-mostrador').click();
+      await page.locator('#pos-cliente-orden-nombre').fill('Cliente Prueba E2E 2');
+      await page.locator('#pos-cash-received').fill('30');
+
+      const tomaFolioRes2 = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'), tomaPin);
+      expect(tomaFolioRes2.status()).toBe(201);
+      const createdFolio2 = (await tomaFolioRes2.json()).folio;
+      expect(createdFolio2.estado).toBe('PendienteValidacionCaja');
+
+      await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+      await page.locator('#btn-sale-done').click();
+
       const [pendRes, prevRes] = await Promise.all([
         request.get('/api/folios/pendientes-validacion', { headers: authHeaders }),
         request.get('/api/cortes/preview-x', { headers: authHeaders })
@@ -445,32 +460,76 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       const pendList = await pendRes.json();
       const prevData = await prevRes.json();
       expect(Array.isArray(pendList) && pendList.some((f) => f.id === createdFolio.id)).toBe(true);
-      expect(Number(prevData.foliosPendientesValidacion)).toBeGreaterThanOrEqual(1);
+      expect(Array.isArray(pendList) && pendList.some((f) => f.id === createdFolio2.id)).toBe(true);
+      expect(Number(prevData.foliosPendientesValidacion)).toBeGreaterThanOrEqual(2);
 
-      // Validar el pago desde Caja usando el panel modular (#caja-validacion-modal)
+      // Verificar rechazo 403 en backend si se intenta validar con PIN de TomaOrdenes
+      const forbiddenBatchRes = await request.post('/api/folios/validar-pagos-caja-lote', {
+        headers: authHeaders,
+        data: {
+          items: [
+            { folioId: createdFolio.id, metodoPago: 'Efectivo' },
+            { folioId: createdFolio2.id, metodoPago: 'Efectivo' }
+          ],
+          pin: tomaPin
+        }
+      });
+      expect(forbiddenBatchRes.status()).toBe(403);
+
+      // Seleccionar ambos folios con checkboxes y validar en lote con PIN de Cajera
       await page.locator('#btn-validar-pagos').click();
       const valModal = page.locator('#caja-validacion-modal');
       await expect(valModal).toBeVisible({ timeout: 10000 });
-      const card = valModal.locator('.caja-val-card', { hasText: 'Cliente Prueba E2E' }).first();
-      await expect(card).toBeVisible({ timeout: 10000 });
 
-      const [valRes] = await Promise.all([
-        page.waitForResponse((r) => r.url().includes(`/api/folios/${createdFolio.id}/validar-pago`) && r.request().method() === 'POST'),
-        card.locator('.caja-val-confirm-btn').click()
+      const card1 = valModal.locator('.caja-val-card', { hasText: 'Cliente Prueba E2E' }).first();
+      const card2 = valModal.locator('.caja-val-card', { hasText: 'Cliente Prueba E2E 2' }).first();
+      await expect(card1).toBeVisible({ timeout: 10000 });
+      await expect(card2).toBeVisible({ timeout: 10000 });
+
+      await card1.locator('.caja-val-card-check').check();
+      await card2.locator('.caja-val-card-check').check();
+      await expect(page.locator('#caja-val-selection-summary')).toContainText('2 seleccionado(s)');
+      await expect(page.locator('#btn-caja-val-batch')).toBeEnabled();
+
+      // Abrir PIN Pad, probar PIN de TomaOrdenes -> debe mostrar error en UI sin validar
+      await page.locator('#btn-caja-val-batch').click();
+      const pinDialog = page.locator('#operator-pin-modal');
+      await expect(pinDialog).toBeVisible({ timeout: 5000 });
+      for (const ch of String(tomaPin)) {
+        await pinDialog.locator(`.pin-key-btn[data-digit="${ch}"]`).click();
+      }
+      if (String(tomaPin).length < 8) {
+        await pinDialog.locator('#btn-pin-pad-confirm').click();
+      }
+      await expect(pinDialog.locator('#pin-pad-error')).toBeVisible({ timeout: 5000 });
+      await expect(pinDialog.locator('#pin-pad-error')).toContainText('Toma de Órdenes no está autorizado');
+
+      // Ingresar PIN de Cajera para aprobar ambos folios en lote
+      const [batchRes] = await Promise.all([
+        page.waitForResponse((r) => r.url().includes('/api/folios/validar-pagos-caja-lote') && r.request().method() === 'POST'),
+        (async () => {
+          for (const ch of String(e2eCashierPin)) {
+            await pinDialog.locator(`.pin-key-btn[data-digit="${ch}"]`).click();
+          }
+          if (String(e2eCashierPin).length < 8) {
+            await pinDialog.locator('#btn-pin-pad-confirm').click();
+          }
+        })()
       ]);
-      expect(valRes.status()).toBe(200);
-      const valJson = await valRes.json();
-      expect(valJson.folio.estado).toBe('Pagada');
-      expect(valJson.folio.validadoPorCaja).toBe(true);
+      expect(batchRes.status()).toBe(200);
+      const batchJson = await batchRes.json();
+      expect(Array.isArray(batchJson.folios)).toBe(true);
+      expect(batchJson.folios.length).toBe(2);
+      expect(batchJson.folios.every((f) => f.estado === 'Pagada' && f.validadoPorCaja === true)).toBe(true);
       await page.locator('#btn-caja-val-close').click();
 
       const postPrevRes = await request.get('/api/cortes/preview-x', { headers: authHeaders });
       expect(postPrevRes.ok()).toBe(true);
       const postPrev = await postPrevRes.json();
-      expect(Number(postPrev.totalMostrador)).toBeCloseTo(Number(prevData.totalMostrador) + 30, 2);
+      expect(Number(postPrev.totalMostrador)).toBeCloseTo(Number(prevData.totalMostrador) + 60, 2);
       const vendedorEntry = (postPrev.ventasPorVendedor || []).find((v) => v.nombre === 'E2E TomaOrdenes');
       expect(vendedorEntry).toBeTruthy();
-      expect(Number(vendedorEntry.totalVendido)).toBeGreaterThanOrEqual(30);
+      expect(Number(vendedorEntry.totalVendido)).toBeGreaterThanOrEqual(60);
     } finally {
       if (tomaUserId) {
         await request.patch(`/api/superadmin/usuarios/${tomaUserId}/estado`, {

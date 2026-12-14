@@ -193,3 +193,57 @@
   font-size: 0.88rem;
   font-weight: 600;
 }
+
+.caja-val-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f3efe9;
+  border: 1px solid rgba(44, 34, 30, 0.12);
+}
+
+.caja-val-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #2c221e;
+  cursor: pointer;
+  user-select: none;
+}
+
+.caja-val-select-all input[type="checkbox"],
+.caja-val-card-check {
+  width: 20px;
+  height: 20px;
+  accent-color: #28351c;
+  cursor: pointer;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.caja-val-selection-summary {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #5b4b3f;
+  margin-right: auto;
+}
+
+.caja-val-card-check-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.caja-val-card.is-selected {
+  border-color: #28351c;
+  background: #f7faf4;
+  box-shadow: 0 0 0 2px rgba(40, 53, 28, 0.14);
+}

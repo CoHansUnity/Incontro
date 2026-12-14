@@ -75,7 +75,8 @@ public static class FolioEndpoints
             try
             {
                 FolioDto updated = await folioService.ValidarPagoCajaAsync(id, req, cajeraId, operatorName, ct);
-                TicketDocumentDto ticketDocument = EscPosPayloadBuilder.BuildFolioTicketDocument(updated, operatorName);
+                string validador = updated.Pagos?.LastOrDefault()?.UsuarioNombre ?? operatorName;
+                TicketDocumentDto ticketDocument = EscPosPayloadBuilder.BuildFolioTicketDocument(updated, validador);
                 return Results.Ok(new { folio = updated, ticketDocument });
             }
             catch (KeyNotFoundException ex)
@@ -89,6 +90,55 @@ public static class FolioEndpoints
             catch (TurnoNoAbiertoException ex)
             {
                 return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
+            catch (UnauthorizedPinException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status403Forbidden);
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { message = ex.Message });
+            }
+        })
+        .RequireAuthorization("PosAccess");
+
+        group.MapPost("/validar-pagos-caja-lote", async (
+            ValidarPagoCajaLoteRequest req,
+            FolioService folioService,
+            CancellationToken ct) =>
+        {
+            try
+            {
+                var result = await folioService.ValidarPagosCajaLoteAsync(req, ct);
+                var docs = result.Folios
+                    .Select(f => EscPosPayloadBuilder.BuildFolioTicketDocument(f, result.AutorizadoPorNombre))
+                    .ToList();
+                return Results.Ok(new ValidarPagoCajaLoteResponse(
+                    result.Folios,
+                    result.TotalConfirmado,
+                    result.AutorizadoPorUsuarioId,
+                    result.AutorizadoPorNombre,
+                    docs));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { message = ex.Message });
+            }
+            catch (FolioConcurrenciaException ex)
+            {
+                return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });
+            }
+            catch (TurnoNoAbiertoException ex)
+            {
+                return Results.Conflict(new { code = "TURNO_NO_ABIERTO", message = ex.Message });
+            }
+            catch (UnauthorizedPinException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status401Unauthorized);
             }
             catch (UnauthorizedAccessException ex)
             {

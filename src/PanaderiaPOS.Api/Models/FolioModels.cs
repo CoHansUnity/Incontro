@@ -138,7 +138,23 @@ public sealed record ValidarPagoCajaRequest(
     decimal? EfectivoRecibido = null,
     decimal? Cambio = null,
     string? BancoTransferencia = null,
-    string? ReferenciaTransferencia = null);
+    string? ReferenciaTransferencia = null,
+    string? Pin = null);
+
+public sealed record ValidarPagoCajaLoteItem(
+    int FolioId,
+    string MetodoPago);
+
+public sealed record ValidarPagoCajaLoteRequest(
+    IReadOnlyList<ValidarPagoCajaLoteItem> Items,
+    string Pin);
+
+public sealed record ValidarPagoCajaLoteResponse(
+    IReadOnlyList<FolioDto> Folios,
+    decimal TotalConfirmado,
+    int AutorizadoPorUsuarioId,
+    string AutorizadoPorNombre,
+    IReadOnlyList<TicketDocumentDto> TicketDocuments);
 
 public sealed record SolicitarFacturaRequest(
     string Nombre,

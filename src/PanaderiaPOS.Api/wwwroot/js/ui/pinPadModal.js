@@ -1,4 +1,4 @@
-import { validateOperatorPin } from '../services/pinAuthService.js?v=113';
+import { validateOperatorPin } from '../services/pinAuthService.js?v=114';
 
 let modalLoaded = false;
 
@@ -22,7 +22,8 @@ async function ensurePinPadModalLoaded() {
 
 export async function requestOperatorPin({
   titulo = 'Confirma tu PIN (6 a 8 dígitos)',
-  subtitulo = 'Ingresa tu PIN operativo para registrar la venta'
+  subtitulo = 'Ingresa tu PIN operativo para registrar la venta',
+  allowedRoles = null
 } = {}) {
   const dialog = await ensurePinPadModalLoaded();
   const titleEl = dialog.querySelector('#pin-pad-title');
@@ -91,7 +92,18 @@ export async function requestOperatorPin({
       clearErr();
       try {
         const operator = await validateOperatorPin(pin);
-        cleanup(operator);
+        if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+          const rol = String(operator?.rol || '').trim();
+          const ok = allowedRoles.some((r) => r.toLowerCase() === rol.toLowerCase());
+          if (!ok) {
+            throw new Error(
+              rol.toLowerCase() === 'tomaordenes'
+                ? 'El rol Toma de Órdenes no está autorizado para validar pagos en caja. Solicita el PIN de Cajera o Administrador.'
+                : 'Tu rol no está autorizado para esta operación. Solicita el PIN de Cajera o Administrador.'
+            );
+          }
+        }
+        cleanup({ ...operator, pin });
       } catch (err) {
         busy = false;
         pin = '';

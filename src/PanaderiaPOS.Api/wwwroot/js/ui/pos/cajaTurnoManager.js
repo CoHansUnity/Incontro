@@ -1,5 +1,5 @@
-import { bindSuggestionChips, recordSuggestion } from '../../services/textPredictorService.js?v=113';
-import { syncOfflineOperators } from '../../services/pinAuthService.js?v=113';
+import { bindSuggestionChips, recordSuggestion } from '../../services/textPredictorService.js?v=114';
+import { syncOfflineOperators } from '../../services/pinAuthService.js?v=114';
 
 export function createCajaTurnoManager({
   formatMxn,
@@ -119,16 +119,11 @@ export function createCajaTurnoManager({
   }
 
   async function ensureTurnoAbiertoOrPrompt() {
-    if (turnoActualCache === null && navigator.onLine) {
-      await refreshTurnoActualState(true);
-      if (isTurnoAbiertoActual()) return true;
-      showToast('Debes realizar el arqueo inicial de caja antes de cobrar.', 'warning');
-      return false;
-    }
-    if (isTurnoAbiertoActual()) return true;
     if (navigator.onLine) {
       await refreshTurnoActualState(false);
       if (isTurnoAbiertoActual()) return true;
+    } else if (isTurnoAbiertoActual()) {
+      return true;
     }
     showToast('Debes realizar el arqueo inicial de caja antes de cobrar.', 'warning');
     openMandatoryAperturaModal(turnoActualCache);
@@ -253,9 +248,9 @@ export function createCajaTurnoManager({
       if (err?.status === 409) {
         isMandatoryApertura = false;
         btnCloseApertura?.classList.remove('hidden');
-        showToast('Ya existe un turno abierto en caja.', 'info');
         await refreshTurnoActualState(false);
         aperturaModal?.close?.();
+        showToast('Turno activo sincronizado desde el servidor.', 'info');
       } else {
         showToast(err.message || 'No se pudo abrir el turno.', 'error');
       }

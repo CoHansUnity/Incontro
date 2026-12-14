@@ -1819,6 +1819,62 @@ public sealed class FolioService
         return folios;
     }
 
+    private static readonly HashSet<string> AllowedValidationRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Cajera",
+        "Administrador",
+        "SuperAdmin"
+    };
+
+    private static async Task<(int UsuarioId, string Nombre, string Rol)> VerifyCashierPinAsync(
+        SqlConnection conn,
+        SqlTransaction tx,
+        string? pin,
+        CancellationToken ct)
+    {
+        string cleanPin = (pin ?? string.Empty).Trim();
+        if (cleanPin.Length is < 6 or > 8 || !cleanPin.All(char.IsAsciiDigit))
+            throw new UnauthorizedPinException("PIN inválido. Ingresa un PIN de 6 a 8 dígitos.");
+
+        const string sql = """
+            SELECT [Id], [Nombre], [Rol], [PinHash]
+            FROM [admin].[Usuarios]
+            WHERE [Activo] = 1 AND [PinHash] IS NOT NULL;
+            """;
+
+        var candidates = new List<(int Id, string Nombre, string Rol, string PinHash)>();
+        await using (var cmd = new SqlCommand(sql, conn, tx))
+        await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
+        {
+            while (await r.ReadAsync(ct))
+            {
+                candidates.Add((r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3)));
+            }
+        }
+
+        foreach (var c in candidates)
+        {
+            if (!PinHasher.VerifyPin(cleanPin, c.PinHash))
+                continue;
+
+            if (string.Equals(c.Rol, "TomaOrdenes", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new UnauthorizedAccessException(
+                    "El rol Toma de Órdenes no está autorizado para validar pagos en caja. Solicita el PIN de Cajera o Administrador.");
+            }
+
+            if (!AllowedValidationRoles.Contains(c.Rol))
+            {
+                throw new UnauthorizedAccessException(
+                    "Tu rol no está autorizado para validar pagos en caja. Solicita el PIN de Cajera o Administrador.");
+            }
+
+            return (c.Id, c.Nombre, c.Rol);
+        }
+
+        throw new UnauthorizedPinException("PIN inválido.");
+    }
+
     public async Task<FolioDto> ValidarPagoCajaAsync(
         int folioId,
         ValidarPagoCajaRequest req,
@@ -1832,6 +1888,8 @@ public sealed class FolioService
 
         try
         {
+            (int authUserId, string authUserName, _) = await VerifyCashierPinAsync(conn, tx, req.Pin, ct);
+
             TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, tx, ct);
             if (openTurno is null)
                 throw new TurnoNoAbiertoException();
@@ -1887,7 +1945,7 @@ public sealed class FolioService
             await using (var updCmd = new SqlCommand(updateSql, conn, tx))
             {
                 updCmd.Parameters.AddWithValue("@Id", folioId);
-                updCmd.Parameters.AddWithValue("@UsuarioValidaCajaId", cajeraId);
+                updCmd.Parameters.AddWithValue("@UsuarioValidaCajaId", authUserId);
                 updCmd.Parameters.AddWithValue("@MetodoPago", metodoFinal);
                 updCmd.Parameters.AddWithValue("@EfectivoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
                 updCmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
@@ -1912,11 +1970,11 @@ public sealed class FolioService
                 pagoCmd.Parameters.AddWithValue("@Monto", before.Subtotal);
                 pagoCmd.Parameters.AddWithValue("@MontoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
                 pagoCmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
-                pagoCmd.Parameters.AddWithValue("@UsuarioId", cajeraId);
-                pagoCmd.Parameters.AddWithValue("@UsuarioNombre", string.IsNullOrWhiteSpace(usuario) ? "Cajera" : usuario.Trim());
+                pagoCmd.Parameters.AddWithValue("@UsuarioId", authUserId);
+                pagoCmd.Parameters.AddWithValue("@UsuarioNombre", authUserName);
                 pagoCmd.Parameters.AddWithValue("@Banco", (object?)banco ?? DBNull.Value);
                 pagoCmd.Parameters.AddWithValue("@Referencia", (object?)referencia ?? DBNull.Value);
-                pagoCmd.Parameters.AddWithValue("@UsuarioRecibeId", cajeraId);
+                pagoCmd.Parameters.AddWithValue("@UsuarioRecibeId", authUserId);
                 await pagoCmd.ExecuteNonQueryAsync(ct);
             }
 
@@ -1930,12 +1988,149 @@ public sealed class FolioService
                 "VALIDACION_CAJA",
                 valorAnterior: JsonSerializer.Serialize(before),
                 valorNuevo: JsonSerializer.Serialize(updated),
-                motivo: $"Pago confirmado en caja ({metodoFinal})",
-                usuario: usuario,
+                motivo: $"Pago confirmado en caja ({metodoFinal}) · Autorizado por {authUserName}",
+                usuario: authUserName,
                 ct);
 
             await tx.CommitAsync(ct);
             return updated;
+        }
+        catch
+        {
+            await tx.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<(IReadOnlyList<FolioDto> Folios, decimal TotalConfirmado, int AutorizadoPorUsuarioId, string AutorizadoPorNombre)> ValidarPagosCajaLoteAsync(
+        ValidarPagoCajaLoteRequest req,
+        CancellationToken ct = default)
+    {
+        if (req.Items is null || req.Items.Count == 0)
+            throw new ArgumentException("Selecciona al menos un folio pendiente para validar.");
+
+        var uniqueItems = req.Items
+            .Where(i => i.FolioId > 0)
+            .GroupBy(i => i.FolioId)
+            .Select(g => g.First())
+            .ToList();
+
+        if (uniqueItems.Count == 0)
+            throw new ArgumentException("No se enviaron folios válidos.");
+
+        await using SqlConnection conn = _connectionFactory.CreateConnection();
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+
+        try
+        {
+            (int authUserId, string authUserName, _) = await VerifyCashierPinAsync(conn, tx, req.Pin, ct);
+
+            TurnoCajaDto? openTurno = await CajaService.GetOpenTurnoAsync(conn, tx, ct);
+            if (openTurno is null)
+                throw new TurnoNoAbiertoException();
+
+            var validated = new List<FolioDto>(uniqueItems.Count);
+            decimal totalConfirmado = 0m;
+
+            foreach (ValidarPagoCajaLoteItem item in uniqueItems)
+            {
+                FolioDto before = await LoadFolioByIdAsync(conn, tx, item.FolioId, ct)
+                    ?? throw new KeyNotFoundException($"No existe el folio {item.FolioId}.");
+
+                if (!string.Equals(before.Estado, "PendienteValidacionCaja", StringComparison.OrdinalIgnoreCase))
+                    throw new FolioConcurrenciaException($"El folio #{before.NumeroFolioConsecutivo:D4} ya fue validado o cambió de estado.");
+
+                string rawMetodo = !string.IsNullOrWhiteSpace(item.MetodoPago)
+                    ? item.MetodoPago.Trim()
+                    : (before.MetodoPagoReportado ?? before.MetodoPago ?? "Efectivo");
+                if (!ValidMetodosPago.Contains(rawMetodo))
+                    throw new ArgumentException($"Método inválido en folio #{before.NumeroFolioConsecutivo:D4}. Debe ser 'Efectivo', 'Transferencia' o 'Tarjeta'.");
+
+                string metodoFinal = NormalizeMetodoPago(rawMetodo);
+                bool isCash = string.Equals(metodoFinal, "Efectivo", StringComparison.OrdinalIgnoreCase);
+                bool isTransfer = string.Equals(metodoFinal, "Transferencia", StringComparison.OrdinalIgnoreCase);
+
+                decimal? efectivoRecibido = isCash ? before.EfectivoRecibido : null;
+                decimal? cambio = isCash ? before.Cambio : null;
+                string? banco = isTransfer ? NormalizeBancoName(before.BancoTransferencia) : null;
+                string? referencia = isTransfer ? NullIfEmpty(before.ReferenciaTransferencia) : null;
+
+                const string updateSql = """
+                    UPDATE [pos].[Folios]
+                    SET [Estado] = N'Pagada',
+                        [EstadoPago] = N'Pagado',
+                        [ValidadoPorCaja] = 1,
+                        [FechaValidacionCaja] = SYSUTCDATETIME(),
+                        [UsuarioValidaCajaId] = @UsuarioValidaCajaId,
+                        [MetodoPago] = @MetodoPago,
+                        [FechaCierre] = ISNULL([FechaCierre], SYSDATETIME()),
+                        [Anticipo] = [Subtotal],
+                        [SaldoPendiente] = 0,
+                        [EfectivoRecibido] = @EfectivoRecibido,
+                        [Cambio] = @Cambio,
+                        [BancoTransferencia] = @BancoTransferencia,
+                        [ReferenciaTransferencia] = @ReferenciaTransferencia,
+                        [TransferenciaVerificada] = 1
+                    WHERE [Id] = @Id AND [Estado] = N'PendienteValidacionCaja';
+                    """;
+
+                await using (var updCmd = new SqlCommand(updateSql, conn, tx))
+                {
+                    updCmd.Parameters.AddWithValue("@Id", item.FolioId);
+                    updCmd.Parameters.AddWithValue("@UsuarioValidaCajaId", authUserId);
+                    updCmd.Parameters.AddWithValue("@MetodoPago", metodoFinal);
+                    updCmd.Parameters.AddWithValue("@EfectivoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
+                    updCmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
+                    updCmd.Parameters.AddWithValue("@BancoTransferencia", (object?)banco ?? DBNull.Value);
+                    updCmd.Parameters.AddWithValue("@ReferenciaTransferencia", (object?)referencia ?? DBNull.Value);
+                    int rows = await updCmd.ExecuteNonQueryAsync(ct);
+                    if (rows == 0)
+                        throw new FolioConcurrenciaException($"El folio #{before.NumeroFolioConsecutivo:D4} ya fue validado desde otra terminal.");
+                }
+
+                const string insertPagoSql = """
+                    INSERT INTO [pos].[FolioPagos]
+                        ([FolioId], [MetodoPago], [Monto], [MontoRecibido], [Cambio], [EsAnticipo], [FechaPago], [UsuarioId], [UsuarioNombre], [Banco], [Referencia], [UsuarioRecibeId])
+                    VALUES
+                        (@FolioId, @MetodoPago, @Monto, @MontoRecibido, @Cambio, 0, GETUTCDATE(), @UsuarioId, @UsuarioNombre, @Banco, @Referencia, @UsuarioRecibeId);
+                    """;
+
+                await using (var pagoCmd = new SqlCommand(insertPagoSql, conn, tx))
+                {
+                    pagoCmd.Parameters.AddWithValue("@FolioId", item.FolioId);
+                    pagoCmd.Parameters.AddWithValue("@MetodoPago", metodoFinal);
+                    pagoCmd.Parameters.AddWithValue("@Monto", before.Subtotal);
+                    pagoCmd.Parameters.AddWithValue("@MontoRecibido", (object?)efectivoRecibido ?? DBNull.Value);
+                    pagoCmd.Parameters.AddWithValue("@Cambio", (object?)cambio ?? DBNull.Value);
+                    pagoCmd.Parameters.AddWithValue("@UsuarioId", authUserId);
+                    pagoCmd.Parameters.AddWithValue("@UsuarioNombre", authUserName);
+                    pagoCmd.Parameters.AddWithValue("@Banco", (object?)banco ?? DBNull.Value);
+                    pagoCmd.Parameters.AddWithValue("@Referencia", (object?)referencia ?? DBNull.Value);
+                    pagoCmd.Parameters.AddWithValue("@UsuarioRecibeId", authUserId);
+                    await pagoCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                FolioDto updated = await LoadFolioByIdAsync(conn, tx, item.FolioId, ct)
+                    ?? throw new InvalidOperationException("No se pudo recargar el folio validado.");
+
+                await InsertAuditoriaAsync(
+                    conn,
+                    tx,
+                    item.FolioId,
+                    "VALIDACION_CAJA_LOTE",
+                    valorAnterior: JsonSerializer.Serialize(before),
+                    valorNuevo: JsonSerializer.Serialize(updated),
+                    motivo: $"Pago confirmado en lote ({metodoFinal}) · Autorizado por {authUserName}",
+                    usuario: authUserName,
+                    ct);
+
+                validated.Add(updated);
+                totalConfirmado += updated.Subtotal;
+            }
+
+            await tx.CommitAsync(ct);
+            return (validated, Math.Round(totalConfirmado, 2, MidpointRounding.AwayFromZero), authUserId, authUserName);
         }
         catch
         {
@@ -2798,4 +2993,9 @@ public sealed class FolioService
 
         return new PosSugerenciasTextoResponse(clientes, notasCocina, motivosCaja, motivosEdicion);
     }
+}
+
+public sealed class UnauthorizedPinException : Exception
+{
+    public UnauthorizedPinException(string message) : base(message) { }
 }

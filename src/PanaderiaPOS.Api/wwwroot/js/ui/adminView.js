@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js?v=113';
+import { logoutSession } from '../api/authApi.js?v=114';
 import {
   createProducto,
   downloadCurrentCatalogExcel,
@@ -7,23 +7,23 @@ import {
   importExcelFile,
   updateCategoriaOrden,
   updateProducto
-} from '../api/catalogoApi.js?v=113';
-import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=113';
-import { uiModal } from './uiModal.js?v=113';
-import { apiRequest } from '../api/httpClient.js?v=113';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=113';
-import { mountAdminClientesPanel } from './clientesView.js?v=113';
-import { mountAdminCortesPanel } from './cortesView.js?v=113';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=113';
-import { mountMovimientosView } from './movimientosView.js?v=113';
-import { mountSoporteView } from './soporteView.js?v=113';
-import { mountTerminalesSection } from './terminalesSection.js?v=113';
-import { mountImpresorasSection } from './impresorasSection.js?v=113';
-import { mountReportesAdminPanel } from './reportesView.js?v=113';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=113';
-import { showToast } from './toast.js?v=113';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=113';
-import { createTablePagination } from '../utils/tablePagination.js?v=113';
+} from '../api/catalogoApi.js?v=114';
+import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=114';
+import { uiModal } from './uiModal.js?v=114';
+import { apiRequest } from '../api/httpClient.js?v=114';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=114';
+import { mountAdminClientesPanel } from './clientesView.js?v=114';
+import { mountAdminCortesPanel } from './cortesView.js?v=114';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=114';
+import { mountMovimientosView } from './movimientosView.js?v=114';
+import { mountSoporteView } from './soporteView.js?v=114';
+import { mountTerminalesSection } from './terminalesSection.js?v=114';
+import { mountImpresorasSection } from './impresorasSection.js?v=114';
+import { mountReportesAdminPanel } from './reportesView.js?v=114';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=114';
+import { showToast } from './toast.js?v=114';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=114';
+import { createTablePagination } from '../utils/tablePagination.js?v=114';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {

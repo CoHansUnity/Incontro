@@ -272,8 +272,11 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
 
   function syncRemoteFieldsState() {
     const isRemoteCapable = rolSelect.value === 'Administrador' || rolSelect.value === 'SuperAdmin';
+    const hideRemote = rolSelect.value === 'TomaOrdenes';
     usernameInput.disabled = !isRemoteCapable;
     passwordInput.disabled = !isRemoteCapable;
+    usernameField.classList.toggle('hidden', hideRemote);
+    passwordField.classList.toggle('hidden', hideRemote);
     usernameField.classList.toggle('sa-field-disabled', !isRemoteCapable);
     passwordField.classList.toggle('sa-field-disabled', !isRemoteCapable);
     usernameField.classList.toggle('sa-field-remote-active', isRemoteCapable);
@@ -384,7 +387,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
                 label: 'Rol del sistema',
                 type: 'select',
                 value: u.rol,
-                options: ['Cajera', 'Administrador', 'SuperAdmin'],
+                options: ['Cajera', 'TomaOrdenes', 'Administrador', 'SuperAdmin'],
                 required: true
               },
               {
@@ -396,8 +399,8 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
               }
             ],
             validate: (v) => {
-              if (v.rol === 'Cajera' && v.username) {
-                return 'El rol Cajera no admite usuario remoto. Déjalo vacío.';
+              if ((v.rol === 'Cajera' || v.rol === 'TomaOrdenes') && v.username) {
+                return `El rol ${v.rol} no admite usuario remoto. Déjalo vacío.`;
               }
               return null;
             }
@@ -407,7 +410,7 @@ export async function renderSuperAdminView(container, session, onLogout, onNavig
             await updateUsuario(u.id, {
               nombre: values.nombre,
               rol: values.rol,
-              username: values.rol === 'Cajera' ? null : (values.username || null)
+              username: (values.rol === 'Cajera' || values.rol === 'TomaOrdenes') ? null : (values.username || null)
             });
             showToast('Usuario actualizado', 'success');
             await loadUsers();

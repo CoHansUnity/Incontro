@@ -407,23 +407,48 @@ public static class AuthEndpoints
             }
 
             const string sql = """
-                SELECT [Id], [Nombre], [Rol], [PinHash]
+                SELECT [Id], [Nombre], [Rol], [PinHash], [OfflinePinVerifier]
                 FROM [admin].[Usuarios]
                 WHERE [Activo] = 1 AND [PinHash] IS NOT NULL;
                 """;
 
-            await using var cmd = new SqlCommand(sql, conn);
-            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
-            while (await r.ReadAsync(ct))
+            int? matchedId = null;
+            string matchedNombre = string.Empty;
+            string matchedRol = string.Empty;
+            string? existingVerifier = null;
+
+            await using (var cmd = new SqlCommand(sql, conn))
+            await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
             {
-                int usuarioId = r.GetInt32(0);
-                string nombre = r.GetString(1);
-                string rol = r.GetString(2);
-                string pinHash = r.GetString(3);
-                if (PinHasher.VerifyPin(pin, pinHash))
+                while (await r.ReadAsync(ct))
                 {
-                    return Results.Ok(new { usuarioId, nombre, rol });
+                    int usuarioId = r.GetInt32(0);
+                    string nombre = r.GetString(1);
+                    string rol = r.GetString(2);
+                    string pinHash = r.GetString(3);
+                    if (PinHasher.VerifyPin(pin, pinHash))
+                    {
+                        matchedId = usuarioId;
+                        matchedNombre = nombre;
+                        matchedRol = rol;
+                        existingVerifier = r.IsDBNull(4) ? null : r.GetString(4);
+                        break;
+                    }
                 }
+            }
+
+            if (matchedId is int uid)
+            {
+                string expectedVerifier = PinHasher.ComputeOfflinePinVerifier(uid, pin);
+                if (!string.Equals(existingVerifier, expectedVerifier, StringComparison.OrdinalIgnoreCase))
+                {
+                    const string updSql = "UPDATE [admin].[Usuarios] SET [OfflinePinVerifier] = @V WHERE [Id] = @Id;";
+                    await using var updCmd = new SqlCommand(updSql, conn);
+                    updCmd.Parameters.AddWithValue("@Id", uid);
+                    updCmd.Parameters.AddWithValue("@V", expectedVerifier);
+                    await updCmd.ExecuteNonQueryAsync(ct);
+                }
+                return Results.Ok(new { usuarioId = uid, nombre = matchedNombre, rol = matchedRol });
             }
 
             await Task.Delay(250, ct);
@@ -433,6 +458,50 @@ public static class AuthEndpoints
         })
         .RequireAuthorization("PosAccess")
         .RequireRateLimiting("auth-login-policy");
+
+        group.MapGet("/operadores-offline", async (
+            HttpContext httpContext,
+            SqlConnectionFactory dbFactory,
+            TerminalService terminalService,
+            CancellationToken ct) =>
+        {
+            string? deviceToken = httpContext.Request.Headers["X-Device-Token"].FirstOrDefault()
+                ?? httpContext.Request.Headers["X-Terminal-Token"].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(deviceToken) ||
+                !await terminalService.ValidateAndTouchTerminalAsync(deviceToken, ct))
+            {
+                return Results.Json(
+                    new { code = "TERMINAL_NO_AUTORIZADA", message = "Terminal no vinculada o revocada." },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            const string sql = """
+                SELECT [Id], [Nombre], [Rol], [OfflinePinVerifier]
+                FROM [admin].[Usuarios]
+                WHERE [Activo] = 1
+                ORDER BY [Nombre] ASC;
+                """;
+
+            var list = new List<object>();
+            await using var cmd = new SqlCommand(sql, conn);
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                list.Add(new
+                {
+                    usuarioId = r.GetInt32(0),
+                    nombre = r.GetString(1),
+                    rol = r.GetString(2),
+                    offlinePinVerifier = r.IsDBNull(3) ? null : r.GetString(3)
+                });
+            }
+
+            return Results.Ok(list);
+        })
+        .RequireAuthorization("PosAccess");
 
         return app;
     }

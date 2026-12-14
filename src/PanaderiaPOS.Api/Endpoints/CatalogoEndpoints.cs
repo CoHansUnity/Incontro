@@ -303,29 +303,67 @@ public static class CatalogoEndpoints
                     previousPrice = Convert.ToDecimal(scalar);
                 }
 
+                string cleanNombre = req.Nombre.Trim();
+                string cleanCodigo = (req.Codigo ?? string.Empty).Trim();
+
+                if (req.Activo)
+                {
+                    const string dupSql = """
+                        SELECT TOP 1 [Id]
+                        FROM [pos].[Productos]
+                        WHERE [Id] <> @Id
+                          AND [Activo] = 1
+                          AND (LOWER([Nombre]) = LOWER(@Nombre)
+                               OR (@Codigo <> N'' AND LOWER([Codigo]) = LOWER(@Codigo)));
+                        """;
+                    await using var dupCmd = new SqlCommand(dupSql, conn, tx);
+                    dupCmd.Parameters.AddWithValue("@Id", id);
+                    dupCmd.Parameters.AddWithValue("@Nombre", cleanNombre);
+                    dupCmd.Parameters.AddWithValue("@Codigo", cleanCodigo);
+                    object? dupObj = await dupCmd.ExecuteScalarAsync(ct);
+                    if (dupObj is not null && dupObj != DBNull.Value)
+                    {
+                        await tx.RollbackAsync(ct);
+                        return Results.Conflict(new { message = "Ya existe otro producto activo con ese mismo nombre o código." });
+                    }
+                }
+
                 const string updSql = """
                     UPDATE [pos].[Productos]
-                    SET [Codigo] = @Codigo,
+                    SET [Codigo] = CASE WHEN @Codigo <> N'' THEN @Codigo ELSE [Codigo] END,
                         [Nombre] = @Nombre,
                         [Precio] = @Precio,
                         [CategoriaId] = @CategoriaId,
                         [EsPrecioAbierto] = @EsPrecioAbierto,
                         [Activo] = @Activo,
-                        [Icono] = @Icono
+                        [Icono] = COALESCE(@Icono, [Icono])
                     WHERE [Id] = @Id;
                     """;
 
                 await using (var updCmd = new SqlCommand(updSql, conn, tx))
                 {
                     updCmd.Parameters.AddWithValue("@Id", id);
-                    updCmd.Parameters.AddWithValue("@Codigo", req.Codigo.Trim());
-                    updCmd.Parameters.AddWithValue("@Nombre", req.Nombre.Trim());
+                    updCmd.Parameters.AddWithValue("@Codigo", cleanCodigo);
+                    updCmd.Parameters.AddWithValue("@Nombre", cleanNombre);
                     updCmd.Parameters.AddWithValue("@Precio", req.Precio);
                     updCmd.Parameters.AddWithValue("@CategoriaId", req.CategoriaId);
                     updCmd.Parameters.AddWithValue("@EsPrecioAbierto", req.EsPrecioAbierto);
                     updCmd.Parameters.AddWithValue("@Activo", req.Activo);
                     updCmd.Parameters.AddWithValue("@Icono", (object?)icono ?? DBNull.Value);
                     await updCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                if (string.Equals(req.AreaImpresion, "Cocina", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(req.AreaImpresion, "Barra", StringComparison.OrdinalIgnoreCase))
+                {
+                    string areaNorm = string.Equals(req.AreaImpresion, "Barra", StringComparison.OrdinalIgnoreCase)
+                        ? "Barra"
+                        : "Cocina";
+                    const string catUpdSql = "UPDATE [pos].[Categorias] SET [DestinoImpresion] = @Area WHERE [Id] = @CatId;";
+                    await using var catCmd = new SqlCommand(catUpdSql, conn, tx);
+                    catCmd.Parameters.AddWithValue("@Area", areaNorm);
+                    catCmd.Parameters.AddWithValue("@CatId", req.CategoriaId);
+                    await catCmd.ExecuteNonQueryAsync(ct);
                 }
 
                 if (previousPrice.Value != req.Precio)

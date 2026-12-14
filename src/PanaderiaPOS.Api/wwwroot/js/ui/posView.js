@@ -46,6 +46,7 @@ import {
 } from '../utils/ticketPreview.js?v=110';
 import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=110';
 import { bindSuggestionChips, loadTextSuggestions, recordSuggestion } from '../services/textPredictorService.js?v=110';
+import { syncOfflineOperators } from '../services/pinAuthService.js?v=110';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -413,6 +414,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const domReferenciasHint = document.getElementById('domicilio-referencias-hint');
   const domNombre = document.getElementById('domicilio-nombre');
   const clienteOrdenNombreInput = document.getElementById('pos-cliente-orden-nombre');
+  const clienteOrdenTelefonoInput = document.getElementById('pos-cliente-orden-telefono');
   const domTel = document.getElementById('domicilio-telefono');
   const domDir = document.getElementById('domicilio-direccion');
 
@@ -1043,6 +1045,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (domTel) domTel.value = '';
     if (domDir) domDir.value = '';
     if (clienteOrdenNombreInput) clienteOrdenNombreInput.value = '';
+    if (clienteOrdenTelefonoInput) clienteOrdenTelefonoInput.value = '';
     step2CrucesValue = '';
     lastAutoLookupDigits = '';
     syncDomTelMask?.();
@@ -1202,6 +1205,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!operatorPin) {
       showToast('Confirmación de PIN cancelada.', 'info');
       return;
+    }
+    if (operatorPin.offlineEmergencyFallback) {
+      showToast('Validación offline de emergencia con sesión activa.', 'info');
     }
 
     const payload = {
@@ -3471,6 +3477,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       showToast('Confirmación de PIN cancelada.', 'info');
       return;
     }
+    if (operatorPin.offlineEmergencyFallback) {
+      showToast('Validación offline de emergencia con sesión activa.', 'info');
+    }
 
     const payload = {
       clienteUuid,
@@ -3497,6 +3506,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       usuarioVendedorId: operatorPin.usuarioId,
       clienteNombre: hasClientData ? (domNombre.value.trim() || null) : null,
       nombreClienteOrden: clienteOrdenNombreInput?.value?.trim() || null,
+      telefonoClienteOrden: clienteOrdenTelefonoInput?.value?.trim() || null,
       clienteTelefono: hasClientData ? (domTel.value.trim() || null) : null,
       clienteDireccion: hasClientData ? (domDir.value.trim() || null) : null,
       bancoTransferencia: null,
@@ -3535,8 +3545,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         cajera: session.nombre,
         clienteNombre: payload.clienteNombre,
         nombreClienteOrden: payload.nombreClienteOrden,
+        telefonoClienteOrden: payload.telefonoClienteOrden,
         vendedorNombre: operatorPin.nombre,
-        clienteTelefono: payload.clienteTelefono,
+        clienteTelefono: payload.clienteTelefono || payload.telefonoClienteOrden,
         clienteDireccion: payload.clienteDireccion,
         canal: payload.tipoCanal,
         metodoPago: payload.metodoPago,
@@ -3609,8 +3620,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         fechaCreacion: new Date().toISOString(),
         clienteNombre: payload.clienteNombre,
         nombreClienteOrden: payload.nombreClienteOrden,
+        telefonoClienteOrden: payload.telefonoClienteOrden,
         vendedorNombre: operatorPin.nombre,
-        clienteTelefono: payload.clienteTelefono,
+        clienteTelefono: payload.clienteTelefono || payload.telefonoClienteOrden,
         clienteDireccion: payload.clienteDireccion,
         detalles: cart.items.map((i) => ({ ...i }))
       };
@@ -4415,6 +4427,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       showToast('Confirmación de PIN cancelada.', 'info');
       return;
     }
+    if (operatorPin.offlineEmergencyFallback) {
+      showToast('Validación offline de emergencia con sesión activa.', 'info');
+    }
 
     btnExecCpmModal.disabled = true;
     try {
@@ -4907,6 +4922,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!operatorPin) {
       showToast('Confirmación de PIN cancelada.', 'info');
       return;
+    }
+    if (operatorPin.offlineEmergencyFallback) {
+      showToast('Validación offline de emergencia con sesión activa.', 'info');
     }
     btnExecDaModal.disabled = true;
     try {
@@ -5586,6 +5604,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     { max: 5, append: true }
   );
   void loadTextSuggestions();
+  void syncOfflineOperators();
 
   const printerCfg = await loadPrinterConfig();
   if (isAndroidWithPrinter(printerCfg)) {

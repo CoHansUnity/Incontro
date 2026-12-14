@@ -1,4 +1,5 @@
 import { bindSuggestionChips, recordSuggestion } from '../../services/textPredictorService.js?v=110';
+import { syncOfflineOperators } from '../../services/pinAuthService.js?v=110';
 
 export function createCajaTurnoManager({
   formatMxn,
@@ -237,6 +238,7 @@ export function createCajaTurnoManager({
         const res = await abrirTurnoCaja(payload);
         turnoActualCache = res;
         saveLocalTurno(res.turno || payload, res.ultimoCorteZId ?? turnoActualCache?.ultimoCorteZId ?? null);
+        void syncOfflineOperators();
         showToast(`Turno abierto con fondo inicial de ${formatMxn(fondoInicial)}.`, 'success');
       } else {
         const offlineTurno = { ...payload, fondoInicial, offline: true };

@@ -44,4 +44,12 @@ public static class PinHasher
             return false;
         }
     }
+
+    public static string ComputeOfflinePinVerifier(int usuarioId, string pin)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pin);
+        string input = $"INCONTRO-OFFLINE-PIN-V1:{usuarioId}:{pin.Trim()}";
+        byte[] hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(input));
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
 }

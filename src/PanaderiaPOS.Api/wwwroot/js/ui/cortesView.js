@@ -21,12 +21,19 @@ function renderCorteSummaryBox(container, corte) {
   const ent = Number(corte.entradasEfectivo || 0);
   const sal = Number(corte.salidasEfectivo || 0);
   const esp = Number(corte.efectivoEsperado ?? (fi + Number(corte.totalEfectivo || 0) + ent - sal));
+  const totMostrador = Number(corte.totalMostrador || 0);
+  const totMesa = Number(corte.totalMesa || 0);
+  const totProg = Number(corte.totalProgramados || 0);
+  const totDom = Number(corte.totalDomicilio || 0);
+  const totFact = Number(corte.totalFacturasExcluidas ?? corte.totalFacturacionDescontada ?? 0);
+  const totGralConFact = Number(corte.totalGeneralConFacturas ?? (totMostrador + totMesa + totProg + totDom + totFact));
   const lines = [
     `Rango Folios: #${corte.folioInicial} a #${corte.folioFinal}`,
     `Fondo Inicial: $${fi.toFixed(2)} | +Entradas: $${ent.toFixed(2)} | -Salidas: $${sal.toFixed(2)} | Efectivo Esperado: $${esp.toFixed(2)}`,
-    `Mostrador: $${Number(corte.totalMostrador).toFixed(2)} | Para Llevar: $${Number(corte.totalDomicilio).toFixed(2)}`,
+    `Mostrador: $${totMostrador.toFixed(2)} | Mesa: $${totMesa.toFixed(2)} | Notas Amarillas (Prog.): $${totProg.toFixed(2)} | Domicilio: $${totDom.toFixed(2)}`,
     `Efectivo: $${Number(corte.totalEfectivo).toFixed(2)} | Transferencia: $${Number(corte.totalTransferencia).toFixed(2)} | Tarjeta: $${Number(corte.totalTarjeta).toFixed(2)}`,
     `Total Precio Abierto: $${Number(corte.totalPrecioAbierto).toFixed(2)}`,
+    `Facturas del turno (excluidas): $${totFact.toFixed(2)} | Total General Informativo (Corte + Facturas): $${totGralConFact.toFixed(2)}`,
     `Ventas liquidadas 100% hoy: $${Number(corte.ventasLiquidadasHoy ?? 0).toFixed(2)} | Anticipos hoy: $${Number(corte.anticiposRecibidosHoy ?? 0).toFixed(2)} | Liquidaciones cobradas hoy: $${Number(corte.liquidacionesCobradasHoy ?? 0).toFixed(2)}`,
     `Pagados: ${corte.foliosPagadosCount} | Pendientes (EnRuta/Abierta): ${corte.foliosPendientesCount} | Cancelados: ${corte.foliosCanceladosCount}`
   ];

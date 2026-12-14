@@ -237,21 +237,25 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       });
     }
 
-    // 3d. Venta en Modalidad Mesa (Comer Aquí)
+    // 3d. Venta en Modalidad Mesa (Comer Aquí) + Teléfono rápido
     await addProductBySearch('AMERICANO');
     await page.locator('#btn-confirm-folio').click();
     await expect(page.locator('#btn-step1-mesa')).toBeVisible({ timeout: 5000 });
     await page.locator('#btn-step1-mesa').click();
+    await page.locator('#pos-cliente-orden-nombre').fill('Mesa 4 E2E');
+    await page.locator('#pos-cliente-orden-telefono').fill('3319998877');
     await page.locator('#pos-payment-methods button[data-method="Efectivo"]').click();
     await page.locator('#pos-cash-received').fill('30');
     const resMesa = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
     expect(resMesa.status()).toBe(201);
     const bodyMesa = await resMesa.json();
     expect(bodyMesa.folio?.tipoCanal || bodyMesa.folio?.canal || bodyMesa.tipoCanal).toBe('Mesa');
+    expect(bodyMesa.folio?.telefonoClienteOrden).toBe('3319998877');
     await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
     await page.locator('#btn-sale-view-receipt').click();
     await expect(page.locator('#ticket-preview-modal')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#ticket-preview-modal')).toContainText('*** MESA / COMER AQUI ***');
+    await expect(page.locator('#ticket-preview-modal')).toContainText('3319998877');
     await closeTicketPreviewIfOpen();
     if (await page.locator('#btn-sale-done').isVisible().catch(() => false)) {
       await page.locator('#btn-sale-done').click();
@@ -648,6 +652,40 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     expect(sugJson.motivosCaja.some((m) => m.includes('Fondo adicional E2E'))).toBe(true);
     expect(sugJson.notasCocina.some((n) => n.includes('Extra champiñones'))).toBe(true);
     expect(sugJson.motivosEdicion.some((m) => m.includes('Corrección de prueba E2E'))).toBe(true);
+
+    // Verificar validación offline de PIN (v110) con padrón sincronizado y sin trabar el botón
+    const offlineOpsCount = await page.evaluate(() => {
+      try {
+        const raw = localStorage.getItem('incontro_offline_operators_v1');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.length : 0;
+      } catch {
+        return 0;
+      }
+    });
+    expect(offlineOpsCount).toBeGreaterThan(0);
+
+    await context.setOffline(true);
+    try {
+      await addProductBySearch('BISQUET');
+      await page.locator('#btn-confirm-folio').click();
+      await page.locator('#btn-step1-mostrador').click();
+      await page.locator('#pos-cash-received').fill('20');
+      await page.locator('#btn-exec-confirm-venta').click();
+      const offlinePinDialog = page.locator('#operator-pin-modal');
+      await expect(offlinePinDialog).toBeVisible({ timeout: 10000 });
+      for (const d of String(e2eCashierPin)) {
+        await offlinePinDialog.locator(`.pin-key-btn[data-digit="${d}"]`).click();
+      }
+      await offlinePinDialog.locator('#btn-pin-pad-confirm').click();
+      await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('#sale-completed-subtitle')).toContainText('offline');
+      await expect(page.locator('#btn-exec-confirm-venta')).not.toHaveText('Registrando e imprimiendo...');
+      await page.locator('#btn-sale-done').click();
+    } finally {
+      await context.setOffline(false);
+    }
+    await page.waitForTimeout(1500);
   });
 
   test('8. Corte X y Corte Z: cuadre matemático y cierre limpio de turno', async ({ request }) => {
@@ -660,8 +698,12 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await expect(summaryBox).toContainText('Fondo Inicial: $1000.00');
     await expect(summaryBox).toContainText('+Entradas: $100.00 | -Salidas: $40.00');
     await expect(summaryBox).toContainText('Ventas enviadas a Facturación: -$30.00');
+    await expect(summaryBox).toContainText('Mesa: $30.00');
 
     const previewData = await previewRes.json();
+    expect(Number(previewData.totalMesa)).toBeCloseTo(30, 2);
+    expect(Number(previewData.totalFacturasExcluidas)).toBeCloseTo(30, 2);
+    expect(Number(previewData.totalGeneralConFacturas)).toBeGreaterThanOrEqual(Number(previewData.totalMostrador) + 30);
     const expectedCash = Number(previewData.fondoInicial || 0) + Number(previewData.totalEfectivo || 0) + Number(previewData.entradasEfectivo || 0) - Number(previewData.salidasEfectivo || 0);
     expect(Number(previewData.efectivoEsperado)).toBeCloseTo(expectedCash, 2);
     console.log('CORTE_X_PREVIEW_JSON:', JSON.stringify(previewData));

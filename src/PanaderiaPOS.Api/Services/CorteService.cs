@@ -335,14 +335,16 @@ public sealed class CorteService
             SELECT
                 ISNULL(MIN(f.[NumeroFolioConsecutivo]), 0) AS FolioIni,
                 ISNULL(MAX(f.[NumeroFolioConsecutivo]), 0) AS FolioFin,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[TipoCanal] IN (N'Mostrador', N'Mesa') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND ISNULL(f.[EsProgramado], 0) = 0 AND ISNULL(f.[CasoOperativo], N'') <> N'PasteleriaEspecial' AND f.[TipoCanal] = N'Mostrador' THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND ISNULL(f.[EsProgramado], 0) = 0 AND ISNULL(f.[CasoOperativo], N'') <> N'PasteleriaEspecial' AND f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Efectivo' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Transferencia' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Tarjeta' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
                 ISNULL(SUM(CASE WHEN f.[Estado] = N'Pagada' THEN 1 ELSE 0 END), 0) AS Pagados,
                 ISNULL(SUM(CASE WHEN f.[Estado] IN (N'EnRuta', N'Abierta') THEN 1 ELSE 0 END), 0) AS Pendientes,
-                ISNULL(SUM(CASE WHEN f.[Estado] IN (N'Cancelada', N'Reemplazada') THEN 1 ELSE 0 END), 0) AS Cancelados
+                ISNULL(SUM(CASE WHEN f.[Estado] IN (N'Cancelada', N'Reemplazada') THEN 1 ELSE 0 END), 0) AS Cancelados,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND ISNULL(f.[EsProgramado], 0) = 0 AND ISNULL(f.[CasoOperativo], N'') <> N'PasteleriaEspecial' AND f.[TipoCanal] = N'Mesa' THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMesa,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND (ISNULL(f.[EsProgramado], 0) = 1 OR f.[CasoOperativo] = N'PasteleriaEspecial') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalProgramados
             FROM [pos].[Folios] f
             LEFT JOIN (
                 SELECT DISTINCT [FolioId]
@@ -354,6 +356,7 @@ public sealed class CorteService
 
         int folioIni = 0, folioFin = 0, pagados = 0, pendientes = 0, cancelados = 0;
         decimal totalMostrador = 0, totalDomicilio = 0, totalEfectivo = 0, totalTransferencia = 0, totalTarjeta = 0;
+        decimal totalMesa = 0, totalProgramados = 0;
 
         await using (var cmd = new SqlCommand(aggSql, conn, tx))
         {
@@ -371,6 +374,8 @@ public sealed class CorteService
                 pagados = r.GetInt32(7);
                 pendientes = r.GetInt32(8);
                 cancelados = r.GetInt32(9);
+                totalMesa = r.GetDecimal(10);
+                totalProgramados = r.GetDecimal(11);
             }
         }
 
@@ -555,7 +560,11 @@ public sealed class CorteService
             totalFacturacionDescontada,
             facturasPedidas,
             ventasPorVendedor,
-            foliosPendientesValidacion);
+            foliosPendientesValidacion,
+            totalMesa,
+            totalProgramados,
+            totalFacturacionDescontada,
+            totalMostrador + totalMesa + totalDomicilio + totalProgramados + totalFacturacionDescontada);
     }
 
     public async Task<AuditoriaFoliosRangoDto> GetAuditoriaFoliosRangoAsync(

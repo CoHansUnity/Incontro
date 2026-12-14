@@ -83,7 +83,11 @@ public sealed record CorteResumenDto(
     decimal TotalFacturacionDescontada = 0m,
     IReadOnlyList<FacturaCorteItemDto>? FacturasPedidas = null,
     IReadOnlyList<VentaPorVendedorDto>? VentasPorVendedor = null,
-    int FoliosPendientesValidacion = 0);
+    int FoliosPendientesValidacion = 0,
+    decimal TotalMesa = 0m,
+    decimal TotalProgramados = 0m,
+    decimal TotalFacturasExcluidas = 0m,
+    decimal TotalGeneralConFacturas = 0m);
 
 public sealed record EjecutarCorteRequest(
     string TipoCorte,

@@ -5,8 +5,10 @@ import {
   downloadExcelTemplate,
   fetchPriceHistory,
   importExcelFile,
-  updateCategoriaOrden
+  updateCategoriaOrden,
+  updateProducto
 } from '../api/catalogoApi.js?v=110';
+import { uiModal } from './uiModal.js?v=110';
 import { apiRequest } from '../api/httpClient.js?v=110';
 import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=110';
 import { mountAdminClientesPanel } from './clientesView.js?v=110';
@@ -57,7 +59,7 @@ function setDeltaPill(el, pct) {
   el.textContent = `${prefix}${val.toFixed(1)}%`;
 }
 
-function renderCatalogRows(tbody, productos, onOpenHistory) {
+function renderCatalogRows(tbody, productos, onOpenHistory, onEditProducto) {
   tbody.innerHTML = '';
 
   if (!productos.length) {
@@ -100,12 +102,23 @@ function renderCatalogRows(tbody, productos, onOpenHistory) {
     }
 
     const actionTd = document.createElement('td');
+    const actionWrap = document.createElement('div');
+    actionWrap.className = 'catalog-actions-cell';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn btn-secondary btn-sm';
+    editBtn.textContent = 'Editar';
+    editBtn.addEventListener('click', () => onEditProducto(prod));
+
     const historyBtn = document.createElement('button');
     historyBtn.type = 'button';
     historyBtn.className = 'btn btn-secondary btn-sm';
     historyBtn.textContent = 'Historial';
     historyBtn.addEventListener('click', () => onOpenHistory(prod));
-    actionTd.appendChild(historyBtn);
+
+    actionWrap.append(editBtn, historyBtn);
+    actionTd.appendChild(actionWrap);
     tr.appendChild(actionTd);
 
     tbody.appendChild(tr);
@@ -348,17 +361,56 @@ export async function renderAdminView(container, session, onLogout) {
     }
   }
 
+  let allCategorias = [];
+  const categoryFilterSelect = document.getElementById('catalog-category-filter');
+
+  async function openEditProducto(prod) {
+    const catOpts = allCategorias.map((c) => ({ value: String(c.id), label: `${c.nombre} (${c.destinoImpresion})` }));
+    const values = await uiModal.form({
+      title: `Editar Producto · ${prod.codigo}`,
+      subtitle: 'Los cambios de precio se registran automáticamente en el historial.',
+      submitText: 'Guardar Cambios',
+      fields: [
+        { name: 'nombre', label: 'Nombre del producto', type: 'text', value: prod.nombre, required: true },
+        { name: 'precio', label: 'Precio ($)', type: 'number', value: String(Number(prod.precio || 0).toFixed(2)), step: '0.01', min: '0', required: true },
+        { name: 'categoriaId', label: 'Categoría', type: 'select', value: String(prod.categoriaId), options: catOpts, required: true },
+        { name: 'areaImpresion', label: 'Área de impresión', type: 'select', value: prod.destinoImpresion || 'Cocina', options: ['Cocina', 'Barra'], required: true }
+      ]
+    });
+    if (!values) return;
+    try {
+      await updateProducto(prod.id, {
+        codigo: prod.codigo || '',
+        nombre: values.nombre.trim(),
+        precio: Number(values.precio),
+        categoriaId: Number(values.categoriaId),
+        esPrecioAbierto: Boolean(prod.esPrecioAbierto),
+        activo: prod.activo !== false,
+        icono: prod.icono || null,
+        areaImpresion: values.areaImpresion
+      });
+      showToast('Producto actualizado correctamente.', 'success');
+      await refreshCatalog();
+    } catch (err) {
+      showToast(err?.message || 'No se pudo actualizar el producto.', 'error');
+    }
+  }
+
   function applyFilter(resetPage = true) {
     if (resetPage) catalogPagination.resetPage();
     const q = (searchInput?.value || '').trim().toLowerCase();
-    const filtered = !q
-      ? allProductos
-      : allProductos.filter((p) =>
-          p.codigo.toLowerCase().includes(q) ||
-          p.nombre.toLowerCase().includes(q) ||
-          p.categoriaNombre.toLowerCase().includes(q));
+    const catIdFilter = categoryFilterSelect?.value ? Number(categoryFilterSelect.value) : null;
+    const filtered = allProductos.filter((p) => {
+      if (catIdFilter && Number(p.categoriaId) !== catIdFilter) return false;
+      if (!q) return true;
+      return (
+        p.codigo.toLowerCase().includes(q) ||
+        p.nombre.toLowerCase().includes(q) ||
+        p.categoriaNombre.toLowerCase().includes(q)
+      );
+    });
     const { pageItems } = catalogPagination.paginate(filtered);
-    renderCatalogRows(tbody, pageItems, openPriceHistory);
+    renderCatalogRows(tbody, pageItems, openPriceHistory, openEditProducto);
   }
 
   function renderCategoryOrderEditor(categorias = []) {
@@ -411,7 +463,19 @@ export async function renderAdminView(container, session, onLogout) {
     const result = await syncOrLoadLocalCatalog();
     allProductos = result.snapshot.productos || [];
     const cats = result.snapshot.categorias || [];
+    allCategorias = cats;
     populateCategorySelect(categorySelect, cats);
+    if (categoryFilterSelect) {
+      const prevCat = categoryFilterSelect.value;
+      categoryFilterSelect.innerHTML = '<option value="">Todas las categorías</option>';
+      for (const c of cats) {
+        const opt = document.createElement('option');
+        opt.value = String(c.id);
+        opt.textContent = c.nombre;
+        categoryFilterSelect.appendChild(opt);
+      }
+      if (prevCat) categoryFilterSelect.value = prevCat;
+    }
     renderCategoryOrderEditor(cats);
     if (statsEl) {
       statsEl.textContent = `${allProductos.length} productos | ${result.snapshot.clientes?.length || 0} clientes (${result.fromCache ? 'Caché local' : 'Sincronizado'})`;
@@ -424,6 +488,7 @@ export async function renderAdminView(container, session, onLogout) {
   });
 
   searchInput?.addEventListener('input', () => applyFilter(true));
+  categoryFilterSelect?.addEventListener('change', () => applyFilter(true));
 
   document.getElementById('btn-download-template')?.addEventListener('click', async () => {
     try {

@@ -1,0 +1,19 @@
+/* Barra de filtros y edición rápida de catálogo en Administración */
+.catalog-filter-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.catalog-filter-toolbar .search-input {
+  min-width: 240px;
+  flex: 1 1 260px;
+}
+
+.catalog-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}

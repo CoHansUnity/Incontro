@@ -288,7 +288,7 @@ public sealed class FolioService
                     [CasoOperativo], [OrigenPedido], [EsProgramado], [FechaHoraEntrega], [NumeroMesa],
                     [PagoConEfectivo], [VueltoDomicilio], [RequiereFactura], [CondicionPago],
                     [DetallesPastelJson], [AutorizadoPorUsuarioId], [AutorizadoPorNombre],
-                    [TomadoPorUsuarioId], [TomadoPorNombre], [NombreClienteOrden], [UsuarioVendedorId],
+                    [TomadoPorUsuarioId], [TomadoPorNombre], [NombreClienteOrden], [TelefonoClienteOrden], [UsuarioVendedorId],
                     [ValidadoPorCaja], [MetodoPagoReportado],
                     [FolioOrigenId], [MotivoEdicion], [UsuarioEditaId], [FechaEdicion]
                 )
@@ -303,7 +303,7 @@ public sealed class FolioService
                     @CasoOperativo, @OrigenPedido, @EsProgramado, @FechaHoraEntrega, @NumeroMesa,
                     @PagoConEfectivo, @VueltoDomicilio, @RequiereFactura, @CondicionPago,
                     @DetallesPastelJson, @AutorizadoPorUsuarioId, @AutorizadoPorNombre,
-                    @TomadoPorUsuarioId, @TomadoPorNombre, @NombreClienteOrden, @UsuarioVendedorId,
+                    @TomadoPorUsuarioId, @TomadoPorNombre, @NombreClienteOrden, @TelefonoClienteOrden, @UsuarioVendedorId,
                     @ValidadoPorCaja, @MetodoPagoReportado,
                     @FolioOrigenId, @MotivoEdicion, @UsuarioEditaId, CASE WHEN @FolioOrigenId IS NOT NULL THEN SYSUTCDATETIME() ELSE NULL END
                 );
@@ -377,6 +377,8 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@TomadoPorNombre", string.IsNullOrWhiteSpace(usuario) ? "Cajera" : usuario.Trim());
                 string? nombreClienteOrden = TruncateOptional(req.NombreClienteOrden, 120);
                 cmd.Parameters.AddWithValue("@NombreClienteOrden", (object?)nombreClienteOrden ?? DBNull.Value);
+                string? telefonoClienteOrden = TruncateOptional(req.TelefonoClienteOrden, 30);
+                cmd.Parameters.AddWithValue("@TelefonoClienteOrden", (object?)telefonoClienteOrden ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@UsuarioVendedorId", vendedorId);
                 cmd.Parameters.AddWithValue("@ValidadoPorCaja", validadoPorCaja);
                 cmd.Parameters.AddWithValue("@MetodoPagoReportado", (object?)metodoPagoReportado ?? DBNull.Value);
@@ -1286,7 +1288,8 @@ public sealed class FolioService
                    f.[FolioReemplazoId],
                    f.[MotivoEdicion],
                    ue.[Nombre] AS UsuarioEditaNombre,
-                   f.[FechaEdicion]
+                   f.[FechaEdicion],
+                   f.[TelefonoClienteOrden]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
             LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
@@ -1492,7 +1495,8 @@ public sealed class FolioService
                    f.[FolioReemplazoId],
                    f.[MotivoEdicion],
                    ue.[Nombre] AS UsuarioEditaNombre,
-                   f.[FechaEdicion]
+                   f.[FechaEdicion],
+                   f.[TelefonoClienteOrden]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
             LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
@@ -2252,7 +2256,8 @@ public sealed class FolioService
                    f.[FolioReemplazoId],
                    f.[MotivoEdicion],
                    ue.[Nombre] AS UsuarioEditaNombre,
-                   f.[FechaEdicion]
+                   f.[FechaEdicion],
+                   f.[TelefonoClienteOrden]
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = ISNULL(f.[UsuarioVendedorId], f.[CajeraId])
             LEFT JOIN [admin].[Usuarios] ue ON ue.[Id] = f.[UsuarioEditaId]
@@ -2326,7 +2331,8 @@ public sealed class FolioService
                 FolioReemplazoId: r.IsDBNull(55) ? null : r.GetInt32(55),
                 MotivoEdicion: r.IsDBNull(56) ? null : r.GetString(56),
                 UsuarioEditaNombre: r.IsDBNull(57) ? null : r.GetString(57),
-                FechaEdicion: r.IsDBNull(58) ? null : r.GetDateTime(58));
+                FechaEdicion: r.IsDBNull(58) ? null : r.GetDateTime(58),
+                TelefonoClienteOrden: r.FieldCount > 59 && !r.IsDBNull(59) ? r.GetString(59) : null);
         }
 
         const string detSql = """

@@ -86,6 +86,10 @@ public static class EscPosPayloadBuilder
             ? folio.NombreClienteOrden.Trim()
             : (!string.IsNullOrWhiteSpace(folio.ClienteNombre) ? folio.ClienteNombre.Trim() : null);
 
+        string? telOrden = !string.IsNullOrWhiteSpace(folio.TelefonoClienteOrden)
+            ? folio.TelefonoClienteOrden.Trim()
+            : (!string.IsNullOrWhiteSpace(folio.ClienteTelefono) ? folio.ClienteTelefono.Trim() : null);
+
         if (isDomicilio)
         {
             WriteBytes(AlignCenter);
@@ -129,6 +133,8 @@ public static class EscPosPayloadBuilder
                 WriteLine($"CLIENTE: {clienteOrden}");
                 WriteBytes(BoldOff);
             }
+            if (!string.IsNullOrWhiteSpace(telOrden))
+                WriteLine($"TEL: {telOrden}");
         }
         else if (isParaLlevar)
         {
@@ -155,6 +161,8 @@ public static class EscPosPayloadBuilder
                 WriteLine($"CLIENTE: {clienteOrden}");
                 WriteBytes(BoldOff);
             }
+            if (!string.IsNullOrWhiteSpace(telOrden))
+                WriteLine($"TEL: {telOrden}");
         }
 
         WriteLine(new string('-', LineWidth));
@@ -414,6 +422,8 @@ public static class EscPosPayloadBuilder
                 WriteLine($"CLIENTE: {clienteOrden}");
                 WriteBytes(BoldOff);
             }
+            if (!string.IsNullOrWhiteSpace(telOrden))
+                WriteLine($"TEL: {telOrden}");
             if (folio.PagoConEfectivo.HasValue)
             {
                 WriteBytes(BoldOn);
@@ -500,7 +510,7 @@ public static class EscPosPayloadBuilder
             folio.NumeroMesa,
             isDomicilio,
             !string.IsNullOrWhiteSpace(folio.NombreClienteOrden) ? folio.NombreClienteOrden.Trim() : folio.ClienteNombre,
-            folio.ClienteTelefono,
+            !string.IsNullOrWhiteSpace(folio.TelefonoClienteOrden) ? folio.TelefonoClienteOrden.Trim() : folio.ClienteTelefono,
             folio.ClienteDireccion,
             folio.EsProgramado,
             folio.FechaHoraEntrega?.ToString("dd/MM/yyyy hh:mm tt", CultureInfo.InvariantCulture),
@@ -717,6 +727,26 @@ public static class EscPosPayloadBuilder
         WriteBytes(BoldOn);
         WriteLine(FormatTotal("TOTAL FORMAS DE PAGO:", $"${totalFormasPago:0.00}"));
         WriteBytes(BoldOff);
+        WriteLine(new string('-', LineWidth));
+
+        WriteBytes(BoldOn);
+        WriteLine("VENTAS POR CANAL");
+        WriteBytes(BoldOff);
+        WriteLine(FormatTotal("MOSTRADOR:", $"${corte.TotalMostrador:0.00}"));
+        WriteLine(FormatTotal("MESA (COMER AQUI):", $"${corte.TotalMesa:0.00}"));
+        WriteLine(FormatTotal("NOTAS AMARILLAS (PROG):", $"${corte.TotalProgramados:0.00}"));
+        WriteLine(FormatTotal("DOMICILIO:", $"${corte.TotalDomicilio:0.00}"));
+        decimal totalCanales = corte.TotalMostrador + corte.TotalMesa + corte.TotalProgramados + corte.TotalDomicilio;
+        WriteBytes(BoldOn);
+        WriteLine(FormatTotal("TOTAL VENTAS CORTE:", $"${totalCanales:0.00}"));
+        WriteBytes(BoldOff);
+        if (corte.TotalFacturasExcluidas > 0m)
+        {
+            WriteLine(FormatTotal("FACTURAS EXCLUIDAS:", $"${corte.TotalFacturasExcluidas:0.00}"));
+            WriteBytes(BoldOn);
+            WriteLine(FormatTotal("TOTAL GRAL (C/FACT):", $"${corte.TotalGeneralConFacturas:0.00}"));
+            WriteBytes(BoldOff);
+        }
         WriteLine(new string('-', LineWidth));
 
         WriteLine(FormatTotal("FOLIO INICIAL:", $"#{corte.FolioInicial}"));

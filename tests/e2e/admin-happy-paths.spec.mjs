@@ -261,9 +261,22 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     await expect(prodRow).toBeVisible({ timeout: 10000 });
     await expect(prodRow).toContainText('$55.00');
 
-    // Abrir modal Historial
+    // Editar precio individual del producto ($55.00 -> $58.00) y verificar historial
+    await prodRow.locator('button:has-text("Editar")').click();
+    await expect(page.locator('#pos-modal-field-precio')).toBeVisible({ timeout: 5000 });
+    await page.locator('#pos-modal-field-precio').fill('58');
+    const [updProdRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes(`/api/catalogo/productos/${createdProduct.id}`) && r.request().method() === 'PUT'),
+      page.locator('dialog[open] button[type="submit"]').click()
+    ]);
+    expect(updProdRes.status()).toBe(200);
+    createdProduct.precio = 58;
+    await expect(prodRow).toContainText('$58.00', { timeout: 10000 });
+
+    // Abrir modal Historial y confirmar registro del cambio de precio
     await prodRow.locator('button:has-text("Historial")').click();
     await expect(page.locator('#price-history-modal')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#price-history-body')).toContainText('$58.00');
     await page.locator('#btn-close-history-modal').click();
     await expect(page.locator('#price-history-modal')).toBeHidden();
 
@@ -589,6 +602,11 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     await page.locator('#remote-login-form button[type="submit"]').click();
 
     await expect(page.locator('#nav-superadmin')).toBeVisible({ timeout: 15000 });
+    // Verificar rol TomaOrdenes en selector de SuperAdmin
+    await page.locator('#cu-rol').selectOption('TomaOrdenes');
+    await expect(page.locator('#cu-username-field')).toBeHidden();
+    await page.locator('#cu-rol').selectOption('Cajera');
+
     await page.locator('#tab-sa-ha').click();
     await expect(page.locator('#sa-panel-ha')).toBeVisible({ timeout: 10000 });
 

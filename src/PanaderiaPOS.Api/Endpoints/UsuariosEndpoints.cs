@@ -124,20 +124,42 @@ public static class UsuariosEndpoints
             if (await IsPinInUseByActiveUserAsync(conn, req.Pin.Trim(), excludeUserId: null, ct))
                 return Results.Conflict(new { message = "Ese PIN ya está asignado a otro empleado activo." });
 
-            const string sql = """
-                INSERT INTO [admin].[Usuarios] ([Nombre], [PinHash], [Rol], [Activo], [Username], [PasswordHash])
-                OUTPUT INSERTED.[Id]
-                VALUES (@Nombre, @PinHash, @Rol, 1, @Username, @PasswordHash);
-                """;
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+            int id;
+            try
+            {
+                const string sql = """
+                    INSERT INTO [admin].[Usuarios] ([Nombre], [PinHash], [Rol], [Activo], [Username], [PasswordHash])
+                    OUTPUT INSERTED.[Id]
+                    VALUES (@Nombre, @PinHash, @Rol, 1, @Username, @PasswordHash);
+                    """;
 
-            await using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@Nombre", req.Nombre.Trim());
-            cmd.Parameters.AddWithValue("@PinHash", PinHasher.HashPin(req.Pin.Trim()));
-            cmd.Parameters.AddWithValue("@Rol", rol);
-            cmd.Parameters.AddWithValue("@Username", (object?)username ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@PasswordHash", !string.IsNullOrWhiteSpace(req.Password) ? PinHasher.HashPin(req.Password) : DBNull.Value);
+                await using (var cmd = new SqlCommand(sql, conn, tx))
+                {
+                    cmd.Parameters.AddWithValue("@Nombre", req.Nombre.Trim());
+                    cmd.Parameters.AddWithValue("@PinHash", PinHasher.HashPin(req.Pin.Trim()));
+                    cmd.Parameters.AddWithValue("@Rol", rol);
+                    cmd.Parameters.AddWithValue("@Username", (object?)username ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@PasswordHash", !string.IsNullOrWhiteSpace(req.Password) ? PinHasher.HashPin(req.Password) : DBNull.Value);
+                    id = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+                }
 
-            int id = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+                const string updVerifierSql = "UPDATE [admin].[Usuarios] SET [OfflinePinVerifier] = @Verifier WHERE [Id] = @Id;";
+                await using (var vCmd = new SqlCommand(updVerifierSql, conn, tx))
+                {
+                    vCmd.Parameters.AddWithValue("@Id", id);
+                    vCmd.Parameters.AddWithValue("@Verifier", PinHasher.ComputeOfflinePinVerifier(id, req.Pin.Trim()));
+                    await vCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                await tx.CommitAsync(ct);
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
+
             return Results.Created($"/api/superadmin/usuarios/{id}", new UsuarioPublicDto(id, req.Nombre.Trim(), rol, true, username));
         });
 
@@ -224,10 +246,11 @@ public static class UsuariosEndpoints
             if (await IsPinInUseByActiveUserAsync(conn, req.Pin.Trim(), excludeUserId: id, ct))
                 return Results.Conflict(new { message = "Ese PIN ya está asignado a otro empleado activo." });
 
-            const string sql = "UPDATE [admin].[Usuarios] SET [PinHash] = @PinHash WHERE [Id] = @Id;";
+            const string sql = "UPDATE [admin].[Usuarios] SET [PinHash] = @PinHash, [OfflinePinVerifier] = @OfflinePinVerifier WHERE [Id] = @Id;";
             await using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", id);
             cmd.Parameters.AddWithValue("@PinHash", PinHasher.HashPin(req.Pin.Trim()));
+            cmd.Parameters.AddWithValue("@OfflinePinVerifier", PinHasher.ComputeOfflinePinVerifier(id, req.Pin.Trim()));
             await cmd.ExecuteNonQueryAsync(ct);
 
             return Results.Ok(new { id, updated = true });

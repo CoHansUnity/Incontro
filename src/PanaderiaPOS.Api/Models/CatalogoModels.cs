@@ -60,7 +60,8 @@ public sealed record UpsertProductoRequest(
     int CategoriaId,
     bool EsPrecioAbierto,
     bool Activo = true,
-    string? Icono = null);
+    string? Icono = null,
+    string? AreaImpresion = null);
 
 public sealed record UpsertClienteRequest(
     string Nombre,

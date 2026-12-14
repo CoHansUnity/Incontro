@@ -111,7 +111,9 @@ export function normalizeFolioForTicket(raw) {
     clienteNombre: (raw?.nombreClienteOrden && String(raw.nombreClienteOrden).trim())
       ? String(raw.nombreClienteOrden).trim()
       : (raw?.clienteNombre ?? raw?.cliente ?? null),
-    clienteTelefono: raw?.clienteTelefono ?? null,
+    clienteTelefono: (raw?.telefonoClienteOrden && String(raw.telefonoClienteOrden).trim())
+      ? String(raw.telefonoClienteOrden).trim()
+      : (raw?.clienteTelefono ?? null),
     clienteDireccion: raw?.clienteDireccion ?? null,
     tipoCanal: raw?.canal || raw?.tipoCanal || 'Mostrador',
     canal: raw?.canal || raw?.tipoCanal || 'Mostrador',

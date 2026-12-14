@@ -115,6 +115,8 @@ export const uiModal = {
           if (f.inputMode) control.inputMode = f.inputMode;
           if (f.minLength) control.minLength = f.minLength;
           if (f.maxLength) control.maxLength = f.maxLength;
+          if (f.step) control.step = String(f.step);
+          if (f.min !== undefined) control.min = String(f.min);
           if (f.readOnly) control.readOnly = true;
         }
 

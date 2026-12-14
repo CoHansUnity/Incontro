@@ -22,6 +22,7 @@ const APP_SHELL_ASSETS = [
   '/css/pizza-extras-nota.css?v=110',
   '/css/ticket-edicion.css?v=110',
   '/css/predictive-inputs.css?v=110',
+  '/css/admin-catalogo-edit.css?v=110',
   '/css/modal.css?v=110',
   '/js/app.js?v=110',
   '/js/api/httpClient.js?v=110',

@@ -275,12 +275,14 @@ public sealed class ExcelImportService
                 else
                     seenCodes[codigo] = row;
             }
-
-            string nameCatKey = $"{NormalizeText(nombre)}|{NormalizeText(categoria)}";
-            if (seenNameCats.TryGetValue(nameCatKey, out int firstNameRow))
-                duplicates.Add($"Producto duplicado '{nombre}' ({categoria}) en filas {firstNameRow} y {row}.");
             else
-                seenNameCats[nameCatKey] = row;
+            {
+                string nameCatKey = $"{NormalizeText(nombre)}|{NormalizeText(categoria)}";
+                if (seenNameCats.TryGetValue(nameCatKey, out int firstNameRow))
+                    duplicates.Add($"Producto duplicado sin código '{nombre}' ({categoria}) en filas {firstNameRow} y {row}.");
+                else
+                    seenNameCats[nameCatKey] = row;
+            }
         }
 
         if (duplicates.Count > 0)

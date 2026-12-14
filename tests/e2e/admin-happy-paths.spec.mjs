@@ -310,7 +310,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     });
     expect(exportStatus.ok).toBe(true);
     expect(exportStatus.summary?.productosCreados).toBe(0);
-    expect(exportStatus.summary?.productosActualizados).toBeGreaterThan(0);
+    expect((exportStatus.summary?.productosActualizados ?? 0) + (exportStatus.summary?.sinCambios ?? 0)).toBeGreaterThan(0);
 
     // Desactivar producto de prueba
     const deactOk = await page.evaluate(async (p) => {

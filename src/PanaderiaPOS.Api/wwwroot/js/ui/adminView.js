@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js?v=112';
+import { logoutSession } from '../api/authApi.js?v=113';
 import {
   createProducto,
   downloadCurrentCatalogExcel,
@@ -7,23 +7,23 @@ import {
   importExcelFile,
   updateCategoriaOrden,
   updateProducto
-} from '../api/catalogoApi.js?v=112';
-import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=112';
-import { uiModal } from './uiModal.js?v=112';
-import { apiRequest } from '../api/httpClient.js?v=112';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=112';
-import { mountAdminClientesPanel } from './clientesView.js?v=112';
-import { mountAdminCortesPanel } from './cortesView.js?v=112';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=112';
-import { mountMovimientosView } from './movimientosView.js?v=112';
-import { mountSoporteView } from './soporteView.js?v=112';
-import { mountTerminalesSection } from './terminalesSection.js?v=112';
-import { mountImpresorasSection } from './impresorasSection.js?v=112';
-import { mountReportesAdminPanel } from './reportesView.js?v=112';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=112';
-import { showToast } from './toast.js?v=112';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=112';
-import { createTablePagination } from '../utils/tablePagination.js?v=112';
+} from '../api/catalogoApi.js?v=113';
+import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=113';
+import { uiModal } from './uiModal.js?v=113';
+import { apiRequest } from '../api/httpClient.js?v=113';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=113';
+import { mountAdminClientesPanel } from './clientesView.js?v=113';
+import { mountAdminCortesPanel } from './cortesView.js?v=113';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=113';
+import { mountMovimientosView } from './movimientosView.js?v=113';
+import { mountSoporteView } from './soporteView.js?v=113';
+import { mountTerminalesSection } from './terminalesSection.js?v=113';
+import { mountImpresorasSection } from './impresorasSection.js?v=113';
+import { mountReportesAdminPanel } from './reportesView.js?v=113';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=113';
+import { showToast } from './toast.js?v=113';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=113';
+import { createTablePagination } from '../utils/tablePagination.js?v=113';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -163,8 +163,17 @@ function renderImportSummary(container, summary) {
   container.classList.remove('hidden');
   container.innerHTML = '';
 
+  const act = summary.actualizados ?? summary.productosActualizados ?? 0;
+  const precios = summary.preciosActualizados ?? summary.preciosModificados ?? 0;
+  const creados = summary.creados ?? summary.productosCreados ?? 0;
+  const sinCambios = summary.sinCambios ?? 0;
+  const extAct = summary.extrasActualizados ?? 0;
+  const extCreados = summary.extrasCreados ?? 0;
+
   const p = document.createElement('p');
-  p.textContent = `Creados: ${summary.productosCreados} | Actualizados: ${summary.productosActualizados} | Precios modificados: ${summary.preciosModificados} | Clientes procesados: ${summary.clientesProcesados}`;
+  p.textContent = `Importación completada: ${act} productos actualizados (${precios} cambios de precio), ${creados} nuevos, ${sinCambios} sin cambios`
+    + (extCreados > 0 || extAct > 0 ? ` | Extras: ${extCreados} nuevos, ${extAct} actualizados` : '')
+    + (summary.clientesProcesados ? ` | Clientes procesados: ${summary.clientesProcesados}` : '');
   container.appendChild(p);
 
   if (summary.erroresFila?.length) {
@@ -546,8 +555,13 @@ export async function renderAdminView(container, session, onLogout) {
 
     try {
       const summary = await importExcelFile(file);
-      renderImportSummary(document.getElementById('excel-import-result'), summary);
-      showToast('Importación Excel completada', 'success');
+      const summaryEl = document.getElementById('excel-import-result');
+      renderImportSummary(summaryEl, summary);
+      const act = summary.actualizados ?? summary.productosActualizados ?? 0;
+      const precios = summary.preciosActualizados ?? summary.preciosModificados ?? 0;
+      const creados = summary.creados ?? summary.productosCreados ?? 0;
+      const sinCambios = summary.sinCambios ?? 0;
+      showToast(`Importación completada: ${act} actualizados (${precios} precios), ${creados} nuevos, ${sinCambios} sin cambios`, 'success');
       excelInput.value = '';
       if (excelFileLabel) excelFileLabel.textContent = 'Ningún archivo seleccionado';
       await refreshCatalog();

@@ -98,7 +98,13 @@ public sealed record ExcelImportSummary(
     int ProductosActualizados,
     int PreciosModificados,
     int ClientesProcesados,
-    IReadOnlyList<string> ErroresFila);
+    IReadOnlyList<string> ErroresFila,
+    int Actualizados = 0,
+    int PreciosActualizados = 0,
+    int Creados = 0,
+    int SinCambios = 0,
+    int ExtrasActualizados = 0,
+    int ExtrasCreados = 0);
 
 public sealed record ClienteExcelImportSummary(
     int Creados,

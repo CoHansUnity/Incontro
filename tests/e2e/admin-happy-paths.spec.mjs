@@ -718,4 +718,181 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
       }).catch(() => {});
     }
   });
+
+  test('9. Round-Trip Excel sin Clonación: exportar con TieneExtras/Extras, modificar precio y reimportar (v113)', async ({ request }) => {
+    const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
+    expect(token).toBeTruthy();
+
+    const syncRes = await request.get('/api/catalogo/sync', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    expect(syncRes.status()).toBe(200);
+    const syncData = await syncRes.json();
+    const cat = syncData.categorias?.[0];
+    expect(cat?.id).toBeTruthy();
+
+    const prodCode = 'E2E-RT-001';
+    const prodName = 'Producto RoundTrip E2E';
+    const createProdRes = await request.post('/api/catalogo/productos', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        codigo: prodCode,
+        nombre: prodName,
+        precio: 50,
+        categoriaId: cat.id,
+        esPrecioAbierto: false,
+        activo: true,
+        tieneExtras: true
+      }
+    });
+    expect([200, 201]).toContain(createProdRes.status());
+    const prod = await createProdRes.json();
+
+    await request.post(`/api/catalogo/productos/${prod.id}/extras`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { nombre: 'E2E Leche Avena', precio: 12, permiteCantidad: false, orden: 1, activo: true }
+    });
+
+    try {
+      // 1. Descargar Excel real desde GET /api/catalogo/exportar-excel
+      const exportRes = await request.get('/api/catalogo/exportar-excel', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      expect(exportRes.status()).toBe(200);
+      const xlsxBuffer = await exportRes.body();
+
+      // 2. Inspeccionar hojas/columnas y modificar precio de E2E-RT-001 (50 -> 65) en el .xlsx
+      const { execFileSync } = await import('node:child_process');
+      const fs = await import('node:fs');
+      const os = await import('node:os');
+      const path = await import('node:path');
+
+      const tmpXlsx = path.join(os.tmpdir(), `e2e_rt_${Date.now()}.xlsx`);
+      fs.writeFileSync(tmpXlsx, xlsxBuffer);
+
+      const psVerifyAndPatch = `
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [System.IO.Compression.ZipFile]::Open('${tmpXlsx.replace(/'/g, "''")}', 'Update')
+        try {
+          $wbEntry = $zip.GetEntry('xl/workbook.xml')
+          $sr = New-Object System.IO.StreamReader($wbEntry.Open())
+          $wbXml = $sr.ReadToEnd(); $sr.Close()
+          if ($wbXml -notmatch 'name="Productos"' -or $wbXml -notmatch 'name="Extras"') {
+            throw "Faltan hojas Productos o Extras"
+          }
+
+          $allXml = ""
+          foreach ($e in $zip.Entries) {
+            if ($e.FullName -like "xl/*.xml" -or $e.FullName -like "xl/worksheets/*.xml") {
+              $r = New-Object System.IO.StreamReader($e.Open())
+              $allXml += $r.ReadToEnd()
+              $r.Close()
+            }
+          }
+          if ($allXml -notmatch 'TieneExtras') { throw "Falta columna TieneExtras" }
+          if ($allXml -notmatch 'E2E Leche Avena') { throw "Falta extra E2E Leche Avena en hoja Extras" }
+
+          $s1 = $zip.GetEntry('xl/worksheets/sheet1.xml')
+          $sr1 = New-Object System.IO.StreamReader($s1.Open())
+          $s1Xml = $sr1.ReadToEnd(); $sr1.Close()
+
+          # Buscar fila que contiene E2E-RT-001 (inlineStr o sharedStrings)
+          $ssEntry = $zip.GetEntry('xl/sharedStrings.xml')
+          $rtIdx = -1
+          if ($ssEntry) {
+            $srs = New-Object System.IO.StreamReader($ssEntry.Open())
+            $ssXml = $srs.ReadToEnd(); $srs.Close()
+            $matches = [regex]::Matches($ssXml, '<si>(.*?)</si>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+            for ($i = 0; $i -lt $matches.Count; $i++) {
+              if ($matches[$i].Value -match 'E2E-RT-001') { $rtIdx = $i; break }
+            }
+          }
+
+          $patched = $false
+          $s1Xml = [regex]::Replace($s1Xml, '<row\\b[^>]*>.*?</row>', {
+            param($m)
+            $rowXml = $m.Value
+            $hit = ($rowXml -match 'E2E-RT-001') -or ($rtIdx -ge 0 -and $rowXml -match ('t="s"[^>]*><v>' + $rtIdx + '</v>'))
+            if ($hit -and $rowXml -match '<v>50(?:\\.0+)?<\\/v>') {
+              $script:patched = $true
+              return [regex]::Replace($rowXml, '<v>50(?:\\.0+)?<\\/v>', '<v>65</v>', 1)
+            }
+            return $rowXml
+          }, [System.Text.RegularExpressions.RegexOptions]::Singleline)
+
+          if (-not $script:patched) { throw "No se pudo parchar el precio 50 -> 65 para E2E-RT-001" }
+
+          $s1.Delete()
+          $newS1 = $zip.CreateEntry('xl/worksheets/sheet1.xml')
+          $sw = New-Object System.IO.StreamWriter($newS1.Open(), [System.Text.UTF8Encoding]::new($false))
+          $sw.Write($s1Xml); $sw.Close()
+        } finally {
+          $zip.Dispose()
+        }
+      `;
+
+      execFileSync('powershell.exe', ['-NoProfile', '-Command', psVerifyAndPatch], { stdio: 'pipe' });
+      const patchedBuffer = fs.readFileSync(tmpXlsx);
+      fs.unlinkSync(tmpXlsx);
+
+      // 3. Reimportar el .xlsx modificado mediante POST /api/catalogo/importar-excel
+      const importRes = await request.post('/api/catalogo/importar-excel', {
+        headers: { Authorization: `Bearer ${token}` },
+        multipart: {
+          archivo: {
+            name: 'roundtrip_e2e.xlsx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            buffer: patchedBuffer
+          }
+        }
+      });
+      expect(importRes.status()).toBe(200);
+      const summary = await importRes.json();
+      expect(summary.actualizados).toBeGreaterThanOrEqual(1);
+      expect(summary.preciosActualizados).toBeGreaterThanOrEqual(1);
+
+      // 4. Confirmar cero clonación, precio actualizado a $65, historial registrado y extras intactos
+      const verifySyncRes = await request.get('/api/catalogo/sync', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      expect(verifySyncRes.status()).toBe(200);
+      const verifySync = await verifySyncRes.json();
+      const matchingProds = verifySync.productos.filter((p) => p.codigo === prodCode);
+      expect(matchingProds.length).toBe(1);
+      expect(Number(matchingProds[0].precio)).toBe(65);
+      expect(matchingProds[0].tieneExtras).toBe(true);
+      expect(matchingProds[0].extras.some((e) => e.nombre === 'E2E Leche Avena')).toBe(true);
+
+      const histRes = await request.get(`/api/catalogo/productos/${prod.id}/historial-precios`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      expect(histRes.status()).toBe(200);
+      const hist = await histRes.json();
+      expect(hist.some((h) => Number(h.precioAnterior) === 50 && Number(h.precioNuevo) === 65)).toBe(true);
+    } finally {
+      const extListRes = await request.get(`/api/catalogo/productos/${prod.id}/extras`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (extListRes.ok()) {
+        const extList = await extListRes.json();
+        for (const e of extList) {
+          await request.delete(`/api/catalogo/productos/${prod.id}/extras/${e.id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          }).catch(() => {});
+        }
+      }
+      await request.put(`/api/catalogo/productos/${prod.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          codigo: prodCode,
+          nombre: prodName,
+          precio: 65,
+          categoriaId: cat.id,
+          esPrecioAbierto: false,
+          activo: false,
+          tieneExtras: false
+        }
+      }).catch(() => {});
+    }
+  });
 });

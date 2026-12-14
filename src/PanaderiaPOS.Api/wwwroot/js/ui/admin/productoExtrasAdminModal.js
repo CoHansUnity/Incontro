@@ -4,8 +4,8 @@ import {
   updateProductoExtra,
   deleteProductoExtra,
   copyProductoExtras
-} from '../../api/catalogoApi.js?v=112';
-import { showToast } from '../toast.js?v=112';
+} from '../../api/catalogoApi.js?v=113';
+import { showToast } from '../toast.js?v=113';
 
 export function createProductoExtrasAdminModal({ getAllProductos, onExtrasChanged }) {
   const modal = document.getElementById('admin-producto-extras-modal');

@@ -50,8 +50,15 @@ public static class CatalogoEndpoints
 
             string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Maestro";
             await using Stream stream = archivo.OpenReadStream();
-            ExcelImportSummary summary = await excelService.ImportExcelAsync(stream, operatorName, ct);
-            return Results.Ok(summary);
+            try
+            {
+                ExcelImportSummary summary = await excelService.ImportExcelAsync(stream, operatorName, ct);
+                return Results.Ok(summary);
+            }
+            catch (ExcelValidationException ex)
+            {
+                return Results.BadRequest(new { message = ex.Message, errores = ex.Details });
+            }
         })
         .RequireAuthorization("AdminAccess")
         .DisableAntiforgery();

@@ -102,13 +102,13 @@ try {
         Write-Host "Aviso: no se pudo limpiar la terminal temporal E2E ($($_.Exception.Message))." -ForegroundColor Yellow
     }
 
-    if ($Suite -in @("admin", "all")) {
-        try {
-            sqlcmd -S "np:\\.\pipe\MSSQL`$SQLEXPRESS\sql\query" -E -d PanaderiaPOS_DB -Q "DELETE FROM [admin].[TicketsSoporte] WHERE [Titulo] LIKE N'Ticket E2E Admin%';" | Out-Null
-            Write-Host "Limpieza E2E: tickets de soporte temporales eliminados." -ForegroundColor DarkGray
-        } catch {
-            Write-Host "Aviso: no se pudo limpiar tickets E2E de soporte ($($_.Exception.Message))." -ForegroundColor Yellow
+    try {
+        $cleanupScript = Join-Path $PSScriptRoot 'cleanup-e2e-artifacts.ps1'
+        if (Test-Path $cleanupScript) {
+            & $cleanupScript
         }
+    } catch {
+        Write-Host "Aviso: no se pudo ejecutar cleanup-e2e-artifacts.ps1 ($($_.Exception.Message))." -ForegroundColor Yellow
     }
 }
 

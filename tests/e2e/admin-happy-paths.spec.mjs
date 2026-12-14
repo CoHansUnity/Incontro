@@ -796,36 +796,43 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
           $sr1 = New-Object System.IO.StreamReader($s1.Open())
           $s1Xml = $sr1.ReadToEnd(); $sr1.Close()
 
-          # Buscar fila que contiene E2E-RT-001 (inlineStr o sharedStrings)
           $ssEntry = $zip.GetEntry('xl/sharedStrings.xml')
           $rtIdx = -1
           if ($ssEntry) {
             $srs = New-Object System.IO.StreamReader($ssEntry.Open())
             $ssXml = $srs.ReadToEnd(); $srs.Close()
-            $matches = [regex]::Matches($ssXml, '<si>(.*?)</si>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
-            for ($i = 0; $i -lt $matches.Count; $i++) {
-              if ($matches[$i].Value -match 'E2E-RT-001') { $rtIdx = $i; break }
+            [xml]$ssDoc = $ssXml
+            $siNodes = $ssDoc.SelectNodes("//*[local-name()='si']")
+            for ($i = 0; $i -lt $siNodes.Count; $i++) {
+              if ($siNodes[$i].InnerText -match 'E2E-RT-001') { $rtIdx = $i; break }
             }
           }
 
+          [xml]$s1Doc = $s1Xml
+          $rows = $s1Doc.SelectNodes("//*[local-name()='row']")
           $patched = $false
-          $s1Xml = [regex]::Replace($s1Xml, '<row\\b[^>]*>.*?</row>', {
-            param($m)
-            $rowXml = $m.Value
-            $hit = ($rowXml -match 'E2E-RT-001') -or ($rtIdx -ge 0 -and $rowXml -match ('t="s"[^>]*><v>' + $rtIdx + '</v>'))
-            if ($hit -and $rowXml -match '<v>50(?:\\.0+)?<\\/v>') {
-              $script:patched = $true
-              return [regex]::Replace($rowXml, '<v>50(?:\\.0+)?<\\/v>', '<v>65</v>', 1)
+          foreach ($rNode in $rows) {
+            $cells = $rNode.SelectNodes("./*[local-name()='c']")
+            if ($cells.Count -lt 3) { continue }
+            $codeCell = $cells[0]
+            $codeMatch = ($codeCell.InnerText -eq 'E2E-RT-001') -or ($rtIdx -ge 0 -and $codeCell.GetAttribute('t') -eq 's' -and $codeCell.InnerText -eq [string]$rtIdx)
+            if ($codeMatch) {
+              $vNode = $cells[2].SelectSingleNode("./*[local-name()='v']")
+              if ($vNode) {
+                $vNode.InnerText = '65'
+                $patched = $true
+                break
+              }
             }
-            return $rowXml
-          }, [System.Text.RegularExpressions.RegexOptions]::Singleline)
+          }
 
-          if (-not $script:patched) { throw "No se pudo parchar el precio 50 -> 65 para E2E-RT-001" }
+          if (-not $patched) { throw "No se pudo parchar el precio 50 -> 65 para E2E-RT-001" }
 
           $s1.Delete()
           $newS1 = $zip.CreateEntry('xl/worksheets/sheet1.xml')
           $sw = New-Object System.IO.StreamWriter($newS1.Open(), [System.Text.UTF8Encoding]::new($false))
-          $sw.Write($s1Xml); $sw.Close()
+          $s1Doc.Save($sw)
+          $sw.Close()
         } finally {
           $zip.Dispose()
         }
@@ -863,7 +870,7 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
       expect(matchingProds[0].tieneExtras).toBe(true);
       expect(matchingProds[0].extras.some((e) => e.nombre === 'E2E Leche Avena')).toBe(true);
 
-      const histRes = await request.get(`/api/catalogo/productos/${prod.id}/historial-precios`, {
+      const histRes = await request.get(`/api/catalogo/historial-precios/${prod.id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       expect(histRes.status()).toBe(200);

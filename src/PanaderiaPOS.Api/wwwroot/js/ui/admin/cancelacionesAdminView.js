@@ -79,7 +79,7 @@ export function mountCancelacionesAdminPanel(container) {
       tr.appendChild(clienteTd);
 
       const montoTd = document.createElement('td');
-      montoTd.textContent = formatCurrency(item.total);
+      montoTd.textContent = formatCurrency(item.subtotal ?? item.total);
       tr.appendChild(montoTd);
 
       const autorizoTd = document.createElement('td');
@@ -182,7 +182,7 @@ export function mountCancelacionesAdminPanel(container) {
         q: (searchInput?.value || '').trim() || undefined
       });
       rows = Array.isArray(data) ? data : [];
-      const totalMonto = rows.reduce((acc, r) => acc + Number(r.total || 0), 0);
+      const totalMonto = rows.reduce((acc, r) => acc + Number(r.subtotal ?? r.total ?? 0), 0);
       if (kpiCountEl) kpiCountEl.textContent = String(rows.length);
       if (kpiTotalEl) kpiTotalEl.textContent = formatCurrency(totalMonto);
       pagination?.resetPage();

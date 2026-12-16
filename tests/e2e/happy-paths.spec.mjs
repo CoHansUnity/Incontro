@@ -1032,13 +1032,45 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await page.locator('#btn-confirm-peso-modal').click();
       await expect(page.locator('#pos-cart-items')).toContainText('KG CHOUX');
 
-      // 2. Casillas grandes + horario 24h + limpieza de teléfono al cancelar modal
+      // 2. Jerarquía tipográfica Sabores vs Extras (Punto 4)
+      await page.locator('#pos-search-input').fill('PIZZA CH');
+      const pizzaCard = page.locator('#pos-product-grid button', { hasText: 'PIZZA CH' }).first();
+      await expect(pizzaCard).toBeVisible({ timeout: 10000 });
+      await pizzaCard.click();
+      await expect(page.locator('#pizza-modifier-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('#pizza-flavor-grid button', { hasText: 'ALEMANA' }).first().click();
+      await page.locator('#btn-pizza-extra-plus').click();
+      await page.locator('#pizza-kitchen-note').fill('Extra E2E');
+      await page.locator('#btn-add-pizza-to-cart').click();
+      await expect(page.locator('#pos-cart-items .item-variant-sabor').first()).toContainText('Sabor:');
+      await expect(page.locator('#pos-cart-items .item-extras-line').first()).toContainText('Extras:');
+
+      // 3. Paso 1 directo (Mostrador, Mesa, Domicilio), Casillas grandes, Horario 24h y limpieza teléfono
       await page.locator('#btn-confirm-folio').click();
+      await expect(page.locator('#btn-step1-mostrador')).toBeVisible();
+      await expect(page.locator('#btn-step1-mesa')).toBeVisible();
+      await expect(page.locator('#btn-step1-domicilio')).toBeVisible();
+
+      // Probar Mesa directo a formas de pago (sin Mesas Abiertas)
+      await page.locator('#btn-step1-mesa').click();
+      await expect(page.locator('#confirm-mesa-mode-box')).toBeHidden();
+      await expect(page.locator('#pos-payment-methods')).toBeVisible();
+      await page.locator('#btn-step3-back').click();
+
       await page.locator('#btn-step1-mostrador').click();
+      await expect(page.locator('#confirm-venta-items .item-variant-sabor').first()).toContainText('Sabor:');
+      await expect(page.locator('#confirm-venta-items .item-extras-line').first()).toContainText('Extras:');
+      await expect(page.locator('#pos-es-programado')).toBeVisible();
+      await expect(page.locator('#pos-requiere-factura')).toBeVisible();
+
       await page.locator('#pos-cliente-orden-telefono').fill('3312349999');
       await page.locator('#pos-es-programado').check();
+      await page.locator('#pos-fecha-entrega-date').fill('2026-12-20');
       await expect(page.locator('#pos-fecha-entrega-hora')).toBeVisible({ timeout: 3000 });
       await expect(page.locator('#pos-fecha-entrega-hora option')).toHaveCount(24);
+      await page.locator('#pos-fecha-entrega-hora').selectOption('18');
+      await page.locator('#pos-fecha-entrega-min').selectOption('30');
+      await expect(page.locator('#pos-fecha-entrega')).toHaveValue('2026-12-20T18:30');
 
       await page.locator('#btn-close-confirm-venta-modal').click();
       await expect(page.locator('#confirmar-venta-modal')).toBeHidden({ timeout: 3000 });
@@ -1101,9 +1133,9 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
         headers: authHeaders,
         data: { activo: false }
       }).catch(() => {});
-      await request.post('/api/cortes/z', {
+      await request.post('/api/cortes/ejecutar', {
         headers: authHeaders,
-        data: { notas: 'Cierre E2E v115', fondoSalidaContado: 0, imprimir: false }
+        data: { tipoCorte: 'Z', notas: 'Cierre E2E v115', fondoSalidaContado: 0 }
       }).catch(() => {});
     }
   });
@@ -1163,56 +1195,19 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       expect(liqOkBody.estado).toBe('Pagada');
       expect(Number(liqOkBody.saldoPendiente)).toBe(0);
 
-      // 2. Cuenta Abierta en Mesa (2 rondas + cobro final)
-      const mesaOpenRes = await request.post('/api/folios', {
-        headers: authHeaders,
-        data: {
-          clienteUuid: crypto.randomUUID(),
-          tipoCanal: 'Mesa',
-          casoOperativo: 'MesaEspecial',
-          origenPedido: 'Mostrador',
-          numeroMesa: 'M-16',
-          guardarEnMesa: true,
-          pinVendedor: e2eCashierPin,
-          detalles: [{ productoId: null, descripcionLibre: 'JUGO NARANJA', cantidad: 2, precioUnitario: 40 }]
-        }
-      });
-      expect(mesaOpenRes.status()).toBe(201);
-      const mesaOpen = (await mesaOpenRes.json()).folio;
-      expect(mesaOpen.estadoPago).toBe('AbiertaMesa');
-      expect(mesaOpen.estado).toBe('Abierta');
-      expect(Number(mesaOpen.saldoPendiente)).toBe(80);
-
-      const addMesaRes = await request.post(`/api/folios/${mesaOpen.id}/agregar-mesa`, {
-        headers: authHeaders,
-        data: [{ productoId: null, descripcionLibre: 'LONCHE PIERNA', cantidad: 1, precioUnitario: 65 }]
-      });
-      expect(addMesaRes.status()).toBe(200);
-      const mesaUpdated = await addMesaRes.json();
-      expect(Number(mesaUpdated.subtotal)).toBe(145);
-      expect(Number(mesaUpdated.saldoPendiente)).toBe(145);
-
-      const payMesaRes = await request.post(`/api/folios/${mesaOpen.id}/liquidar`, {
-        headers: authHeaders,
-        data: { metodoPago: 'Efectivo', efectivoRecibido: 150, cambio: 5, pin: e2eCashierPin }
-      });
-      expect(payMesaRes.status()).toBe(200);
-      const payMesa = await payMesaRes.json();
-      expect(payMesa.estado).toBe('Pagada');
-      expect(Number(payMesa.saldoPendiente)).toBe(0);
-
-      // 3. Folio con RequiereFactura excluido de zona y guardado en Corte Z
+      // 2. Folio en canal Mesa con RequiereFactura excluido de zona y guardado en Corte Z (Puntos 7 y 10)
       const facRes = await request.post('/api/folios', {
         headers: authHeaders,
         data: {
           clienteUuid: crypto.randomUUID(),
-          tipoCanal: 'Mostrador',
+          tipoCanal: 'Mesa',
           casoOperativo: 'Mostrador',
           origenPedido: 'Mostrador',
           metodoPago: 'Efectivo',
           efectivoRecibido: 100,
           cambio: 0,
           requiereFactura: true,
+          nombreClienteOrden: 'E2E Mesa Factura',
           pinVendedor: e2eCashierPin,
           detalles: [{ productoId: null, descripcionLibre: 'PASTEL FACTURA E2E', cantidad: 1, precioUnitario: 100 }]
         }

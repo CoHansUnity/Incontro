@@ -917,4 +917,52 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     });
     expect(apiRes.status()).toBe(200);
   });
+
+  test('11. v116: Bandeja de Facturas en Admin con paginación y Marcar como Facturada', async ({ request }) => {
+    const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
+    expect(token).toBeTruthy();
+    const authHeaders = { Authorization: `Bearer ${token}` };
+
+    await request.post('/api/caja/abrir', {
+      headers: authHeaders,
+      data: { fondoInicial: 500, notas: 'Apertura E2E Facturas Admin' }
+    }).catch(() => {});
+
+    const facRes = await request.post('/api/folios', {
+      headers: authHeaders,
+      data: {
+        clienteUuid: crypto.randomUUID(),
+        tipoCanal: 'Mostrador',
+        casoOperativo: 'Mostrador',
+        origenPedido: 'Mostrador',
+        metodoPago: 'Efectivo',
+        efectivoRecibido: 50,
+        cambio: 0,
+        requiereFactura: true,
+        nombreClienteOrden: 'Cliente Factura Admin E2E',
+        detalles: [{ productoId: null, descripcionLibre: 'CAFE FACTURA ADMIN', cantidad: 1, precioUnitario: 50 }]
+      }
+    });
+    expect(facRes.status()).toBe(201);
+    const facFolio = (await facRes.json()).folio;
+
+    await page.locator('#tab-admin-facturas').click();
+    await expect(page.locator('#admin-panel-facturas')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#facturas-table-wrap')).toHaveClass(/audit-folios-scroll/);
+    await expect(page.locator('#admin-panel-facturas .audit-pagination-bar')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#facturas-admin-table-body')).toContainText('Cliente Factura Admin E2E', { timeout: 5000 });
+
+    const listRes = await request.get('/api/admin/facturas?estado=pendientes', { headers: authHeaders });
+    expect(listRes.status()).toBe(200);
+    const listData = await listRes.json();
+    expect(listData.some((x) => x.id === facFolio.id)).toBe(true);
+
+    const markRes = await request.post(`/api/admin/facturas/${facFolio.id}/marcar-facturada`, { headers: authHeaders });
+    expect(markRes.status()).toBe(200);
+
+    await request.post('/api/cortes/z', {
+      headers: authHeaders,
+      data: { notas: 'Cierre E2E Admin Facturas', fondoSalidaContado: 0, imprimir: false }
+    }).catch(() => {});
+  });
 });

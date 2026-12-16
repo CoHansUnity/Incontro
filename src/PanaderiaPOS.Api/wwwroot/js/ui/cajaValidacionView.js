@@ -2,15 +2,15 @@ import {
   fetchPendientesValidacion,
   validarPagoFolioCaja,
   validarPagosCajaLote
-} from '../api/folioApi.js?v=115';
-import { requestOperatorPin } from './pinPadModal.js?v=115';
-import { showToast } from './toast.js?v=115';
+} from '../api/folioApi.js?v=116';
+import { requestOperatorPin } from './pinPadModal.js?v=116';
+import { showToast } from './toast.js?v=116';
 
 let partialLoaded = false;
 
 async function ensurePartialMounted() {
   if (partialLoaded && document.getElementById('caja-validacion-modal')) return;
-  const resp = await fetch('/views/partials/caja-validacion-panel.html?v=115');
+  const resp = await fetch('/views/partials/caja-validacion-panel.html?v=116');
   if (!resp.ok) throw new Error('No se pudo cargar el panel de validación de pagos.');
   const html = await resp.text();
   const wrapper = document.createElement('div');

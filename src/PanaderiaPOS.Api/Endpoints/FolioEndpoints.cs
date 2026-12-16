@@ -416,6 +416,14 @@ public static class FolioEndpoints
                 FolioDto updated = await folioService.LiquidarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
             }
+            catch (UnauthorizedPinException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status403Forbidden);
+            }
             catch (FolioConcurrenciaException ex)
             {
                 return Results.Conflict(new { code = "FOLIO_MODIFICADO", message = ex.Message });

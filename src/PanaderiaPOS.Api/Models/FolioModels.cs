@@ -77,7 +77,8 @@ public sealed record LiquidarFolioRequest(
     decimal? EfectivoRecibido = null,
     decimal? Cambio = null,
     IReadOnlyList<FolioPagoInput>? Pagos = null,
-    int? UsuarioRecibeId = null);
+    int? UsuarioRecibeId = null,
+    string? Pin = null);
 
 public sealed record LiquidarLoteRequest(
     IReadOnlyList<int> FolioIds,

@@ -329,7 +329,11 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
   pushLine();
   pushLine();
 
-  if (!imprimirComandas || detalles.length === 0) {
+  if (printerCfg?.onlyComanda) {
+    out.length = 0;
+  }
+
+  if ((!imprimirComandas && !printerCfg?.onlyComanda) || detalles.length === 0) {
     pushBytes(corteParcial ? PARTIAL_CUT : CUT_PAPER);
     return bytesToBase64(new Uint8Array(out));
   }

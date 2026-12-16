@@ -1,9 +1,9 @@
-import { apiRequest } from '../api/httpClient.js?v=115';
-import { printCorteTicket } from '../api/printApi.js?v=115';
-import { sqliteClient } from '../offline/sqliteClient.js?v=115';
-import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=115';
-import { setLocalPrinterStatus } from './networkBanner.js?v=115';
-import { showToast } from '../ui/toast.js?v=115';
+import { apiRequest } from '../api/httpClient.js?v=116';
+import { printCorteTicket } from '../api/printApi.js?v=116';
+import { sqliteClient } from '../offline/sqliteClient.js?v=116';
+import { buildOfflineEscPosBase64 } from './escposFallbackBuilder.js?v=116';
+import { setLocalPrinterStatus } from './networkBanner.js?v=116';
+import { showToast } from '../ui/toast.js?v=116';
 
 const PRINTER_CONFIG_KEY = 'incontro_printer_config';
 
@@ -267,7 +267,7 @@ export async function printFolioByConfig(folio, cajeraNombre = '', options = {})
   let modoImpresion = cfg.modoImpresion;
   let offlineMode = !navigator.onLine;
 
-  if (folio?.id && navigator.onLine) {
+  if (!options.onlyComanda && folio?.id && navigator.onLine) {
     try {
       const payload = await apiRequest(`/api/folios/${folio.id}/escpos`, { method: 'GET' });
       if (payload?.base64) {
@@ -282,7 +282,15 @@ export async function printFolioByConfig(folio, cajeraNombre = '', options = {})
   }
 
   if (!base64) {
-    base64 = folio?.escposBase64 || buildOfflineEscPosBase64(folio, cajeraNombre, cfg);
+    const folioForBuild = options.onlyComanda && options.detallesOverride
+      ? { ...folio, detalles: options.detallesOverride }
+      : folio;
+    base64 = (!options.onlyComanda && folio?.escposBase64)
+      ? folio.escposBase64
+      : buildOfflineEscPosBase64(folioForBuild, cajeraNombre, {
+          ...cfg,
+          onlyComanda: Boolean(options.onlyComanda)
+        });
   }
 
   const result = await dispatchEscPosBase64({

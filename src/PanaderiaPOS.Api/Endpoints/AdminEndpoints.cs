@@ -192,6 +192,134 @@ public static class AdminEndpoints
             return Results.Ok(rows);
         });
 
+        group.MapGet("/facturas", async (
+            string? estado,
+            string? q,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            string normEstado = (estado ?? "pendientes").Trim().ToLowerInvariant();
+            var where = new List<string>
+            {
+                "ISNULL(f.[RequiereFactura], 0) = 1",
+                "f.[Estado] NOT IN (N'Cancelada', N'Reemplazada')"
+            };
+            if (normEstado == "pendientes")
+                where.Add("ISNULL(f.[Facturada], 0) = 0");
+            else if (normEstado == "facturadas")
+                where.Add("ISNULL(f.[Facturada], 0) = 1");
+
+            await using var cmd = new SqlCommand("", conn);
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                where.Add(@"(
+                    CAST(f.[NumeroFolioConsecutivo] AS NVARCHAR(20)) LIKE @Q
+                    OR ISNULL(f.[NombreClienteOrden], N'') LIKE @Q
+                    OR ISNULL(c.[Nombre], N'') LIKE @Q
+                    OR ISNULL(c.[Telefono], N'') LIKE @Q
+                    OR ISNULL(f.[TelefonoClienteOrden], N'') LIKE @Q
+                )");
+                cmd.Parameters.Add("@Q", SqlDbType.NVarChar, 120).Value = $"%{q.Trim()}%";
+            }
+
+            cmd.CommandText = $"""
+                SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion],
+                       CASE
+                         WHEN f.[CasoOperativo] = N'MesaEspecial' OR f.[TipoCanal] = N'Mesa' THEN N'Mesa'
+                         WHEN f.[CasoOperativo] = N'Domicilio' OR f.[TipoCanal] = N'Domicilio' THEN N'Domicilio'
+                         ELSE N'Mostrador'
+                       END AS Canal,
+                       COALESCE(NULLIF(LTRIM(RTRIM(f.[NombreClienteOrden])), N''), c.[Nombre], N'Público General') AS ClienteNombre,
+                       COALESCE(NULLIF(LTRIM(RTRIM(f.[TelefonoClienteOrden])), N''), c.[Telefono], N'') AS ClienteTelefono,
+                       ISNULL(f.[MetodoPago], N'Efectivo') AS MetodoPago,
+                       f.[Subtotal],
+                       ISNULL(f.[Facturada], 0) AS Facturada,
+                       f.[FechaFacturada],
+                       STUFF((
+                           SELECT N' · ' + CAST(CAST(d.[Cantidad] AS INT) AS NVARCHAR(10)) + N'x ' + ISNULL(d.[DescripcionLibre], p.[Nombre])
+                           FROM [pos].[FolioDetalles] d
+                           LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
+                           WHERE d.[FolioId] = f.[Id]
+                           FOR XML PATH(''), TYPE
+                       ).value('.', 'NVARCHAR(MAX)'), 1, 3, N'') AS ProductosResumen
+                FROM [pos].[Folios] f
+                LEFT JOIN [pos].[Clientes] c ON c.[Id] = f.[ClienteId]
+                WHERE {string.Join(" AND ", where)}
+                ORDER BY ISNULL(f.[Facturada], 0) ASC, f.[FechaCreacion] DESC, f.[Id] DESC;
+                """;
+
+            var rows = new List<object>();
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                rows.Add(new
+                {
+                    id = r.GetInt32(0),
+                    numeroFolioConsecutivo = r.GetInt32(1),
+                    fechaCreacion = r.GetDateTime(2),
+                    canal = r.GetString(3),
+                    clienteNombre = r.GetString(4),
+                    clienteTelefono = r.GetString(5),
+                    metodoPago = r.GetString(6),
+                    subtotal = r.GetDecimal(7),
+                    facturada = r.GetBoolean(8),
+                    fechaFacturada = r.IsDBNull(9) ? (DateTime?)null : r.GetDateTime(9),
+                    productosResumen = r.IsDBNull(10) ? "" : r.GetString(10)
+                });
+            }
+            return Results.Ok(rows);
+        });
+
+        group.MapPost("/facturas/{id:int}/marcar-facturada", async (
+            int id,
+            ClaimsPrincipal user,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Administrador";
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+            try
+            {
+                const string updSql = """
+                    UPDATE [pos].[Folios]
+                    SET [Facturada] = 1,
+                        [FacturaEmitida] = 1,
+                        [FechaFacturada] = GETUTCDATE()
+                    WHERE [Id] = @Id AND ISNULL([RequiereFactura], 0) = 1;
+                    """;
+                await using var updCmd = new SqlCommand(updSql, conn, tx);
+                updCmd.Parameters.AddWithValue("@Id", id);
+                int affected = await updCmd.ExecuteNonQueryAsync(ct);
+                if (affected == 0)
+                {
+                    await tx.RollbackAsync(ct);
+                    return Results.NotFound(new { message = "Folio de factura no encontrado." });
+                }
+
+                const string audSql = """
+                    INSERT INTO [pos].[AuditoriaFolios] ([FolioId], [Accion], [ValorAnterior], [ValorNuevo], [Motivo], [Usuario], [FechaHora])
+                    VALUES (@FolioId, N'FACTURA_EMITIDA', N'{"Facturada":false}', N'{"Facturada":true}', N'Factura emitida desde bandeja de Administración', @Usuario, GETUTCDATE());
+                    """;
+                await using var audCmd = new SqlCommand(audSql, conn, tx);
+                audCmd.Parameters.AddWithValue("@FolioId", id);
+                audCmd.Parameters.AddWithValue("@Usuario", operatorName);
+                await audCmd.ExecuteNonQueryAsync(ct);
+
+                await tx.CommitAsync(ct);
+                return Results.Ok(new { id, facturada = true });
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
+        });
+
         group.MapGet("/dashboard", async (
             string? periodo,
             SqlConnectionFactory dbFactory,

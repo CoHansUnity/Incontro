@@ -1,14 +1,14 @@
-import { buscarFoliosPeriodo, fetchFolioByNumero } from '../api/folioApi.js?v=115';
-import { requestOperatorPin } from './pinPadModal.js?v=115';
-import { openTicketPreviewModal } from '../utils/ticketPreview.js?v=115';
-import { showToast } from './toast.js?v=115';
-import { recordSuggestion, syncDatalists } from '../services/textPredictorService.js?v=115';
+import { buscarFoliosPeriodo, fetchFolioByNumero } from '../api/folioApi.js?v=116';
+import { requestOperatorPin } from './pinPadModal.js?v=116';
+import { openTicketPreviewModal } from '../utils/ticketPreview.js?v=116';
+import { showToast } from './toast.js?v=116';
+import { recordSuggestion, syncDatalists } from '../services/textPredictorService.js?v=116';
 
 let partialLoaded = false;
 
 async function ensurePartialMounted() {
   if (partialLoaded && document.getElementById('buscar-tickets-modal')) return;
-  const resp = await fetch('/views/partials/buscar-tickets-modal.html?v=115');
+  const resp = await fetch('/views/partials/buscar-tickets-modal.html?v=116');
   if (!resp.ok) throw new Error('No se pudo cargar el buscador de tickets.');
   const html = await resp.text();
   const wrapper = document.createElement('div');

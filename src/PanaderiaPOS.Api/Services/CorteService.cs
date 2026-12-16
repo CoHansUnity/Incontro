@@ -62,7 +62,8 @@ public sealed class CorteService
                     [TotalMostrador], [TotalDomicilio],
                     [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
                     [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
-                    [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado], [TurnoEtiqueta]
+                    [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado], [TurnoEtiqueta],
+                    [FacturasPedidas], [TotalFacturado]
                 )
                 OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
                 VALUES (
@@ -70,7 +71,8 @@ public sealed class CorteService
                     @TotalMostrador, @TotalDomicilio,
                     @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
                     @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
-                    @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado, @TurnoEtiqueta
+                    @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado, @TurnoEtiqueta,
+                    @FacturasPedidas, @TotalFacturado
                 );
                 """;
 
@@ -93,6 +95,8 @@ public sealed class CorteService
             cmd.Parameters.AddWithValue("@FondoInicial", summary.FondoInicial);
             cmd.Parameters.AddWithValue("@FondoSalidaContado", (object?)fondoContado ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@TurnoEtiqueta", turnoEtiqueta);
+            cmd.Parameters.AddWithValue("@FacturasPedidas", summary.FacturasPedidas?.Count ?? 0);
+            cmd.Parameters.AddWithValue("@TotalFacturado", summary.TotalFacturasExcluidas);
 
             await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
             {
@@ -162,7 +166,9 @@ public sealed class CorteService
                    c.[FoliosPagadosCount], c.[FoliosPendientesCount], c.[FoliosCanceladosCount],
                    c.[Usuario], c.[FechaCorte], c.[Notas],
                    c.[TurnoId], c.[FondoInicial], c.[FondoSalidaContado],
-                   c.[TurnoEtiqueta], t.[EfectivoEsperado], t.[Diferencia]
+                   c.[TurnoEtiqueta], t.[EfectivoEsperado], t.[Diferencia],
+                   ISNULL(c.[FacturasPedidas], 0) AS FacturasPedidas,
+                   ISNULL(c.[TotalFacturado], 0) AS TotalFacturado
             FROM [pos].[CortesCaja] c
             LEFT JOIN [pos].[TurnosCaja] t ON t.[Id] = c.[TurnoId]
             WHERE CAST(c.[FechaCorte] AS DATE) BETWEEN @Desde AND @Hasta
@@ -186,14 +192,18 @@ public sealed class CorteService
                 : (tipo == "Z" ? "Cierre del Día" : (fecha.Hour < 15 ? "Matutino" : "Vespertino"));
             decimal efEsp = r.IsDBNull(20) ? (fi + r.GetDecimal(6)) : r.GetDecimal(20);
             decimal diff = r.IsDBNull(21) ? (fsc.HasValue ? fsc.Value - efEsp : 0m) : r.GetDecimal(21);
+            int facturasCount = r.IsDBNull(22) ? 0 : r.GetInt32(22);
+            decimal totalFacturado = r.IsDBNull(23) ? 0m : r.GetDecimal(23);
+            decimal totalMost = r.GetDecimal(4);
+            decimal totalDom = r.GetDecimal(5);
 
             list.Add(new CorteResumenDto(
                 r.GetInt32(0),
                 tipo,
                 r.GetInt32(2),
                 r.GetInt32(3),
-                r.GetDecimal(4),
-                r.GetDecimal(5),
+                totalMost,
+                totalDom,
                 r.GetDecimal(6),
                 r.GetDecimal(7),
                 r.GetDecimal(8),
@@ -206,7 +216,8 @@ public sealed class CorteService
                 r.IsDBNull(15) ? null : r.GetString(15),
                 0m, 0m, 0m, 0m, 0, null,
                 r.IsDBNull(16) ? null : r.GetInt32(16),
-                fi, 0m, 0m, efEsp, fsc, diff, null, 0, turnoEt));
+                fi, 0m, 0m, efEsp, fsc, diff, null, 0, turnoEt,
+                totalFacturado, null, null, facturasCount, 0m, 0m, totalFacturado, totalMost + totalDom + totalFacturado));
         }
 
         return list;

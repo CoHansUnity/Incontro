@@ -1,8 +1,8 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=115';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=115';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=115';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=115';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=115';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=116';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=116';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=116';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=116';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=116';
 import {
   dispatchEscPosBase64,
   getCachedPrinterConfig,
@@ -11,29 +11,29 @@ import {
   printFolioByConfig,
   triggerAndroidBridgeWakeIntent,
   wakeAndWaitAndroidBridge
-} from '../services/printClient.js?v=115';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=115';
-import { sqliteClient } from '../offline/sqliteClient.js?v=115';
-import { syncQueue } from '../offline/syncQueue.js?v=115';
-import { CartManager } from './cartManager.js?v=115';
-import { mountPosCortesPanel } from './cortesView.js?v=115';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=115';
-import { createOpenPriceNumpadController } from './numpadController.js?v=115';
-import { mountSoporteView } from './soporteView.js?v=115';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=115';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=115';
-import { showToast } from './toast.js?v=115';
-import { uiModal } from './uiModal.js?v=115';
-import { requestOperatorPin } from './pinPadModal.js?v=115';
-import { createCajaValidacionView } from './cajaValidacionView.js?v=115';
-import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=115';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=115';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=115';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=115';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=115';
-import { createModifiersModal } from './pos/modifiersModal.js?v=115';
-import { createProductoExtrasModal } from './pos/productoExtrasModal.js?v=115';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=115';
+} from '../services/printClient.js?v=116';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=116';
+import { sqliteClient } from '../offline/sqliteClient.js?v=116';
+import { syncQueue } from '../offline/syncQueue.js?v=116';
+import { CartManager } from './cartManager.js?v=116';
+import { mountPosCortesPanel } from './cortesView.js?v=116';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=116';
+import { createOpenPriceNumpadController } from './numpadController.js?v=116';
+import { mountSoporteView } from './soporteView.js?v=116';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=116';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=116';
+import { showToast } from './toast.js?v=116';
+import { uiModal } from './uiModal.js?v=116';
+import { requestOperatorPin } from './pinPadModal.js?v=116';
+import { createCajaValidacionView } from './cajaValidacionView.js?v=116';
+import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=116';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=116';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=116';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=116';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=116';
+import { createModifiersModal } from './pos/modifiersModal.js?v=116';
+import { createProductoExtrasModal } from './pos/productoExtrasModal.js?v=116';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=116';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -44,10 +44,10 @@ import {
   normalizeFolioForTicket,
   openRepartoLiquidacionPreviewModal,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=115';
-import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=115';
-import { bindSuggestionChips, loadTextSuggestions, recordSuggestion } from '../services/textPredictorService.js?v=115';
-import { syncOfflineOperators } from '../services/pinAuthService.js?v=115';
+} from '../utils/ticketPreview.js?v=116';
+import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=116';
+import { bindSuggestionChips, loadTextSuggestions, recordSuggestion } from '../services/textPredictorService.js?v=116';
+import { syncOfflineOperators } from '../services/pinAuthService.js?v=116';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -105,7 +105,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=115');
+  const response = await fetch('/views/pos.html?v=116');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -1307,7 +1307,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       btnConfirmFolio.textContent = 'Cobrar →';
     }
     if (btnExecConfirmVenta && !isSubmittingSale) {
-      if (selectedCaso === 'MesaEspecial' && mesaGuardarSinCobrar) {
+      if ((selectedCaso === 'MesaEspecial' || selectedCanal === 'Mesa') && mesaGuardarSinCobrar) {
         btnExecConfirmVenta.textContent = '✓ Enviar Comanda a Mesa';
       } else if (selectedCaso === 'Domicilio' && domicilioContraEntrega) {
         btnExecConfirmVenta.textContent = '✓ Guardar Pedido Por Cobrar';
@@ -1360,7 +1360,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       return Math.min(netTotal, Math.max(0, Number(anticipoInput.value) || 0));
     }
     if ((selectedCaso === 'Domicilio' && domicilioContraEntrega) ||
-        (selectedCaso === 'MesaEspecial' && mesaGuardarSinCobrar) ||
+        ((selectedCaso === 'MesaEspecial' || selectedCanal === 'Mesa') && mesaGuardarSinCobrar) ||
         selectedMetodoPago === 'Crédito' ||
         selectedMetodoPago === 'Cargo a Nómina') {
       return 0;
@@ -1417,7 +1417,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   function syncCashBoxVisibility() {
     const isCash = selectedMetodoPago === 'Efectivo';
     const isDom = selectedCaso === 'Domicilio';
-    const isMesa = selectedCaso === 'MesaEspecial';
+    const isMesa = selectedCaso === 'MesaEspecial' || selectedCanal === 'Mesa';
 
     confirmMesaModeBox?.classList.toggle('hidden', !isMesa);
     if (domicilioVueltoBox) {
@@ -1821,39 +1821,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         btnPay.type = 'button';
         btnPay.className = 'btn btn-primary btn-sm';
         btnPay.textContent = 'Cobrar Cuenta';
-        btnPay.addEventListener('click', async () => {
-          const metodo = await uiModal.confirm({
-            title: `Cobrar Mesa ${m.numeroMesa || '#' + m.numeroFolioConsecutivo}`,
-            message: `Total a cobrar: ${formatMxn(m.saldoPendiente)}. ¿Confirmar liquidación en Efectivo? (Para Transferencia/Tarjeta usa Pendientes de Cobro)`,
-            confirmText: 'Cobrar Efectivo',
-            cancelText: 'Cancelar'
-          });
-          if (!metodo) return;
-          const okTurno = await ensureTurnoAbiertoOrPrompt();
-          if (!okTurno) return;
-          try {
-            const res = await liquidarFolio(m.id, {
-              monto: m.saldoPendiente,
-              metodoPago: 'Efectivo',
-              efectivoRecibido: m.saldoPendiente,
-              cambio: 0,
-              rowVersion: m.rowVersion ?? null
-            });
-            mesasAbiertasModal.close();
-            showToast(`Mesa ${m.numeroMesa} liquidada.`, 'success');
-            if (res?.folio) {
-              await printFolioByConfig(res.folio, session.nombre).catch(() => {});
-            }
-          } catch (err) {
-            if (err?.status === 409 && err?.payload?.code === 'FOLIO_MODIFICADO') {
-              showToast('La orden fue modificada desde otra terminal. Recargando datos actuales...', 'error');
-              mesasAbiertasModal.close();
-              await refreshPendingBalances();
-              await refreshFoliosTable();
-            } else {
-              showToast(err?.message || 'Error al liquidar mesa.', 'error');
-            }
-          }
+        btnPay.addEventListener('click', () => {
+          mesasAbiertasModal.close();
+          openConfirmPayModal(m, 'change');
         });
 
         actions.append(btnAdd, btnPay);
@@ -2458,12 +2428,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   async function saveMesaSinCobrar() {
-    const mesaNum = (numeroMesaInput?.value || '').trim();
-    if (!mesaNum) {
-      showToast('Captura el Número o identificador de Mesa.', 'error');
-      numeroMesaInput?.focus();
-      return false;
-    }
+    const mesaNum = (numeroMesaInput?.value || '').trim()
+      || (clienteOrdenNombreInput?.value || '').trim()
+      || 'Mesa';
     const detalles = cart.items.map((i) => ({
       productoId: i.productoId,
       descripcionLibre: i.descripcionLibre,
@@ -2474,13 +2441,13 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       let res;
       if (activeMesaFolioId) {
         res = await agregarPartidasMesa(activeMesaFolioId, detalles);
-        showToast(`Productos agregados a Mesa ${mesaNum}. Comanda enviada.`, 'success');
+        showToast(`Productos agregados a Mesa ${mesaNum}. Comanda parcial enviada.`, 'success');
       } else {
         const clienteUuid = createLocalUuid();
         res = await createFolio({
           clienteUuid,
           clientRequestId: clienteUuid,
-          tipoCanal: 'MesaEspecial',
+          tipoCanal: 'Mesa',
           casoOperativo: 'MesaEspecial',
           origenPedido: selectedOrigen,
           numeroMesa: mesaNum,
@@ -2489,13 +2456,17 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           metodoPago: 'Efectivo',
           clienteId: selectedClienteId,
           clienteNombre: domNombre.value.trim() || null,
+          nombreClienteOrden: clienteOrdenNombreInput?.value?.trim() || mesaNum,
           requiereFactura: Boolean(requiereFacturaCheck?.checked),
           detalles
         });
         showToast(`Mesa ${mesaNum} abierta (Folio #${res.folio?.numeroFolioConsecutivo || ''}). Comanda enviada.`, 'success');
       }
       if (res?.folio) {
-        await printFolioByConfig(res.folio, session.nombre).catch(() => {});
+        await printFolioByConfig(res.folio, session.nombre, {
+          onlyComanda: true,
+          detallesOverride: detalles
+        }).catch(() => {});
       }
       confirmarVentaModal?.close();
       resetOperationalCartState();
@@ -3025,6 +2996,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       setCaso('Mostrador', { preserveCliente: true, fromReset: true });
     }
     selectedCanal = 'Mesa';
+    setMesaGuardarSinCobrar(false);
     if (!validateSpecialConditionsBeforeStep3()) return;
     setCheckoutStep(3);
   });
@@ -3280,7 +3252,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       btnExecConfirmVenta.textContent = 'Registrando e imprimiendo...';
     }
     try {
-      if (selectedCaso === 'MesaEspecial' && mesaGuardarSinCobrar) {
+      if ((selectedCaso === 'MesaEspecial' || selectedCanal === 'Mesa') && mesaGuardarSinCobrar) {
         await saveMesaSinCobrar();
       } else {
         await executeConfirmedSale();
@@ -3419,25 +3391,25 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     let propinaRepartidor = 0;
     let transferNotes = null;
     if (isTransferPayment) {
-      if (!transferWhatsappCheck?.checked) {
-        showToast('Debes confirmar que el comprobante fue recibido y verificado en WhatsApp.', 'error');
-        transferWhatsappCheck?.focus();
-        return;
+      if (transferWhatsappCheck?.checked) {
+        const rawTransfer = (transferAmountInput?.value || '').trim();
+        const parsedTransfer = rawTransfer === '' ? NaN : Number(rawTransfer);
+        if (!Number.isFinite(parsedTransfer) || parsedTransfer < montoACobrar) {
+          showToast('El monto total transferido debe ser igual o mayor al monto a cobrar.', 'error');
+          transferAmountInput?.focus();
+          transferAmountInput?.select?.();
+          return;
+        }
+        montoTransferido = Number(parsedTransfer.toFixed(2));
+        propinaRepartidor = Number(Math.max(0, montoTransferido - montoACobrar).toFixed(2));
+        transferNotes = propinaRepartidor > 0
+          ? `Transferencia: ${formatMxn(montoTransferido)} | Propina repartidor: ${formatMxn(propinaRepartidor)}`
+          : `Transferencia: ${formatMxn(montoTransferido)}`;
+        transferenciaVerificada = true;
+      } else {
+        transferenciaVerificada = false;
+        transferNotes = 'Transferencia pendiente de confirmar en En Ruta';
       }
-      const rawTransfer = (transferAmountInput?.value || '').trim();
-      const parsedTransfer = rawTransfer === '' ? NaN : Number(rawTransfer);
-      if (!Number.isFinite(parsedTransfer) || parsedTransfer < montoACobrar) {
-        showToast('El monto total transferido debe ser igual o mayor al monto a cobrar.', 'error');
-        transferAmountInput?.focus();
-        transferAmountInput?.select?.();
-        return;
-      }
-      montoTransferido = Number(parsedTransfer.toFixed(2));
-      propinaRepartidor = Number(Math.max(0, montoTransferido - montoACobrar).toFixed(2));
-      transferNotes = propinaRepartidor > 0
-        ? `Transferencia: ${formatMxn(montoTransferido)} | Propina repartidor: ${formatMxn(propinaRepartidor)}`
-        : `Transferencia: ${formatMxn(montoTransferido)}`;
-      transferenciaVerificada = true;
     }
 
     if (isCashPayment) {
@@ -3571,9 +3543,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       clienteTelefono: hasClientData ? (domTel.value.trim() || null) : null,
       clienteDireccion: hasClientData ? (domDir.value.trim() || null) : null,
       bancoTransferencia: null,
-      referenciaTransferencia: isTransferPayment ? 'WhatsApp Verificado' : null,
+      referenciaTransferencia: isTransferPayment ? (transferenciaVerificada ? 'WhatsApp Verificado' : 'Pendiente confirmar') : null,
       titularTransferencia: null,
-      transferenciaVerificada: true,
+      transferenciaVerificada,
       notas: transferNotes,
       efectivoRecibido,
       cambio,
@@ -4494,7 +4466,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
     const operatorPin = await requestOperatorPin({
       titulo: 'Confirma tu PIN (6 a 8 dígitos)',
-      subtitulo: 'Ingresa tu PIN operativo para registrar la liquidación'
+      subtitulo: 'Ingresa el NIP de Cajera o Administrador para registrar la liquidación',
+      allowedRoles: ['Cajera', 'Administrador', 'SuperAdmin']
     });
     if (!operatorPin) {
       showToast('Confirmación de PIN cancelada.', 'info');
@@ -4511,6 +4484,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       const updated = await liquidarFolio(cpmFolio.id, {
         ...payload,
         usuarioRecibeId: operatorPin.usuarioId,
+        pin: operatorPin.pin,
         rowVersion: cpmFolio.rowVersion ?? null
       });
       cpmModal?.close();

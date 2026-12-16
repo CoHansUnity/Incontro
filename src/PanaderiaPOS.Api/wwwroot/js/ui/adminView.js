@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js?v=115';
+import { logoutSession } from '../api/authApi.js?v=116';
 import {
   createProducto,
   downloadCurrentCatalogExcel,
@@ -7,24 +7,25 @@ import {
   importExcelFile,
   updateCategoriaOrden,
   updateProducto
-} from '../api/catalogoApi.js?v=115';
-import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=115';
-import { uiModal } from './uiModal.js?v=115';
-import { apiRequest } from '../api/httpClient.js?v=115';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=115';
-import { mountAdminClientesPanel } from './clientesView.js?v=115';
-import { mountAdminCortesPanel } from './cortesView.js?v=115';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=115';
-import { mountMovimientosView } from './movimientosView.js?v=115';
-import { mountSoporteView } from './soporteView.js?v=115';
-import { mountTerminalesSection } from './terminalesSection.js?v=115';
-import { mountImpresorasSection } from './impresorasSection.js?v=115';
-import { mountReportesAdminPanel } from './reportesView.js?v=115';
-import { mountCancelacionesAdminPanel } from './admin/cancelacionesAdminView.js?v=115';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=115';
-import { showToast } from './toast.js?v=115';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=115';
-import { createTablePagination } from '../utils/tablePagination.js?v=115';
+} from '../api/catalogoApi.js?v=116';
+import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=116';
+import { uiModal } from './uiModal.js?v=116';
+import { apiRequest } from '../api/httpClient.js?v=116';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=116';
+import { mountAdminClientesPanel } from './clientesView.js?v=116';
+import { mountAdminCortesPanel } from './cortesView.js?v=116';
+import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=116';
+import { mountMovimientosView } from './movimientosView.js?v=116';
+import { mountSoporteView } from './soporteView.js?v=116';
+import { mountTerminalesSection } from './terminalesSection.js?v=116';
+import { mountImpresorasSection } from './impresorasSection.js?v=116';
+import { mountReportesAdminPanel } from './reportesView.js?v=116';
+import { mountCancelacionesAdminPanel } from './admin/cancelacionesAdminView.js?v=116';
+import { mountFacturasAdminPanel } from './admin/facturasAdminView.js?v=116';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=116';
+import { showToast } from './toast.js?v=116';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=116';
+import { createTablePagination } from '../utils/tablePagination.js?v=116';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -634,6 +635,7 @@ export async function renderAdminView(container, session, onLogout) {
   const panelCortes = document.getElementById('admin-panel-cortes');
   const panelReportes = document.getElementById('admin-panel-reportes');
   const panelCancelaciones = document.getElementById('admin-panel-cancelaciones');
+  const panelFacturas = document.getElementById('admin-panel-facturas');
   const panelMovimientos = document.getElementById('admin-panel-movimientos');
   const panelUsuarios = document.getElementById('admin-panel-usuarios');
   const panelSoporte = document.getElementById('admin-panel-soporte');
@@ -649,6 +651,7 @@ export async function renderAdminView(container, session, onLogout) {
     cortes: panelCortes,
     reportes: panelReportes,
     cancelaciones: panelCancelaciones,
+    facturas: panelFacturas,
     movimientos: panelMovimientos,
     usuarios: panelUsuarios,
     soporte: panelSoporte,
@@ -663,6 +666,7 @@ export async function renderAdminView(container, session, onLogout) {
     cortes: document.getElementById('tab-admin-cortes'),
     reportes: document.getElementById('tab-admin-reportes'),
     cancelaciones: document.getElementById('tab-admin-cancelaciones'),
+    facturas: document.getElementById('tab-admin-facturas'),
     movimientos: document.getElementById('tab-admin-movimientos'),
     usuarios: document.getElementById('tab-admin-usuarios'),
     soporte: document.getElementById('tab-admin-soporte'),
@@ -708,6 +712,13 @@ export async function renderAdminView(container, session, onLogout) {
     console.error('[adminView] Error montando sección de cancelaciones:', err);
   }
 
+  let facturasCtrl = { reload: async () => {} };
+  try {
+    facturasCtrl = mountFacturasAdminPanel(panelFacturas);
+  } catch (err) {
+    console.error('[adminView] Error montando sección de facturas:', err);
+  }
+
   let usuariosCtrl = { reload: async () => {} };
   try {
     usuariosCtrl = mountAdminUsuariosPanel(panelUsuarios);
@@ -738,6 +749,10 @@ export async function renderAdminView(container, session, onLogout) {
   tabMap.cancelaciones?.addEventListener('click', async () => {
     showAdminSection('cancelaciones');
     await cancelacionesCtrl.reload();
+  });
+  tabMap.facturas?.addEventListener('click', async () => {
+    showAdminSection('facturas');
+    await facturasCtrl.reload();
   });
   tabMap.soporte?.addEventListener('click', async () => {
     showAdminSection('soporte');

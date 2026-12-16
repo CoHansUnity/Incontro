@@ -811,18 +811,25 @@ public static class EscPosPayloadBuilder
             }
         }
 
-        if (tipo == "Z" && corte.FacturasPedidas is { Count: > 0 })
+        decimal totalFacturasDia = corte.FacturasPedidas is { Count: > 0 }
+            ? corte.FacturasPedidas.Sum(f => f.Monto)
+            : Math.Max(corte.TotalFacturasExcluidas, corte.TotalFacturacionDescontada);
+
+        if (tipo == "Z" && (corte.FacturasPedidas is { Count: > 0 } || totalFacturasDia > 0m))
         {
             WriteLine(new string('-', LineWidth));
             WriteBytes(BoldOn);
-            WriteLine("FACTURAS PEDIDAS EN EL DIA");
+            WriteLine("FACTURAS REQUERIDAS DEL DIA");
             WriteBytes(BoldOff);
-            foreach (FacturaCorteItemDto fac in corte.FacturasPedidas)
+            if (corte.FacturasPedidas is { Count: > 0 })
             {
-                WriteLine(FormatTotal($"{fac.Origen.ToUpperInvariant()} #{fac.NumeroFolioConsecutivo}", $"${fac.Monto:0.00}"));
+                foreach (FacturaCorteItemDto fac in corte.FacturasPedidas)
+                {
+                    WriteLine(FormatTotal($"{fac.Origen.ToUpperInvariant()} #{fac.NumeroFolioConsecutivo}", $"${fac.Monto:0.00}"));
+                }
             }
             WriteBytes(BoldOn);
-            WriteLine(FormatTotal("TOTAL FACTURAS:", $"${corte.FacturasPedidas.Sum(f => f.Monto):0.00}"));
+            WriteLine(FormatTotal("MONTO TOTAL FACTURAS:", $"${totalFacturasDia:0.00}"));
             WriteBytes(BoldOff);
         }
 

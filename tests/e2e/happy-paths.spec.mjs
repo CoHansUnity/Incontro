@@ -1107,4 +1107,135 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       }).catch(() => {});
     }
   });
+
+  test('12. v116: Transferencia pendiente en En Ruta con NIP Cajera, Corte Z sin facturas por zona y Cuenta Abierta en Mesa (2 rondas)', async ({ request }) => {
+    const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
+    expect(token).toBeTruthy();
+    const authHeaders = { Authorization: `Bearer ${token}` };
+
+    const tomaPin = String(Math.floor(300000 + Math.random() * 600000));
+    const tomaRes = await request.post('/api/superadmin/usuarios', {
+      headers: authHeaders,
+      data: { nombre: 'E2E Toma V116', rol: 'TomaOrdenes', pin: tomaPin }
+    });
+    expect(tomaRes.status()).toBe(201);
+    const tomaUser = await tomaRes.json();
+
+    try {
+      // Asegurar turno abierto
+      await request.post('/api/caja/abrir', {
+        headers: authHeaders,
+        data: { fondoInicial: 500, notas: 'Apertura E2E v116' }
+      }).catch(() => {});
+
+      // 1. Transferencia no verificada -> EnRuta (pendiente) y liquidación con NIP de Cajera
+      const transfRes = await request.post('/api/folios', {
+        headers: authHeaders,
+        data: {
+          clienteUuid: crypto.randomUUID(),
+          tipoCanal: 'Mostrador',
+          casoOperativo: 'Mostrador',
+          origenPedido: 'Mostrador',
+          metodoPago: 'Transferencia',
+          transferenciaVerificada: false,
+          pinVendedor: e2eCashierPin,
+          detalles: [{ productoId: null, descripcionLibre: 'AMERICANO', cantidad: 1, precioUnitario: 35 }]
+        }
+      });
+      expect(transfRes.status()).toBe(201);
+      const transfBody = await transfRes.json();
+      expect(transfBody.folio.estado).toBe('EnRuta');
+      expect(transfBody.folio.estadoPago).toBe('Pendiente');
+      expect(Number(transfBody.folio.saldoPendiente)).toBe(35);
+
+      const liqForbidden = await request.post(`/api/folios/${transfBody.folio.id}/liquidar`, {
+        headers: authHeaders,
+        data: { metodoPago: 'Transferencia', transferenciaVerificada: true, pin: tomaPin }
+      });
+      expect(liqForbidden.status()).toBe(403);
+
+      const liqOk = await request.post(`/api/folios/${transfBody.folio.id}/liquidar`, {
+        headers: authHeaders,
+        data: { metodoPago: 'Transferencia', transferenciaVerificada: true, pin: e2eCashierPin }
+      });
+      expect(liqOk.status()).toBe(200);
+      const liqOkBody = await liqOk.json();
+      expect(liqOkBody.estado).toBe('Pagada');
+      expect(Number(liqOkBody.saldoPendiente)).toBe(0);
+
+      // 2. Cuenta Abierta en Mesa (2 rondas + cobro final)
+      const mesaOpenRes = await request.post('/api/folios', {
+        headers: authHeaders,
+        data: {
+          clienteUuid: crypto.randomUUID(),
+          tipoCanal: 'Mesa',
+          casoOperativo: 'MesaEspecial',
+          origenPedido: 'Mostrador',
+          numeroMesa: 'M-16',
+          guardarEnMesa: true,
+          pinVendedor: e2eCashierPin,
+          detalles: [{ productoId: null, descripcionLibre: 'JUGO NARANJA', cantidad: 2, precioUnitario: 40 }]
+        }
+      });
+      expect(mesaOpenRes.status()).toBe(201);
+      const mesaOpen = (await mesaOpenRes.json()).folio;
+      expect(mesaOpen.estadoPago).toBe('AbiertaMesa');
+      expect(mesaOpen.estado).toBe('Abierta');
+      expect(Number(mesaOpen.saldoPendiente)).toBe(80);
+
+      const addMesaRes = await request.post(`/api/folios/${mesaOpen.id}/agregar-mesa`, {
+        headers: authHeaders,
+        data: [{ productoId: null, descripcionLibre: 'LONCHE PIERNA', cantidad: 1, precioUnitario: 65 }]
+      });
+      expect(addMesaRes.status()).toBe(200);
+      const mesaUpdated = await addMesaRes.json();
+      expect(Number(mesaUpdated.subtotal)).toBe(145);
+      expect(Number(mesaUpdated.saldoPendiente)).toBe(145);
+
+      const payMesaRes = await request.post(`/api/folios/${mesaOpen.id}/liquidar`, {
+        headers: authHeaders,
+        data: { metodoPago: 'Efectivo', efectivoRecibido: 150, cambio: 5, pin: e2eCashierPin }
+      });
+      expect(payMesaRes.status()).toBe(200);
+      const payMesa = await payMesaRes.json();
+      expect(payMesa.estado).toBe('Pagada');
+      expect(Number(payMesa.saldoPendiente)).toBe(0);
+
+      // 3. Folio con RequiereFactura excluido de zona y guardado en Corte Z
+      const facRes = await request.post('/api/folios', {
+        headers: authHeaders,
+        data: {
+          clienteUuid: crypto.randomUUID(),
+          tipoCanal: 'Mostrador',
+          casoOperativo: 'Mostrador',
+          origenPedido: 'Mostrador',
+          metodoPago: 'Efectivo',
+          efectivoRecibido: 100,
+          cambio: 0,
+          requiereFactura: true,
+          pinVendedor: e2eCashierPin,
+          detalles: [{ productoId: null, descripcionLibre: 'PASTEL FACTURA E2E', cantidad: 1, precioUnitario: 100 }]
+        }
+      });
+      expect(facRes.status()).toBe(201);
+
+      const corteZRes = await request.post('/api/cortes/z', {
+        headers: authHeaders,
+        data: { notas: 'Corte Z v116 E2E', fondoSalidaContado: 0, imprimir: false }
+      });
+      expect(corteZRes.status()).toBe(200);
+      const corteZBody = await corteZRes.json();
+      expect(Number(corteZBody.corte.totalFacturasExcluidas)).toBeGreaterThanOrEqual(100);
+      expect(corteZBody.corte.facturasPedidas.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      await request.patch(`/api/superadmin/usuarios/${tomaUser.id}/estado`, {
+        headers: authHeaders,
+        data: { activo: false }
+      }).catch(() => {});
+      await request.post('/api/cortes/z', {
+        headers: authHeaders,
+        data: { notas: 'Cierre final E2E v116', fondoSalidaContado: 0, imprimir: false }
+      }).catch(() => {});
+    }
+  });
 });

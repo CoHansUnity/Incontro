@@ -3290,9 +3290,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     }
 
     const { rawSubtotal, pct, netTotal } = getDiscountedTotals();
+    const isTransferUnverified = selectedMetodoPago === 'Transferencia' && !transferWhatsappCheck?.checked;
     const anticipo = paymentMode === 'anticipo'
       ? Number(anticipoInput.value || 0)
-      : ((selectedCaso === 'Domicilio' && domicilioContraEntrega) || selectedMetodoPago === 'Crédito' || selectedMetodoPago === 'Cargo a Nómina' ? 0 : netTotal);
+      : ((selectedCaso === 'Domicilio' && domicilioContraEntrega) || selectedMetodoPago === 'Crédito' || selectedMetodoPago === 'Cargo a Nómina' || isTransferUnverified ? 0 : netTotal);
 
     if (anticipo < 0 || anticipo > netTotal) {
       showToast('El anticipo debe estar entre $0 y el total.', 'error');

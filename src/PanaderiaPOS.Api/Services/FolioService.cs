@@ -126,7 +126,7 @@ public sealed class FolioService
             string.Equals(req.MetodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase) ||
             (req.Pagos is { Count: > 0 } && req.Pagos.Any(p => string.Equals(p.MetodoPago, "Transferencia", StringComparison.OrdinalIgnoreCase))));
         bool hasPartialDeposit = !guardarEnMesa && req.Anticipo > 0m && req.Anticipo < subtotal;
-        bool isContraEntregaPendiente = !guardarEnMesa && req.Anticipo == 0m && (isDomicilio || isCredit || isNomina || isTransferUnverified);
+        bool isContraEntregaPendiente = !guardarEnMesa && (isTransferUnverified || (req.Anticipo == 0m && (isDomicilio || isCredit || isNomina)));
         decimal anticipoFinal = guardarEnMesa || isContraEntregaPendiente
             ? 0m
             : (hasPartialDeposit ? req.Anticipo : subtotal);

@@ -1419,9 +1419,9 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   function syncCashBoxVisibility() {
     const isCash = selectedMetodoPago === 'Efectivo';
     const isDom = selectedCaso === 'Domicilio';
-    const isMesa = selectedCaso === 'MesaEspecial' || selectedCanal === 'Mesa';
+    const isMesa = false;
 
-    confirmMesaModeBox?.classList.toggle('hidden', !isMesa);
+    confirmMesaModeBox?.classList.add('hidden');
     if (domicilioVueltoBox) {
       domicilioVueltoBox.classList.toggle('hidden', !isDom);
     }
@@ -1780,15 +1780,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   }
 
   async function refreshMesasAbiertasBadge() {
-    if (!btnMesasAbiertasTop) return;
-    try {
-      if (!navigator.onLine) return;
-      const data = await fetchMesasAbiertas();
-      const count = Array.isArray(data?.mesas) ? data.mesas.length : 0;
-      btnMesasAbiertasTop.textContent = count > 0 ? `🪑 Mesas Abiertas (${count})` : '🪑 Mesas Abiertas';
-    } catch {
-      // Ignore badge network errors
-    }
+    // Mesas abiertas deshabilitado por solicitud operativa
   }
 
   async function openMesasAbiertasModal() {

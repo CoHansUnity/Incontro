@@ -447,12 +447,33 @@ public static class EscPosPayloadBuilder
                 WriteBytes(BoldOn);
                 WriteBytes(DoubleHeightOn);
                 WriteLine($"{qty} {baseName}");
-                for (int pIdx = 1; pIdx < nameParts.Length; pIdx++)
-                {
-                    WriteLine($"  > {nameParts[pIdx]}");
-                }
                 WriteBytes(NormalSize);
                 WriteBytes(BoldOff);
+                for (int pIdx = 1; pIdx < nameParts.Length; pIdx++)
+                {
+                    string part = nameParts[pIdx];
+                    bool isVariantOrFlavor =
+                        part.StartsWith("Sabor:", StringComparison.OrdinalIgnoreCase) ||
+                        part.StartsWith("Tamaño:", StringComparison.OrdinalIgnoreCase) ||
+                        part.StartsWith("Tamano:", StringComparison.OrdinalIgnoreCase) ||
+                        part.StartsWith("Presentación:", StringComparison.OrdinalIgnoreCase) ||
+                        part.StartsWith("Presentacion:", StringComparison.OrdinalIgnoreCase);
+
+                    if (isVariantOrFlavor)
+                    {
+                        WriteBytes(BoldOn);
+                        WriteBytes(DoubleSizeOn);
+                        WriteLine($"  > {part}");
+                        WriteBytes(NormalSize);
+                        WriteBytes(BoldOff);
+                    }
+                    else
+                    {
+                        WriteBytes(NormalSize);
+                        WriteBytes(BoldOff);
+                        WriteLine($"  > {part}");
+                    }
+                }
             }
 
             WriteLine(new string('=', LineWidth));

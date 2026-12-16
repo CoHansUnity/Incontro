@@ -1341,6 +1341,67 @@ dialog.sale-completed-modal {
   cursor: pointer;
 }
 
+.checkout-extra-checks-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+}
+
+.op-checks-row-lg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.op-check-label-lg {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid #d9d1c4;
+  background: #faf7f1;
+  font-size: 0.9rem;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.op-check-label-lg input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: #8b4513;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.op-check-label-lg:has(input:checked) {
+  border-color: #8b4513;
+  background: #f5ebe0;
+  color: #5a2d0c;
+}
+
+.fecha-entrega-24h-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.fecha-entrega-24h-row input[type="date"] {
+  flex: 1.5;
+  min-width: 140px;
+}
+
+.fecha-entrega-24h-row select {
+  width: 72px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.fecha-24h-sep {
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
 .op-subrow {
   display: flex;
   flex-direction: column;
@@ -2305,6 +2366,17 @@ dialog.modal-confirmar-venta .confirm-venta-actions .btn {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.peso-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.peso-mode-btn {
+  min-height: 40px;
+  font-weight: 700;
 }
 
 .peso-quick-grid {

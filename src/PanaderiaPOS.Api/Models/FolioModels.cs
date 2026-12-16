@@ -113,7 +113,9 @@ public sealed class FolioConcurrenciaException : InvalidOperationException
     }
 }
 
-public sealed record CancelarFolioRequest(string Motivo);
+public sealed record CancelarFolioRequest(string Motivo, string? Pin = null);
+
+public sealed record ConfirmarEntregaRequest(string? Pin = null);
 
 public sealed record DarAnticipoRequest(
     decimal Monto,

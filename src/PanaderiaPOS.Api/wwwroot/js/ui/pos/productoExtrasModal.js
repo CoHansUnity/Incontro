@@ -1,4 +1,4 @@
-import { syncDatalists, recordSuggestion } from '../../services/textPredictorService.js?v=114';
+import { syncDatalists, recordSuggestion } from '../../services/textPredictorService.js?v=115';
 
 export function createProductoExtrasModal({ cart, renderCart, formatMxn, viewSignal }) {
   let modalPromise = null;
@@ -8,7 +8,7 @@ export function createProductoExtrasModal({ cart, renderCart, formatMxn, viewSig
     if (modal) return modal;
 
     if (!modalPromise) {
-      modalPromise = fetch('/views/partials/producto-extras-modal.html?v=114')
+      modalPromise = fetch('/views/partials/producto-extras-modal.html?v=115')
         .then((res) => {
           if (!res.ok) throw new Error('No se pudo cargar el modal de extras.');
           return res.text();

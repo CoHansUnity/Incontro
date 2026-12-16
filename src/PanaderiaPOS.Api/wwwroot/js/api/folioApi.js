@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=114';
+import { apiRequest } from './httpClient.js?v=115';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {
@@ -70,10 +70,10 @@ export async function editarFolio(id, payload) {
   });
 }
 
-export async function cancelarFolio(id, motivo) {
+export async function cancelarFolio(id, motivo, pin = null) {
   return apiRequest(`/api/folios/${id}/cancelar`, {
     method: 'PATCH',
-    body: JSON.stringify({ motivo })
+    body: JSON.stringify({ motivo, pin })
   });
 }
 
@@ -153,9 +153,10 @@ export async function fetchFolioByNumero(numeroFolio) {
   });
 }
 
-export async function confirmarEntregaFolio(numeroFolio) {
+export async function confirmarEntregaFolio(numeroFolio, pin = null) {
   return apiRequest(`/api/folios/numero/${encodeURIComponent(numeroFolio)}/confirmar-entrega`, {
-    method: 'POST'
+    method: 'POST',
+    body: JSON.stringify({ pin })
   });
 }
 

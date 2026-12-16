@@ -1,8 +1,8 @@
-import { loginWithPin, logoutSession } from '../api/authApi.js?v=114';
-import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=114';
-import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=114';
-import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=114';
-import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=114';
+import { loginWithPin, logoutSession } from '../api/authApi.js?v=115';
+import { abrirTurnoCaja, fetchTurnoActual, registrarMovimientoCaja } from '../api/cajaApi.js?v=115';
+import { createCliente, fetchClientes, updateCliente } from '../api/clientesApi.js?v=115';
+import { agregarPartidasMesa, agregarPartidasPedido, cancelarFolio, createFolio, darAnticipoFolio, editarFolio, fetchBancos, fetchFacturasPendientes, fetchFoliosActivos, fetchFoliosRecientes, fetchMesasAbiertas, fetchPendientesCobro, fetchProgramadosPendientes, liquidarFolio, liquidarFoliosLote, marcarFacturaEmitidaFolio, reconcileAuditMirror, solicitarFacturaFolio } from '../api/folioApi.js?v=115';
+import { verifyDiscountAuthPin } from '../api/usuariosApi.js?v=115';
 import {
   dispatchEscPosBase64,
   getCachedPrinterConfig,
@@ -11,29 +11,29 @@ import {
   printFolioByConfig,
   triggerAndroidBridgeWakeIntent,
   wakeAndWaitAndroidBridge
-} from '../services/printClient.js?v=114';
-import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=114';
-import { sqliteClient } from '../offline/sqliteClient.js?v=114';
-import { syncQueue } from '../offline/syncQueue.js?v=114';
-import { CartManager } from './cartManager.js?v=114';
-import { mountPosCortesPanel } from './cortesView.js?v=114';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=114';
-import { createOpenPriceNumpadController } from './numpadController.js?v=114';
-import { mountSoporteView } from './soporteView.js?v=114';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=114';
-import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=114';
-import { showToast } from './toast.js?v=114';
-import { uiModal } from './uiModal.js?v=114';
-import { requestOperatorPin } from './pinPadModal.js?v=114';
-import { createCajaValidacionView } from './cajaValidacionView.js?v=114';
-import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=114';
-import { createFoodIconSvg } from '../utils/foodIcons.js?v=114';
-import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=114';
-import { createCheckoutModal } from './pos/checkoutModal.js?v=114';
-import { createFoliosBoards } from './pos/foliosBoards.js?v=114';
-import { createModifiersModal } from './pos/modifiersModal.js?v=114';
-import { createProductoExtrasModal } from './pos/productoExtrasModal.js?v=114';
-import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=114';
+} from '../services/printClient.js?v=115';
+import { checkServerHealth, syncOrLoadLocalCatalog } from '../api/syncApi.js?v=115';
+import { sqliteClient } from '../offline/sqliteClient.js?v=115';
+import { syncQueue } from '../offline/syncQueue.js?v=115';
+import { CartManager } from './cartManager.js?v=115';
+import { mountPosCortesPanel } from './cortesView.js?v=115';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=115';
+import { createOpenPriceNumpadController } from './numpadController.js?v=115';
+import { mountSoporteView } from './soporteView.js?v=115';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=115';
+import { attachTenDigitPhoneMask } from '../utils/phoneMask.js?v=115';
+import { showToast } from './toast.js?v=115';
+import { uiModal } from './uiModal.js?v=115';
+import { requestOperatorPin } from './pinPadModal.js?v=115';
+import { createCajaValidacionView } from './cajaValidacionView.js?v=115';
+import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=115';
+import { createFoodIconSvg } from '../utils/foodIcons.js?v=115';
+import { createCajaTurnoManager } from './pos/cajaTurnoManager.js?v=115';
+import { createCheckoutModal } from './pos/checkoutModal.js?v=115';
+import { createFoliosBoards } from './pos/foliosBoards.js?v=115';
+import { createModifiersModal } from './pos/modifiersModal.js?v=115';
+import { createProductoExtrasModal } from './pos/productoExtrasModal.js?v=115';
+import { createPastelEventoModal } from './pos/pastelEventoModal.js?v=115';
 import {
   clearPendingPrint,
   getFolioPrintKey,
@@ -44,10 +44,10 @@ import {
   normalizeFolioForTicket,
   openRepartoLiquidacionPreviewModal,
   openTicketPreviewModal
-} from '../utils/ticketPreview.js?v=114';
-import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=114';
-import { bindSuggestionChips, loadTextSuggestions, recordSuggestion } from '../services/textPredictorService.js?v=114';
-import { syncOfflineOperators } from '../services/pinAuthService.js?v=114';
+} from '../utils/ticketPreview.js?v=115';
+import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=115';
+import { bindSuggestionChips, loadTextSuggestions, recordSuggestion } from '../services/textPredictorService.js?v=115';
+import { syncOfflineOperators } from '../services/pinAuthService.js?v=115';
 
 function createLocalUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -105,7 +105,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   appShell?.classList.add('pos-mode');
   container.classList.add('app-main-pos');
 
-  const response = await fetch('/views/pos.html?v=114');
+  const response = await fetch('/views/pos.html?v=115');
   container.innerHTML = await response.text();
 
   const syncResult = await syncOrLoadLocalCatalog();
@@ -427,6 +427,53 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const requiereFacturaCheck = document.getElementById('pos-requiere-factura');
   const fechaEntregaWrap = document.getElementById('pos-fecha-entrega-wrap');
   const fechaEntregaInput = document.getElementById('pos-fecha-entrega');
+  const fechaEntregaDateInput = document.getElementById('pos-fecha-entrega-date');
+  const fechaEntregaHoraSelect = document.getElementById('pos-fecha-entrega-hora');
+  const fechaEntregaMinSelect = document.getElementById('pos-fecha-entrega-min');
+
+  if (fechaEntregaHoraSelect && !fechaEntregaHoraSelect.options.length) {
+    for (let h = 0; h < 24; h++) {
+      const opt = document.createElement('option');
+      const v = String(h).padStart(2, '0');
+      opt.value = v;
+      opt.textContent = `${v} h`;
+      fechaEntregaHoraSelect.appendChild(opt);
+    }
+    fechaEntregaHoraSelect.value = '12';
+  }
+  if (fechaEntregaMinSelect && !fechaEntregaMinSelect.options.length) {
+    for (let m = 0; m < 60; m++) {
+      const opt = document.createElement('option');
+      const v = String(m).padStart(2, '0');
+      opt.value = v;
+      opt.textContent = v;
+      fechaEntregaMinSelect.appendChild(opt);
+    }
+    fechaEntregaMinSelect.value = '00';
+  }
+
+  function syncFechaEntregaHidden() {
+    if (!fechaEntregaInput) return;
+    const d = (fechaEntregaDateInput?.value || '').trim();
+    if (!d) {
+      fechaEntregaInput.value = '';
+      return;
+    }
+    const hh = fechaEntregaHoraSelect?.value || '12';
+    const mm = fechaEntregaMinSelect?.value || '00';
+    fechaEntregaInput.value = `${d}T${hh}:${mm}`;
+  }
+
+  function resetFechaEntregaControls() {
+    if (fechaEntregaDateInput) fechaEntregaDateInput.value = '';
+    if (fechaEntregaHoraSelect) fechaEntregaHoraSelect.value = '12';
+    if (fechaEntregaMinSelect) fechaEntregaMinSelect.value = '00';
+    if (fechaEntregaInput) fechaEntregaInput.value = '';
+  }
+
+  fechaEntregaDateInput?.addEventListener('change', syncFechaEntregaHidden, { signal: viewSignal });
+  fechaEntregaHoraSelect?.addEventListener('change', syncFechaEntregaHidden, { signal: viewSignal });
+  fechaEntregaMinSelect?.addEventListener('change', syncFechaEntregaHidden, { signal: viewSignal });
   const pastelBox = document.getElementById('pos-pastel-box');
   const pastelTamanoInput = document.getElementById('pos-pastel-tamano');
   const pastelSaborInput = document.getElementById('pos-pastel-sabor');
@@ -1048,6 +1095,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (domDir) domDir.value = '';
     if (clienteOrdenNombreInput) clienteOrdenNombreInput.value = '';
     if (clienteOrdenTelefonoInput) clienteOrdenTelefonoInput.value = '';
+    if (clienteOrdenTelefonoInput) clienteOrdenTelefonoInput.value = '';
     step2CrucesValue = '';
     lastAutoLookupDigits = '';
     syncDomTelMask?.();
@@ -1064,7 +1112,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (esProgramadoCheck) esProgramadoCheck.checked = false;
     if (requiereFacturaCheck) requiereFacturaCheck.checked = false;
     fechaEntregaWrap?.classList.add('hidden');
-    if (fechaEntregaInput) fechaEntregaInput.value = '';
+    resetFechaEntregaControls();
     discountPct = 0;
     authDiscountUser = null;
     updateAuthDescuentoBadge();
@@ -2367,6 +2415,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (domTel) domTel.value = '';
     if (domDir) domDir.value = '';
     if (clienteOrdenNombreInput) clienteOrdenNombreInput.value = '';
+    if (clienteOrdenTelefonoInput) clienteOrdenTelefonoInput.value = '';
     step2DirOnlyValue = '';
     step2CrucesValue = '';
     lastAutoLookupDigits = '';
@@ -2387,7 +2436,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (esProgramadoCheck) esProgramadoCheck.checked = false;
     if (requiereFacturaCheck) requiereFacturaCheck.checked = false;
     fechaEntregaWrap?.classList.add('hidden');
-    if (fechaEntregaInput) fechaEntregaInput.value = '';
+    resetFechaEntregaControls();
     if (pastelTamanoInput) pastelTamanoInput.value = '';
     if (pastelSaborInput) pastelSaborInput.value = '';
     if (pastelRellenoInput) pastelRellenoInput.value = '';
@@ -2499,6 +2548,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     if (!keepPhoneInput) {
       lastAutoLookupDigits = '';
       if (step2DomTel) step2DomTel.value = '';
+      if (clienteOrdenNombreInput) clienteOrdenNombreInput.value = '';
+      if (clienteOrdenTelefonoInput) clienteOrdenTelefonoInput.value = '';
       syncStep2TelMask();
     }
     if (step2DomNombre) step2DomNombre.value = '';
@@ -3199,9 +3250,8 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   });
 
   function closeAndResetTransientCheckout() {
-    if (!explicitSpecialClientAssigned && selectedCaso === 'Domicilio') {
-      clearDeliveryClientState({ keepPhoneInput: false });
-      setCaso('Mostrador', { preserveCliente: false, fromReset: true });
+    if (!explicitSpecialClientAssigned) {
+      clearSelectedCliente();
     }
     confirmarVentaModal?.close();
   }
@@ -3823,8 +3873,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     event.preventDefault();
     const motivo = document.getElementById('folio-motivo-input').value.trim();
     if (!motivo || !pendingCancelFolioId) return;
+    const pinRes = await requestOperatorPin({
+      titulo: 'NIP de Cajera para Cancelación',
+      subtitulo: 'Ingresa el NIP de Cajera o Administrador para autorizar la cancelación.',
+      allowedRoles: ['Cajera', 'Administrador', 'SuperAdmin']
+    });
+    if (!pinRes?.pin) return;
     try {
-      await cancelarFolio(pendingCancelFolioId, motivo);
+      await cancelarFolio(pendingCancelFolioId, motivo, pinRes.pin);
       motivoModal.classList.add('hidden');
       showToast('Folio cancelado y auditado', 'success');
       await loadPendingFolios();
@@ -4118,13 +4174,19 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     const selected = [...bulkSelectedFolios.values()];
     if (!selected.length) return;
     const motivo = (bulkCancelMotivoInput?.value || '').trim() || 'Cancelación múltiple en caja';
+    const pinRes = await requestOperatorPin({
+      titulo: 'NIP de Cajera para Cancelación',
+      subtitulo: `Ingresa el NIP de Cajera o Administrador para cancelar ${selected.length} orden(es).`,
+      allowedRoles: ['Cajera', 'Administrador', 'SuperAdmin']
+    });
+    if (!pinRes?.pin) return;
     btnExecBulkCancel.disabled = true;
     let okCount = 0;
     let failCount = 0;
     try {
       for (const f of selected) {
         try {
-          await cancelarFolio(f.id, motivo);
+          await cancelarFolio(f.id, motivo, pinRes.pin);
           okCount++;
         } catch {
           failCount++;

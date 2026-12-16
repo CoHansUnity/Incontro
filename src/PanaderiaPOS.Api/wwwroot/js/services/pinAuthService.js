@@ -1,4 +1,4 @@
-import { fetchOperadoresOffline, verificarPinOperativoApi } from '../api/authPinApi.js?v=114';
+import { fetchOperadoresOffline, verificarPinOperativoApi } from '../api/authPinApi.js?v=115';
 
 const OPERATOR_PIN_CACHE_KEY = 'incontro_operator_pin_cache';
 const OFFLINE_OPERATORS_KEY = 'incontro_offline_operators_v1';

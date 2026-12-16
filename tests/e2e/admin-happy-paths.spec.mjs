@@ -902,4 +902,16 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
       }).catch(() => {});
     }
   });
+
+  test('10. v115: Historial de Cancelaciones en Admin con paginación y filtros', async ({ request }) => {
+    await page.locator('#tab-admin-cancelaciones').click();
+    await expect(page.locator('#admin-panel-cancelaciones')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#cancelaciones-table-wrap')).toHaveClass(/audit-folios-scroll/);
+    await expect(page.locator('#admin-panel-cancelaciones .audit-pagination-bar')).toBeVisible({ timeout: 5000 });
+
+    const apiRes = await request.get('/api/admin/historial-cancelaciones', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    expect(apiRes.status()).toBe(200);
+  });
 });

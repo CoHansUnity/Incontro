@@ -374,13 +374,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   test('6. Facturación (RequiereFactura): separar venta de ordinaria y listar en Facturas Pendientes', async () => {
     await addProductBySearch('ESPRESSO');
     await page.locator('#btn-confirm-folio').click();
-    await page.locator('#btn-step1-condiciones').click();
-    await page.locator('#btn-md-otras-condiciones').click();
-    await expect(page.locator('#cliente-pedido-modal')).toBeVisible({ timeout: 10000 });
-    await page.locator('#pos-requiere-factura').check();
-    await page.locator('#btn-aplicar-cliente-pedido').click();
-
     await page.locator('#btn-step1-mostrador').click();
+    await page.locator('#pos-requiere-factura').check();
     await page.locator('#pos-cash-received').fill('30');
     const resFactura = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
     expect(resFactura.status()).toBe(201);
@@ -632,7 +627,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       if (enRutaFolioId) {
         await request.patch(`/api/folios/${enRutaFolioId}/cancelar`, {
           headers: authHeaders,
-          data: { motivo: 'Limpieza E2E Test 7c' }
+          data: { motivo: 'Limpieza E2E Test 7c', pin: e2eCashierPin }
         }).catch(() => {});
       }
       await request.patch(`/api/superadmin/usuarios/${tomaEnRutaId}/estado`, {
@@ -990,6 +985,129 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       await request.post('/api/cortes/z', {
         headers: { Authorization: `Bearer ${token}` },
         data: { notas: 'Cierre temporal E2E v111', fondoSalidaContado: 0, imprimir: false }
+      }).catch(() => {});
+    }
+  });
+
+  test('11. v115: Peso por Importe ($), limpieza de teléfono, horario 24h y NIP Cajera en entregas/cancelaciones', async ({ request }) => {
+    const loginRes = await request.post('/api/auth/login', {
+      data: { username: ADMIN_USER, password: ADMIN_PASS }
+    });
+    expect(loginRes.ok()).toBeTruthy();
+    const { accessToken: token } = await loginRes.json();
+    const authHeaders = { Authorization: `Bearer ${token}` };
+
+    const tomaPin = String(Math.floor(300000 + Math.random() * 600000));
+    const tomaRes = await request.post('/api/superadmin/usuarios', {
+      headers: authHeaders,
+      data: {
+        nombre: 'E2E Toma V115',
+        username: `e2etoma_v115_${Date.now()}`,
+        rol: 'TomaOrdenes',
+        pin: tomaPin
+      }
+    });
+    expect(tomaRes.status()).toBe(201);
+    const tomaUser = await tomaRes.json();
+
+    let createdFolioId = null;
+    try {
+      await page.goto('/');
+      await expect(page.locator('#nav-pos')).toBeVisible({ timeout: 10000 });
+      await page.locator('#nav-pos').click();
+
+      // Abrir turno si está cerrado
+      const aperturaModal = page.locator('#caja-apertura-modal');
+      if (await aperturaModal.isVisible().catch(() => false)) {
+        await page.locator('#btn-abrir-turno-confirm').click();
+        await expect(aperturaModal).toBeHidden({ timeout: 8000 });
+      }
+
+      // 1. Peso por Importe ($)
+      await page.locator('#pos-search-input').fill('KG CHOUX');
+      const kgCard = page.locator('#pos-product-grid button', { hasText: 'KG CHOUX' }).first();
+      await expect(kgCard).toBeVisible({ timeout: 10000 });
+      await kgCard.click();
+
+      await expect(page.locator('#peso-gramos-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('#btn-peso-mode-monto').click();
+      await page.locator('.peso-quick-monto-btn[data-monto="200"]').click();
+      await expect(page.locator('#peso-grams-display')).toContainText('g');
+      await page.locator('#btn-confirm-peso-modal').click();
+      await expect(page.locator('#pos-cart-items')).toContainText('KG CHOUX');
+
+      // 2. Casillas grandes + horario 24h + limpieza de teléfono al cancelar modal
+      await page.locator('#btn-confirm-folio').click();
+      await page.locator('#btn-step1-mostrador').click();
+      await page.locator('#pos-cliente-orden-telefono').fill('3312349999');
+      await page.locator('#pos-es-programado').check();
+      await expect(page.locator('#pos-fecha-entrega-hora')).toBeVisible({ timeout: 3000 });
+      await expect(page.locator('#pos-fecha-entrega-hora option')).toHaveCount(24);
+
+      await page.locator('#btn-close-confirm-venta-modal').click();
+      await expect(page.locator('#confirmar-venta-modal')).toBeHidden({ timeout: 3000 });
+
+      // Reabrir y verificar que teléfono quedó limpio
+      await page.locator('#btn-confirm-folio').click();
+      await page.locator('#btn-step1-mostrador').click();
+      await expect(page.locator('#pos-cliente-orden-telefono')).toHaveValue('');
+      await page.locator('#btn-close-confirm-venta-modal').click();
+
+      // 3. Crear folio EnRuta y validar NIP Cajera en confirmar-entrega y cancelar
+      const createRes = await request.post('/api/folios', {
+        headers: authHeaders,
+        data: {
+          clienteUuid: crypto.randomUUID(),
+          tipoCanal: 'Mostrador',
+          casoOperativo: 'Domicilio',
+          origenPedido: 'Mostrador',
+          metodoPago: 'Efectivo',
+          clienteNombre: 'Cliente V115 E2E',
+          direccionEntrega: 'Calle Prueba 123',
+          pinVendedor: e2eCashierPin,
+          detalles: [{ productoId: null, descripcionLibre: 'ESPRESSO', cantidad: 1, precioUnitario: 30 }]
+        }
+      });
+      expect(createRes.status()).toBe(201);
+      const created = await createRes.json();
+      createdFolioId = created.folio.id;
+      const numFolio = created.folio.numeroFolioConsecutivo;
+
+      // TomaOrdenes bloqueado con 403 en confirmar-entrega
+      const entregaForbidden = await request.post(`/api/folios/numero/${numFolio}/confirmar-entrega`, {
+        headers: authHeaders,
+        data: { pin: tomaPin }
+      });
+      expect(entregaForbidden.status()).toBe(403);
+
+      // Cajera autorizada con 200 en confirmar-entrega
+      const entregaOk = await request.post(`/api/folios/numero/${numFolio}/confirmar-entrega`, {
+        headers: authHeaders,
+        data: { pin: e2eCashierPin }
+      });
+      expect(entregaOk.status()).toBe(200);
+
+      // TomaOrdenes bloqueado con 403 en cancelar
+      const cancelForbidden = await request.patch(`/api/folios/${createdFolioId}/cancelar`, {
+        headers: authHeaders,
+        data: { motivo: 'Intento TomaOrdenes E2E', pin: tomaPin }
+      });
+      expect(cancelForbidden.status()).toBe(403);
+
+      // Cajera autorizada con 200 en cancelar
+      const cancelOk = await request.patch(`/api/folios/${createdFolioId}/cancelar`, {
+        headers: authHeaders,
+        data: { motivo: 'Cancelación autorizada E2E v115', pin: e2eCashierPin }
+      });
+      expect(cancelOk.status()).toBe(200);
+    } finally {
+      await request.patch(`/api/superadmin/usuarios/${tomaUser.id}/estado`, {
+        headers: authHeaders,
+        data: { activo: false }
+      }).catch(() => {});
+      await request.post('/api/cortes/z', {
+        headers: authHeaders,
+        data: { notas: 'Cierre E2E v115', fondoSalidaContado: 0, imprimir: false }
       }).catch(() => {});
     }
   });

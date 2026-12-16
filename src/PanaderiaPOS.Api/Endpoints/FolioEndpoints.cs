@@ -309,6 +309,7 @@ public static class FolioEndpoints
 
         group.MapPost("/numero/{numeroFolio:int}/confirmar-entrega", async (
             int numeroFolio,
+            HttpRequest httpRequest,
             ClaimsPrincipal user,
             FolioService folioService,
             CancellationToken ct) =>
@@ -316,11 +317,25 @@ public static class FolioEndpoints
             if (!int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out int usuarioId))
                 return Results.Unauthorized();
 
+            ConfirmarEntregaRequest? req = null;
+            if (httpRequest.ContentLength is > 0)
+            {
+                req = await httpRequest.ReadFromJsonAsync<ConfirmarEntregaRequest>(ct);
+            }
+
             string operatorName = user.FindFirstValue(ClaimTypes.Name) ?? "Cajera";
             try
             {
-                ConfirmarEntregaResponse result = await folioService.ConfirmarEntregaPorNumeroAsync(numeroFolio, usuarioId, operatorName, ct);
+                ConfirmarEntregaResponse result = await folioService.ConfirmarEntregaPorNumeroAsync(numeroFolio, usuarioId, operatorName, req?.Pin, ct);
                 return Results.Ok(result);
+            }
+            catch (UnauthorizedPinException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (FolioConcurrenciaException ex)
             {
@@ -497,6 +512,14 @@ public static class FolioEndpoints
             {
                 FolioDto updated = await folioService.CancelarFolioAsync(id, req, operatorName, ct);
                 return Results.Ok(updated);
+            }
+            catch (UnauthorizedPinException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status403Forbidden);
             }
             catch (FolioConcurrenciaException ex)
             {

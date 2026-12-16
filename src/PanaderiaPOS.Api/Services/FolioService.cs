@@ -1186,6 +1186,8 @@ public sealed class FolioService
 
         try
         {
+            (_, string authUserName, _) = await VerifyCashierPinAsync(conn, tx, req.Pin, ct);
+
             FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
                 ?? throw new KeyNotFoundException("Folio no encontrado.");
 
@@ -1216,7 +1218,7 @@ public sealed class FolioService
                 JsonSerializer.Serialize(before),
                 JsonSerializer.Serialize(after),
                 req.Motivo.Trim(),
-                usuario,
+                authUserName,
                 ct);
 
             await tx.CommitAsync(ct);
@@ -2186,77 +2188,88 @@ public sealed class FolioService
         int numeroFolio,
         int usuarioId,
         string usuarioNombre,
+        string? pin = null,
         CancellationToken ct = default)
     {
         await using SqlConnection conn = _connectionFactory.CreateConnection();
         await conn.OpenAsync(ct);
-        await using SqlTransaction tx = conn.BeginTransaction();
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
 
-        const string findSql = "SELECT TOP 1 [Id] FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK) WHERE [NumeroFolioConsecutivo] = @Num ORDER BY [Id] DESC;";
-        int folioId;
-        await using (var cmd = new SqlCommand(findSql, conn, tx))
+        try
         {
-            cmd.Parameters.AddWithValue("@Num", numeroFolio);
-            object? obj = await cmd.ExecuteScalarAsync(ct);
-            if (obj is null || obj == DBNull.Value)
-                throw new KeyNotFoundException($"No existe el Folio #{numeroFolio}.");
-            folioId = Convert.ToInt32(obj);
-        }
+            (int authUserId, string authUserName, _) = await VerifyCashierPinAsync(conn, tx, pin, ct);
 
-        FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
-            ?? throw new KeyNotFoundException($"No existe el Folio #{numeroFolio}.");
+            const string findSql = "SELECT TOP 1 [Id] FROM [pos].[Folios] WITH (UPDLOCK, HOLDLOCK) WHERE [NumeroFolioConsecutivo] = @Num ORDER BY [Id] DESC;";
+            int folioId;
+            await using (var cmd = new SqlCommand(findSql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Num", numeroFolio);
+                object? obj = await cmd.ExecuteScalarAsync(ct);
+                if (obj is null || obj == DBNull.Value)
+                    throw new KeyNotFoundException($"No existe el Folio #{numeroFolio}.");
+                folioId = Convert.ToInt32(obj);
+            }
 
-        if (string.Equals(before.Estado, "Cancelada", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException($"El Folio #{numeroFolio} se encuentra CANCELADO y no puede entregarse.");
+            FolioDto before = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new KeyNotFoundException($"No existe el Folio #{numeroFolio}.");
 
-        if (before.Entregado)
-        {
-            string prevDt = before.FechaHoraConfirmacionEntrega?.ToString("dd/MM/yyyy HH:mm") ?? "fecha previa";
+            if (string.Equals(before.Estado, "Cancelada", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"El Folio #{numeroFolio} se encuentra CANCELADO y no puede entregarse.");
+
+            if (before.Entregado)
+            {
+                string prevDt = before.FechaHoraConfirmacionEntrega?.ToString("dd/MM/yyyy HH:mm") ?? "fecha previa";
+                await tx.CommitAsync(ct);
+                return new ConfirmarEntregaResponse(
+                    before,
+                    true,
+                    $"Folio #{numeroFolio} ya había sido entregado el {prevDt} hrs.");
+            }
+
+            const string updateSql = """
+                UPDATE [pos].[Folios]
+                SET [Entregado] = 1,
+                    [FechaHoraConfirmacionEntrega] = SYSDATETIME(),
+                    [EntregadoPorUsuarioId] = @Uid,
+                    [EntregadoPorNombre] = @UNom
+                WHERE [Id] = @Id;
+                """;
+
+            await using (var cmd = new SqlCommand(updateSql, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@Uid", authUserId);
+                cmd.Parameters.AddWithValue("@UNom", authUserName);
+                cmd.Parameters.AddWithValue("@Id", folioId);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
+                ?? throw new InvalidOperationException("Error al recargar folio entregado.");
+
+            await InsertAuditoriaAsync(
+                conn,
+                tx,
+                folioId,
+                "ENTREGA",
+                JsonSerializer.Serialize(new { before.Entregado, before.FechaHoraConfirmacionEntrega }),
+                JsonSerializer.Serialize(new { after.Entregado, after.FechaHoraConfirmacionEntrega, after.EntregadoPorNombre }),
+                $"Entrega confirmada · Autorizado por {authUserName}",
+                authUserName,
+                ct);
+
             await tx.CommitAsync(ct);
+
+            string dtLabel = after.FechaHoraConfirmacionEntrega?.ToString("dd/MM/yyyy 'a las' HH:mm 'hrs'") ?? "ahora";
             return new ConfirmarEntregaResponse(
-                before,
-                true,
-                $"Folio #{numeroFolio} ya había sido entregado el {prevDt} hrs.");
+                after,
+                false,
+                $"Entrega confirmada — Folio #{numeroFolio} entregado el {dtLabel} ({authUserName})");
         }
-
-        const string updateSql = """
-            UPDATE [pos].[Folios]
-            SET [Entregado] = 1,
-                [FechaHoraConfirmacionEntrega] = SYSDATETIME(),
-                [EntregadoPorUsuarioId] = @Uid,
-                [EntregadoPorNombre] = @UNom
-            WHERE [Id] = @Id;
-            """;
-
-        await using (var cmd = new SqlCommand(updateSql, conn, tx))
+        catch
         {
-            cmd.Parameters.AddWithValue("@Uid", usuarioId);
-            cmd.Parameters.AddWithValue("@UNom", string.IsNullOrWhiteSpace(usuarioNombre) ? "Cajera" : usuarioNombre.Trim());
-            cmd.Parameters.AddWithValue("@Id", folioId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await tx.RollbackAsync(ct);
+            throw;
         }
-
-        FolioDto after = await LoadFolioByIdAsync(conn, tx, folioId, ct)
-            ?? throw new InvalidOperationException("Error al recargar folio entregado.");
-
-        await InsertAuditoriaAsync(
-            conn,
-            tx,
-            folioId,
-            "ENTREGA",
-            JsonSerializer.Serialize(new { before.Entregado, before.FechaHoraConfirmacionEntrega }),
-            JsonSerializer.Serialize(new { after.Entregado, after.FechaHoraConfirmacionEntrega, after.EntregadoPorNombre }),
-            $"Entrega confirmada por {usuarioNombre}",
-            usuarioNombre,
-            ct);
-
-        await tx.CommitAsync(ct);
-
-        string dtLabel = after.FechaHoraConfirmacionEntrega?.ToString("dd/MM/yyyy 'a las' HH:mm 'hrs'") ?? "ahora";
-        return new ConfirmarEntregaResponse(
-            after,
-            false,
-            $"Entrega confirmada — Folio #{numeroFolio} entregado el {dtLabel}");
     }
 
     public async Task<FolioDto> AgregarPartidasMesaAsync(

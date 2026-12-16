@@ -255,13 +255,20 @@ export function createModifiersModal({
   const pesoModal = document.getElementById('peso-gramos-modal');
   const pesoModalTitle = document.getElementById('peso-modal-title');
   const pesoModalSubtitle = document.getElementById('peso-modal-subtitle');
+  const pesoPrimaryLabel = document.getElementById('peso-primary-label');
   const pesoGramsDisplay = document.getElementById('peso-grams-display');
   const pesoCalcDisplay = document.getElementById('peso-calc-display');
   const btnConfirmPesoModal = document.getElementById('btn-confirm-peso-modal');
+  const btnPesoModeGrams = document.getElementById('btn-peso-mode-grams');
+  const btnPesoModeMonto = document.getElementById('btn-peso-mode-monto');
+  const pesoQuickGramsGrid = document.getElementById('peso-quick-grams-grid');
+  const pesoQuickMontoGrid = document.getElementById('peso-quick-monto-grid');
+  const btnPesoDot = document.getElementById('btn-peso-dot');
 
   let pesoTargetProd = null;
   let pesoEditCartIndex = null;
   let pesoDigits = '';
+  let pesoInputMode = 'grams';
 
   function isWeightProduct(prod) {
     if (!prod || prod.esPrecioAbierto) return false;
@@ -272,13 +279,57 @@ export function createModifiersModal({
     return /\bKG\b/.test(up);
   }
 
-  function updatePesoDisplay() {
+  function getActivePriceKg() {
+    return Number(pesoTargetProd?.precio ?? (pesoEditCartIndex !== null ? cart.items[pesoEditCartIndex]?.precioUnitario : 0));
+  }
+
+  function computePesoValues() {
+    const priceKg = getActivePriceKg();
+    if (pesoInputMode === 'monto') {
+      const monto = Math.max(0, Number.parseFloat(pesoDigits || '0') || 0);
+      const grams = priceKg > 0 ? Math.round((monto / priceKg) * 1000) : 0;
+      const kg = Math.round((grams / 1000) * 1000) / 1000;
+      return { grams, kg, amount: Number(monto.toFixed(2)), priceKg };
+    }
     const grams = Math.max(0, parseInt(pesoDigits || '0', 10));
     const kg = Math.round((grams / 1000) * 1000) / 1000;
-    const priceKg = Number(pesoTargetProd?.precio ?? (pesoEditCartIndex !== null ? cart.items[pesoEditCartIndex]?.precioUnitario : 0));
     const amount = Number((kg * priceKg).toFixed(2));
-    if (pesoGramsDisplay) pesoGramsDisplay.textContent = `${grams} g`;
-    if (pesoCalcDisplay) pesoCalcDisplay.textContent = `${kg.toFixed(3)} kg · ${formatMxn(amount)}`;
+    return { grams, kg, amount, priceKg };
+  }
+
+  function setPesoInputMode(mode) {
+    pesoInputMode = mode === 'monto' ? 'monto' : 'grams';
+    pesoDigits = '';
+    const isMonto = pesoInputMode === 'monto';
+    btnPesoModeGrams?.classList.toggle('btn-primary', !isMonto);
+    btnPesoModeGrams?.classList.toggle('btn-secondary', isMonto);
+    btnPesoModeGrams?.classList.toggle('active', !isMonto);
+    btnPesoModeMonto?.classList.toggle('btn-primary', isMonto);
+    btnPesoModeMonto?.classList.toggle('btn-secondary', !isMonto);
+    btnPesoModeMonto?.classList.toggle('active', isMonto);
+    pesoQuickGramsGrid?.classList.toggle('hidden', isMonto);
+    pesoQuickMontoGrid?.classList.toggle('hidden', !isMonto);
+    btnPesoDot?.classList.toggle('hidden', !isMonto);
+    if (pesoPrimaryLabel) pesoPrimaryLabel.textContent = isMonto ? 'Importe ($):' : 'Gramos:';
+    const priceKg = getActivePriceKg();
+    if (pesoModalSubtitle) {
+      pesoModalSubtitle.textContent = isMonto
+        ? `Precio por kg: ${formatMxn(priceKg)} · Captura el importe en pesos ($)`
+        : `Precio por kg: ${formatMxn(priceKg)} · Captura gramos exactos`;
+    }
+    updatePesoDisplay();
+  }
+
+  function updatePesoDisplay() {
+    const { grams, kg, amount } = computePesoValues();
+    if (pesoGramsDisplay) {
+      pesoGramsDisplay.textContent = pesoInputMode === 'monto'
+        ? `$${pesoDigits || '0'} → ${grams} g`
+        : `${grams} g`;
+    }
+    if (pesoCalcDisplay) {
+      pesoCalcDisplay.textContent = `${kg.toFixed(3)} kg · ${formatMxn(amount)}`;
+    }
     if (btnConfirmPesoModal) btnConfirmPesoModal.disabled = grams <= 0;
   }
 
@@ -287,19 +338,28 @@ export function createModifiersModal({
     pesoTargetProd = prod;
     pesoEditCartIndex = editIdx;
     const existingGrams = editIdx !== null ? cart.items[editIdx]?.gramos : null;
+    setPesoInputMode('grams');
     pesoDigits = existingGrams ? String(existingGrams) : '';
     const titleName = prod?.nombre || cart.items[editIdx]?.productoNombre || 'Producto por Kilo';
-    const priceKg = Number(prod?.precio ?? cart.items[editIdx]?.precioUnitario ?? 0);
     if (pesoModalTitle) pesoModalTitle.textContent = `⚖️ ${titleName}`;
-    if (pesoModalSubtitle) pesoModalSubtitle.textContent = `Precio por kg: ${formatMxn(priceKg)} · Captura gramos exactos`;
     if (btnConfirmPesoModal) btnConfirmPesoModal.textContent = editIdx !== null ? 'Actualizar gramos' : 'Agregar a cuenta';
     updatePesoDisplay();
     if (!pesoModal.open) pesoModal.showModal();
   }
 
+  btnPesoModeGrams?.addEventListener('click', () => setPesoInputMode('grams'));
+  btnPesoModeMonto?.addEventListener('click', () => setPesoInputMode('monto'));
+
   pesoModal?.querySelectorAll('.peso-quick-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       pesoDigits = String(btn.dataset.grams || '0');
+      updatePesoDisplay();
+    });
+  });
+
+  pesoModal?.querySelectorAll('.peso-quick-monto-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pesoDigits = String(btn.dataset.monto || '0');
       updatePesoDisplay();
     });
   });
@@ -309,8 +369,18 @@ export function createModifiersModal({
       const k = btn.dataset.key;
       if (k === 'clear') pesoDigits = '';
       else if (k === 'back') pesoDigits = pesoDigits.slice(0, -1);
-      else if (/^\d$/.test(k || '') && pesoDigits.length < 5) {
-        pesoDigits = (pesoDigits === '0' ? '' : pesoDigits) + k;
+      else if (k === '.' && pesoInputMode === 'monto') {
+        if (!pesoDigits.includes('.')) {
+          pesoDigits = (pesoDigits || '0') + '.';
+        }
+      } else if (/^\d$/.test(k || '')) {
+        const maxLen = pesoInputMode === 'monto' ? 7 : 5;
+        if (pesoDigits.length < maxLen) {
+          if (pesoInputMode === 'monto' && pesoDigits.includes('.') && pesoDigits.split('.')[1].length >= 2) {
+            return;
+          }
+          pesoDigits = (pesoDigits === '0' ? '' : pesoDigits) + k;
+        }
       }
       updatePesoDisplay();
     });
@@ -320,12 +390,11 @@ export function createModifiersModal({
   document.getElementById('btn-cancel-peso-modal')?.addEventListener('click', () => pesoModal?.close());
   pesoModal?.addEventListener('click', (e) => { if (e.target === pesoModal) pesoModal.close(); });
   btnConfirmPesoModal?.addEventListener('click', () => {
-    const grams = parseInt(pesoDigits || '0', 10);
+    const { grams, kg } = computePesoValues();
     if (grams <= 0) return;
     if (pesoEditCartIndex !== null) {
       cart.updateWeightGrams(pesoEditCartIndex, grams);
     } else if (pesoTargetProd) {
-      const kg = Math.round((grams / 1000) * 1000) / 1000;
       cart.addCatalogProduct(pesoTargetProd, {
         cantidad: kg,
         isWeightItem: true,

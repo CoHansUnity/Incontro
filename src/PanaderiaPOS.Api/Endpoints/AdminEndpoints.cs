@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Claims;
 using Microsoft.Data.SqlClient;
 using PanaderiaPOS.Api.Data;
@@ -117,6 +118,78 @@ public static class AdminEndpoints
                 req.Notas?.Trim());
 
             return Results.Created($"/api/admin/movimientos/{created.Id}", created);
+        });
+
+        group.MapGet("/historial-cancelaciones", async (
+            string? desde,
+            string? hasta,
+            string? q,
+            SqlConnectionFactory dbFactory,
+            CancellationToken ct) =>
+        {
+            await using SqlConnection conn = dbFactory.CreateConnection();
+            await conn.OpenAsync(ct);
+
+            var where = new List<string> { "f.[Estado] = N'Cancelada'" };
+            await using var cmd = new SqlCommand { Connection = conn };
+
+            if (DateTime.TryParse(desde, out DateTime dStart))
+            {
+                where.Add("COALESCE(a.[FechaHora], f.[FechaCierre], f.[FechaCreacion]) >= @Desde");
+                cmd.Parameters.Add(new SqlParameter("@Desde", SqlDbType.DateTime2) { Value = dStart.Date });
+            }
+            if (DateTime.TryParse(hasta, out DateTime dEnd))
+            {
+                where.Add("COALESCE(a.[FechaHora], f.[FechaCierre], f.[FechaCreacion]) < @Hasta");
+                cmd.Parameters.Add(new SqlParameter("@Hasta", SqlDbType.DateTime2) { Value = dEnd.Date.AddDays(1) });
+            }
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                where.Add("(CAST(f.[NumeroFolioConsecutivo] AS NVARCHAR(20)) LIKE @Q OR ISNULL(a.[Motivo], N'') LIKE @Q OR ISNULL(a.[Usuario], N'') LIKE @Q OR COALESCE(NULLIF(LTRIM(RTRIM(f.[NombreClienteOrden])), N''), c.[Nombre], N'') LIKE @Q)");
+                cmd.Parameters.Add(new SqlParameter("@Q", SqlDbType.NVarChar, 150) { Value = $"%{q.Trim()}%" });
+            }
+
+            cmd.CommandText = $"""
+                SELECT TOP 500
+                    f.[Id] AS FolioId,
+                    f.[NumeroFolioConsecutivo],
+                    COALESCE(a.[FechaHora], f.[FechaCierre], f.[FechaCreacion]) AS FechaCancelacion,
+                    f.[Subtotal],
+                    f.[TipoCanal],
+                    ISNULL(f.[CasoOperativo], f.[TipoCanal]) AS CasoOperativo,
+                    COALESCE(NULLIF(LTRIM(RTRIM(a.[Motivo])), N''), N'Sin motivo registrado') AS Motivo,
+                    COALESCE(NULLIF(LTRIM(RTRIM(a.[Usuario])), N''), N'Sistema') AS AutorizadoPor,
+                    COALESCE(NULLIF(LTRIM(RTRIM(f.[NombreClienteOrden])), N''), c.[Nombre], N'Público General') AS ClienteNombre
+                FROM [pos].[Folios] f
+                LEFT JOIN [pos].[Clientes] c ON c.[Id] = f.[ClienteId]
+                OUTER APPLY (
+                    SELECT TOP 1 [Motivo], [Usuario], [FechaHora]
+                    FROM [pos].[AuditoriaFolios]
+                    WHERE [FolioId] = f.[Id] AND [Accion] = N'CANCELACION'
+                    ORDER BY [FechaHora] DESC, [Id] DESC
+                ) a
+                WHERE {string.Join(" AND ", where)}
+                ORDER BY COALESCE(a.[FechaHora], f.[FechaCierre], f.[FechaCreacion]) DESC, f.[Id] DESC;
+                """;
+
+            var rows = new List<object>();
+            await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                rows.Add(new
+                {
+                    folioId = r.GetInt32(0),
+                    numeroFolioConsecutivo = r.GetInt32(1),
+                    fechaCancelacion = r.GetDateTime(2),
+                    subtotal = r.GetDecimal(3),
+                    tipoCanal = r.GetString(4),
+                    casoOperativo = r.GetString(5),
+                    motivo = r.GetString(6),
+                    autorizadoPor = r.GetString(7),
+                    clienteNombre = r.GetString(8)
+                });
+            }
+            return Results.Ok(rows);
         });
 
         group.MapGet("/dashboard", async (

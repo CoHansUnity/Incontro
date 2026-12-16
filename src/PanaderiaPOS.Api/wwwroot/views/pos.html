@@ -695,21 +695,6 @@
         </div>
         <div id="pos-mesa-activa-badge" class="op-badge hidden"></div>
       </div>
-
-      <div class="op-checks-row">
-        <label class="op-check-label">
-          <input id="pos-es-programado" type="checkbox" />
-          <span>Pedido Programado</span>
-        </label>
-        <label class="op-check-label">
-          <input id="pos-requiere-factura" type="checkbox" />
-          <span>Requiere Factura</span>
-        </label>
-      </div>
-      <div id="pos-fecha-entrega-wrap" class="op-subrow hidden">
-        <label for="pos-fecha-entrega" class="op-small-label">Fecha y hora de entrega *</label>
-        <input id="pos-fecha-entrega" type="datetime-local" class="input-compact" />
-      </div>
     </div>
 
     <div id="pos-pastel-box" class="op-panel hidden" aria-label="Especificaciones Pastelería Especial">
@@ -990,6 +975,29 @@
             </button>
           </div>
 
+          <div class="checkout-extra-checks-box" aria-label="Opciones del pedido">
+            <div class="op-checks-row op-checks-row-lg">
+              <label class="op-check-label op-check-label-lg" for="pos-es-programado">
+                <input id="pos-es-programado" type="checkbox" />
+                <span>📅 Pedido Programado</span>
+              </label>
+              <label class="op-check-label op-check-label-lg" for="pos-requiere-factura">
+                <input id="pos-requiere-factura" type="checkbox" />
+                <span>🧾 Requiere Factura</span>
+              </label>
+            </div>
+            <div id="pos-fecha-entrega-wrap" class="op-subrow hidden">
+              <label for="pos-fecha-entrega-date" class="op-small-label">Fecha y hora de entrega (formato 24h) *</label>
+              <input id="pos-fecha-entrega" type="hidden" value="" />
+              <div class="fecha-entrega-24h-row">
+                <input id="pos-fecha-entrega-date" type="date" class="input-compact" aria-label="Fecha de entrega" />
+                <select id="pos-fecha-entrega-hora" class="input-compact" aria-label="Hora de entrega (24h)"></select>
+                <span class="fecha-24h-sep">:</span>
+                <select id="pos-fecha-entrega-min" class="input-compact" aria-label="Minutos de entrega"></select>
+              </div>
+            </div>
+          </div>
+
           <div id="mixto-capture-box" class="transfer-box hidden" aria-label="Pago Mixto en 2 formas">
             <div class="cpm-mixto-row">
               <div class="form-group">
@@ -1200,7 +1208,12 @@
   </div>
 
   <div class="peso-modal-body">
-    <div class="peso-quick-grid" role="group" aria-label="Gramajes rápidos">
+    <div class="peso-mode-toggle" role="group" aria-label="Modo de captura por peso">
+      <button id="btn-peso-mode-grams" type="button" class="btn btn-sm btn-primary peso-mode-btn active" data-peso-mode="grams">Por Gramos (g)</button>
+      <button id="btn-peso-mode-monto" type="button" class="btn btn-sm btn-secondary peso-mode-btn" data-peso-mode="monto">Por Importe ($)</button>
+    </div>
+
+    <div id="peso-quick-grams-grid" class="peso-quick-grid" role="group" aria-label="Gramajes rápidos">
       <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="250">250 g</button>
       <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="350">350 g</button>
       <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="500">500 g</button>
@@ -1208,9 +1221,17 @@
       <button type="button" class="btn btn-secondary peso-quick-btn" data-grams="1000">1000 g (1 kg)</button>
     </div>
 
+    <div id="peso-quick-monto-grid" class="peso-quick-grid hidden" role="group" aria-label="Importes rápidos">
+      <button type="button" class="btn btn-secondary peso-quick-monto-btn" data-monto="50">$50</button>
+      <button type="button" class="btn btn-secondary peso-quick-monto-btn" data-monto="100">$100</button>
+      <button type="button" class="btn btn-secondary peso-quick-monto-btn" data-monto="150">$150</button>
+      <button type="button" class="btn btn-secondary peso-quick-monto-btn" data-monto="200">$200</button>
+      <button type="button" class="btn btn-secondary peso-quick-monto-btn" data-monto="300">$300</button>
+    </div>
+
     <div class="peso-display-box">
       <div class="peso-display-row">
-        <span class="peso-display-label">Gramos:</span>
+        <span id="peso-primary-label" class="peso-display-label">Gramos:</span>
         <strong id="peso-grams-display" class="peso-grams-value">0 g</strong>
       </div>
       <div class="peso-display-row">
@@ -1232,6 +1253,7 @@
       <button type="button" class="peso-pad-btn peso-pad-action" data-key="clear">C</button>
       <button type="button" class="peso-pad-btn" data-key="0">0</button>
       <button type="button" class="peso-pad-btn peso-pad-action" data-key="back">⌫</button>
+      <button id="btn-peso-dot" type="button" class="peso-pad-btn hidden" data-key="." style="grid-column: span 3;">. (Punto decimal)</button>
     </div>
   </div>
 

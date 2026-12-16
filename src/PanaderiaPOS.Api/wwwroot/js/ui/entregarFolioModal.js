@@ -1,5 +1,6 @@
-import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=114';
-import { showToast } from './toast.js?v=114';
+import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=115';
+import { requestOperatorPin } from './pinPadModal.js?v=115';
+import { showToast } from './toast.js?v=115';
 
 function formatMxn(v) {
   return `$${Number(v || 0).toFixed(2)}`;
@@ -126,10 +127,17 @@ function ensureDialog() {
       btnConfirm.className = 'btn btn-primary btn-auto btn-confirm-exec';
       btnConfirm.textContent = '✓ Confirmar Entrega Ahora';
       btnConfirm.addEventListener('click', async () => {
+        const pinRes = await requestOperatorPin({
+          titulo: 'NIP de Cajera para Entrega',
+          subtitulo: `Ingresa el NIP de Cajera o Administrador para entregar el folio #${folio.numeroFolioConsecutivo}.`,
+          allowedRoles: ['Cajera', 'Administrador', 'SuperAdmin']
+        });
+        if (!pinRes?.pin) return;
+
         btnConfirm.disabled = true;
         btnConfirm.textContent = 'Confirmando entrega...';
         try {
-          const res = await confirmarEntregaFolio(folio.numeroFolioConsecutivo);
+          const res = await confirmarEntregaFolio(folio.numeroFolioConsecutivo, pinRes.pin);
           renderFolioCard(res.folio, res.mensaje);
           showToast(res.mensaje, 'success');
           if (typeof currentOnDelivered === 'function') {

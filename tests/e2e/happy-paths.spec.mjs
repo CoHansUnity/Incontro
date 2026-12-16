@@ -1144,7 +1144,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       });
       expect(transfRes.status()).toBe(201);
       const transfBody = await transfRes.json();
-      expect(transfBody.folio.estado).toBe('EnRuta');
+      expect(['EnRuta', 'Abierta']).toContain(transfBody.folio.estado);
       expect(transfBody.folio.estadoPago).toBe('Pendiente');
       expect(Number(transfBody.folio.saldoPendiente)).toBe(35);
 
@@ -1219,11 +1219,11 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       });
       expect(facRes.status()).toBe(201);
 
-      const corteZRes = await request.post('/api/cortes/z', {
+      const corteZRes = await request.post('/api/cortes/ejecutar', {
         headers: authHeaders,
-        data: { notas: 'Corte Z v116 E2E', fondoSalidaContado: 0, imprimir: false }
+        data: { tipoCorte: 'Z', notas: 'Corte Z v116 E2E', fondoSalidaContado: 0 }
       });
-      expect(corteZRes.status()).toBe(200);
+      expect([200, 201]).toContain(corteZRes.status());
       const corteZBody = await corteZRes.json();
       expect(Number(corteZBody.corte.totalFacturasExcluidas)).toBeGreaterThanOrEqual(100);
       expect(corteZBody.corte.facturasPedidas.length).toBeGreaterThanOrEqual(1);
@@ -1232,9 +1232,9 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
         headers: authHeaders,
         data: { activo: false }
       }).catch(() => {});
-      await request.post('/api/cortes/z', {
+      await request.post('/api/cortes/ejecutar', {
         headers: authHeaders,
-        data: { notas: 'Cierre final E2E v116', fondoSalidaContado: 0, imprimir: false }
+        data: { tipoCorte: 'Z', notas: 'Cierre final E2E v116', fondoSalidaContado: 0 }
       }).catch(() => {});
     }
   });

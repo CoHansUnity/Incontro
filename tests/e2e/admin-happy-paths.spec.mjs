@@ -960,9 +960,29 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     const markRes = await request.post(`/api/admin/facturas/${facFolio.id}/marcar-facturada`, { headers: authHeaders });
     expect(markRes.status()).toBe(200);
 
-    await request.post('/api/cortes/z', {
+    const tempPin = String(Math.floor(400000 + Math.random() * 500000));
+    const tempCashierRes = await request.post('/api/superadmin/usuarios', {
       headers: authHeaders,
-      data: { notas: 'Cierre E2E Admin Facturas', fondoSalidaContado: 0, imprimir: false }
+      data: { nombre: 'E2E Cajera Facturas', rol: 'Cajera', pin: tempPin }
+    });
+    expect(tempCashierRes.status()).toBe(201);
+    const tempCashier = await tempCashierRes.json();
+
+    const cancelRes = await request.patch(`/api/folios/${facFolio.id}/cancelar`, {
+      headers: authHeaders,
+      data: { motivo: 'Limpieza E2E Admin Facturas', pin: tempPin }
+    });
+    expect(cancelRes.status()).toBe(200);
+
+    await request.patch(`/api/superadmin/usuarios/${tempCashier.id}/estado`, {
+      headers: authHeaders,
+      data: { activo: false }
     }).catch(() => {});
+
+    const closeZ = await request.post('/api/cortes/ejecutar', {
+      headers: authHeaders,
+      data: { tipoCorte: 'Z', notas: 'Cierre E2E Admin Facturas', fondoSalidaContado: 0 }
+    });
+    expect([200, 201]).toContain(closeZ.status());
   });
 });

@@ -44,6 +44,12 @@
 #producto-extras-modal .modal-card {
     max-width: 640px;
     width: 94vw;
+    background: #fffcf7;
+    color: #2c221e;
+    border-radius: 16px;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid #e5dfd5;
+    box-shadow: 0 24px 60px rgba(20, 16, 12, 0.35);
 }
 
 .pos-extras-grid {

@@ -202,6 +202,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           'info'
         );
         await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
   await refreshProgramadosBadge();
   await refreshFacturasBadge();
         await refreshPendingBalances();
@@ -422,6 +423,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   const mesaBox = document.getElementById('pos-mesa-box');
   const numeroMesaInput = document.getElementById('pos-numero-mesa');
   const btnVerMesasAbiertas = document.getElementById('btn-ver-mesas-abiertas');
+  const btnMesasAbiertasTop = document.getElementById('btn-mesas-abiertas-top');
   const mesaActivaBadge = document.getElementById('pos-mesa-activa-badge');
   const esProgramadoCheck = document.getElementById('pos-es-programado');
   const requiereFacturaCheck = document.getElementById('pos-requiere-factura');
@@ -1777,13 +1779,28 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     b.addEventListener('click', () => setCaso(b.dataset.caso));
   }
 
-  btnVerMesasAbiertas?.addEventListener('click', async () => {
+  async function refreshMesasAbiertasBadge() {
+    if (!btnMesasAbiertasTop) return;
+    try {
+      if (!navigator.onLine) return;
+      const data = await fetchMesasAbiertas();
+      const count = Array.isArray(data?.mesas) ? data.mesas.length : 0;
+      btnMesasAbiertasTop.textContent = count > 0 ? `🪑 Mesas Abiertas (${count})` : '🪑 Mesas Abiertas';
+    } catch {
+      // Ignore badge network errors
+    }
+  }
+
+  async function openMesasAbiertasModal() {
     if (!mesasAbiertasModal || !mesasAbiertasList) return;
     mesasAbiertasList.innerHTML = '<p class="card-subtitle">Cargando mesas abiertas...</p>';
     mesasAbiertasModal.showModal();
     try {
       const data = await fetchMesasAbiertas();
       const mesas = data.mesas || [];
+      if (btnMesasAbiertasTop) {
+        btnMesasAbiertasTop.textContent = mesas.length > 0 ? `🪑 Mesas Abiertas (${mesas.length})` : '🪑 Mesas Abiertas';
+      }
       mesasAbiertasList.innerHTML = '';
       if (!mesas.length) {
         mesasAbiertasList.innerHTML = '<p class="card-subtitle">No hay mesas abiertas en este momento.</p>';
@@ -1797,24 +1814,26 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         header.innerHTML = `<span>Mesa ${m.numeroMesa || '#' + m.numeroFolioConsecutivo}</span><strong>${formatMxn(m.saldoPendiente)}</strong>`;
         const meta = document.createElement('div');
         meta.className = 'card-subtitle';
-        meta.textContent = `Folio #${m.numeroFolioConsecutivo} · ${m.detalles?.length || 0} partida(s)${m.clienteNombre ? ' · ' + m.clienteNombre : ''}`;
+        const itemsSummary = (m.detalles || []).slice(0, 4).map((d) => `${Number(d.cantidad)}x ${d.descripcionLibre || d.productoNombre || 'Art.'}`).join(', ');
+        meta.textContent = `Folio #${m.numeroFolioConsecutivo} · ${m.detalles?.length || 0} partida(s)${itemsSummary ? ' · ' + itemsSummary : ''}`;
         const actions = document.createElement('div');
         actions.className = 'mesa-card-actions';
 
         const btnAdd = document.createElement('button');
         btnAdd.type = 'button';
         btnAdd.className = 'btn btn-secondary btn-sm';
-        btnAdd.textContent = 'Agregar Productos';
+        btnAdd.textContent = '+ Agregar Productos';
         btnAdd.addEventListener('click', () => {
           activeMesaFolioId = m.id;
           if (numeroMesaInput) numeroMesaInput.value = m.numeroMesa || '';
+          if (clienteOrdenNombreInput) clienteOrdenNombreInput.value = m.numeroMesa || '';
           if (mesaActivaBadge) {
             mesaActivaBadge.textContent = `Agregando a Mesa ${m.numeroMesa || ''} (Folio #${m.numeroFolioConsecutivo} · Saldo ${formatMxn(m.saldoPendiente)})`;
             mesaActivaBadge.classList.remove('hidden');
           }
           setCaso('MesaEspecial', { preserveCliente: true });
           mesasAbiertasModal.close();
-          showToast(`Mesa ${m.numeroMesa} seleccionada. Agrega artículos y presiona "Guardar en Mesa".`, 'info');
+          showToast(`Mesa ${m.numeroMesa} activa. Agrega artículos y pulsa "Cobrar →" para enviar la comanda.`, 'info');
         });
 
         const btnPay = document.createElement('button');
@@ -1833,7 +1852,10 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
     } catch (err) {
       mesasAbiertasList.innerHTML = `<p class="card-subtitle">${err?.message || 'Error al consultar mesas.'}</p>`;
     }
-  });
+  }
+
+  btnVerMesasAbiertas?.addEventListener('click', openMesasAbiertasModal);
+  btnMesasAbiertasTop?.addEventListener('click', openMesasAbiertasModal);
 
   btnCloseMesasModal?.addEventListener('click', () => mesasAbiertasModal?.close());
 
@@ -2478,6 +2500,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       resetOperationalCartState();
       refreshRecentTicketsBadge();
       await refreshPendingBalances();
+      void refreshMesasAbiertasBadge();
       return true;
     } catch (err) {
       showToast(err?.message || 'Error al guardar en mesa.', 'error');
@@ -2981,10 +3004,15 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
   function openConfirmarVentaModal() {
     if (!confirmarVentaModal) return;
-    if (!explicitSpecialClientAssigned) {
+    if (!explicitSpecialClientAssigned && !activeMesaFolioId) {
       clearDeliveryClientState({ keepPhoneInput: false });
     }
-    setCheckoutStep(1);
+    if (activeMesaFolioId) {
+      setMesaGuardarSinCobrar(true);
+      setCheckoutStep(3);
+    } else {
+      setCheckoutStep(1);
+    }
     if (!confirmarVentaModal.open) {
       confirmarVentaModal.showModal();
     }
@@ -3721,6 +3749,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       cajaValidacionView?.refreshCount();
     }
     await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
   await refreshProgramadosBadge();
   await refreshFacturasBadge();
     await refreshPendingBalances();
@@ -3875,6 +3904,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       showToast('Folio cancelado y auditado', 'success');
       await loadPendingFolios();
       await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
   await refreshProgramadosBadge();
   await refreshFacturasBadge();
     } catch (err) {
@@ -4191,6 +4221,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         pendingBalancesModal.close();
       }
       await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
   await refreshProgramadosBadge();
   await refreshFacturasBadge();
       if (failCount === 0) {
@@ -4225,6 +4256,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       }
       await refreshFoliosTable();
       await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
       await refreshProgramadosBadge();
       await refreshFacturasBadge();
       const count = res?.liquidadasCount ?? pendings.length;
@@ -4510,6 +4542,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
       renderPendingBalancesModal();
       await refreshFoliosTable();
       await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
       await refreshProgramadosBadge();
   await refreshFacturasBadge();
       if (!panelProgramados?.classList.contains('hidden')) {
@@ -4780,6 +4813,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
           await refreshPendingBalances();
           await loadPendingFolios();
           await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
   await refreshProgramadosBadge();
   await refreshFacturasBadge();
 
@@ -5711,6 +5745,7 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
   renderPosBankChips();
   await refreshStatusPill();
   await refreshEnRutaBadge();
+  void refreshMesasAbiertasBadge();
   await refreshProgramadosBadge();
   await refreshFacturasBadge();
   await refreshPendingBalances();

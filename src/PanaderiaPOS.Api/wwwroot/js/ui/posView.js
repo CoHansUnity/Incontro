@@ -2236,8 +2236,14 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
 
       const flavorSub = descParts.length > 1 ? document.createElement('div') : null;
       if (flavorSub) {
-        flavorSub.className = 'pos-cart-row-sub';
-        flavorSub.textContent = descParts.slice(1).join(' · ');
+        flavorSub.className = 'stack-xs';
+        for (const seg of descParts.slice(1)) {
+          const lineEl = document.createElement('div');
+          const isSabor = /^(Sabor|Tamaño|Presentación)\s*:/i.test(seg.trim());
+          lineEl.className = isSabor ? 'item-variant-sabor' : 'item-extras-line';
+          lineEl.textContent = seg.trim();
+          flavorSub.appendChild(lineEl);
+        }
       }
 
       const amountEl = document.createElement('span');
@@ -2889,7 +2895,18 @@ export async function renderPosView(container, session, onLogout, onQueueChanged
         row.className = 'confirm-venta-item-row';
         const left = document.createElement('div');
         left.className = 'confirm-venta-item-name';
-        left.innerHTML = `${Number(item.cantidad)} × ${item.descripcionLibre || item.productoNombre} <span class="confirm-venta-item-sub">(${formatMxn(item.precioUnitario)} c/u)</span>`;
+        const rawDesc = item.descripcionLibre || item.productoNombre || '';
+        const parts = rawDesc.split(' | ').map((s) => s.trim()).filter(Boolean);
+        const mainSpan = document.createElement('div');
+        mainSpan.innerHTML = `${Number(item.cantidad)} × ${parts[0] || rawDesc} <span class="confirm-venta-item-sub">(${formatMxn(item.precioUnitario)} c/u)</span>`;
+        left.appendChild(mainSpan);
+        for (const seg of parts.slice(1)) {
+          const segEl = document.createElement('div');
+          const isSabor = /^(Sabor|Tamaño|Presentación)\s*:/i.test(seg);
+          segEl.className = isSabor ? 'item-variant-sabor' : 'item-extras-line';
+          segEl.textContent = seg;
+          left.appendChild(segEl);
+        }
         const right = document.createElement('span');
         right.className = 'confirm-venta-item-imp';
         right.textContent = formatMxn(item.importe);

@@ -104,7 +104,18 @@ function ensureDialog() {
     itemsBox.className = 'stack-sm';
     for (const d of folio.detalles || []) {
       const row = document.createElement('div');
-      row.textContent = `${Number(d.cantidad)} × ${d.descripcionLibre || d.productoNombre || 'Producto'} (${formatMxn(d.importe)})`;
+      const rawDesc = d.descripcionLibre || d.productoNombre || 'Producto';
+      const parts = rawDesc.split(' | ').map((s) => s.trim()).filter(Boolean);
+      const mainLine = document.createElement('div');
+      mainLine.textContent = `${Number(d.cantidad)} × ${parts[0] || rawDesc} (${formatMxn(d.importe)})`;
+      row.appendChild(mainLine);
+      for (const seg of parts.slice(1)) {
+        const segEl = document.createElement('div');
+        const isSabor = /^(Sabor|Tamaño|Presentación)\s*:/i.test(seg);
+        segEl.className = isSabor ? 'item-variant-sabor' : 'item-extras-line';
+        segEl.textContent = seg;
+        row.appendChild(segEl);
+      }
       itemsBox.appendChild(row);
     }
 

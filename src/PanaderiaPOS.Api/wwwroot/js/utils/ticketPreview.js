@@ -464,7 +464,8 @@ export function openTicketPreviewModal(folioData, options = {}) {
 
     for (let i = 1; i < parts.length; i++) {
       const modRow = document.createElement('div');
-      modRow.className = 'ticket-80mm-item-note';
+      const isSabor = /^(Sabor|Tamaño|Presentación)\s*:/i.test(parts[i]);
+      modRow.className = `ticket-80mm-item-note ${isSabor ? 'item-variant-sabor' : 'item-extras-line'}`;
       modRow.textContent = parts[i];
       itemsWrap.appendChild(modRow);
     }
@@ -641,7 +642,8 @@ export function openTicketPreviewModal(folioData, options = {}) {
         cItems.appendChild(line);
         for (let i = 1; i < parts.length; i++) {
           const modNote = document.createElement('div');
-          modNote.className = 'ticket-80mm-item-note';
+          const isSabor = /^(Sabor|Tamaño|Presentación)\s*:/i.test(parts[i]);
+          modNote.className = `ticket-80mm-item-note ${isSabor ? 'item-variant-sabor' : 'item-extras-line'}`;
           modNote.textContent = `  > ${parts[i]}`;
           cItems.appendChild(modNote);
         }

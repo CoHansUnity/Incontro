@@ -990,11 +990,8 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
   });
 
   test('11. v115: Peso por Importe ($), limpieza de teléfono, horario 24h y NIP Cajera en entregas/cancelaciones', async ({ request }) => {
-    const loginRes = await request.post('/api/auth/login', {
-      data: { username: ADMIN_USER, password: ADMIN_PASS }
-    });
-    expect(loginRes.ok()).toBeTruthy();
-    const { accessToken: token } = await loginRes.json();
+    const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
+    expect(token).toBeTruthy();
     const authHeaders = { Authorization: `Bearer ${token}` };
 
     const tomaPin = String(Math.floor(300000 + Math.random() * 600000));
@@ -1002,7 +999,6 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       headers: authHeaders,
       data: {
         nombre: 'E2E Toma V115',
-        username: `e2etoma_v115_${Date.now()}`,
         rol: 'TomaOrdenes',
         pin: tomaPin
       }

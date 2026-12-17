@@ -1285,8 +1285,9 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       expect(folioRes.status()).toBe(201);
       const folioData = await folioRes.json();
       expect(Number(folioData.folio.subtotal)).toBe(800);
-      const dCafe = folioData.detalles.find((d) => d.descripcionLibre?.includes('KG CAFE'));
-      const dChunks = folioData.detalles.find((d) => d.descripcionLibre?.includes('KG CHUNKS'));
+      const detalles = folioData.detalles || folioData.folio?.detalles || [];
+      const dCafe = detalles.find((d) => d.descripcionLibre?.includes('KG CAFE'));
+      const dChunks = detalles.find((d) => d.descripcionLibre?.includes('KG CHUNKS'));
       expect(Number(dCafe?.importe)).toBe(300);
       expect(Number(dChunks?.importe)).toBe(500);
 

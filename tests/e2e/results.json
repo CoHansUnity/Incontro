@@ -136,12 +136,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4753,
+                      "duration": 1736,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:44:41.060Z",
+                      "startTime": "2026-12-17T04:00:38.966Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -188,12 +188,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 179,
+                      "duration": 178,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:44:47.133Z",
+                      "startTime": "2026-12-17T04:00:41.207Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -240,12 +240,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7497,
+                      "duration": 5185,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:44:47.322Z",
+                      "startTime": "2026-12-17T04:00:41.394Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -292,12 +292,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1028,
+                      "duration": 1054,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:44:54.833Z",
+                      "startTime": "2026-12-17T04:00:46.588Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -344,12 +344,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1548,
+                      "duration": 1385,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:44:55.872Z",
+                      "startTime": "2026-12-17T04:00:47.650Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -396,12 +396,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3604,
+                      "duration": 3218,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:44:57.431Z",
+                      "startTime": "2026-12-17T04:00:49.050Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -448,12 +448,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1836,
+                      "duration": 1586,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:45:01.043Z",
+                      "startTime": "2026-12-17T04:00:52.276Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -500,12 +500,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1559,
+                      "duration": 1723,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:45:02.891Z",
+                      "startTime": "2026-12-17T04:00:53.872Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -552,12 +552,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2857,
+                      "duration": 2223,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:45:04.461Z",
+                      "startTime": "2026-12-17T04:00:55.611Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -604,12 +604,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 210,
+                      "duration": 112,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:45:07.331Z",
+                      "startTime": "2026-12-17T04:00:57.847Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -656,12 +656,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1420,
+                      "duration": 986,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:45:07.553Z",
+                      "startTime": "2026-12-17T04:00:57.974Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -685,7 +685,7 @@
             },
             {
               "title": "9. v117: Orden de Folios en Operación y Auditoría de Folios en Sistema y Soporte",
-              "ok": false,
+              "ok": true,
               "tags": [],
               "tests": [
                 {
@@ -707,40 +707,13 @@
                     {
                       "workerIndex": 0,
                       "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 5499,
-                      "error": {
-                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#admin-panel-auditoria .audit-summary-card')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('#admin-panel-auditoria .audit-summary-card') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#admin-panel-auditoria .audit-summary-card')\u001b[22m\n",
-                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#admin-panel-auditoria .audit-summary-card')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('#admin-panel-auditoria .audit-summary-card') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#admin-panel-auditoria .audit-summary-card')\u001b[22m\n\n    at C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs:1013:78",
-                        "location": {
-                          "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs",
-                          "column": 78,
-                          "line": 1013
-                        },
-                        "snippet": " \u001b[90m 1011 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'#tab-admin-auditoria'\u001b[39m)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n \u001b[90m 1012 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#admin-panel-auditoria'\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m5000\u001b[39m })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 1013 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#admin-panel-auditoria .audit-summary-card'\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m5000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m      |\u001b[39m                                                                              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 1014 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 1015 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 1016 |\u001b[39m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs",
-                            "column": 78,
-                            "line": 1013
-                          },
-                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#admin-panel-auditoria .audit-summary-card')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('#admin-panel-auditoria .audit-summary-card') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#admin-panel-auditoria .audit-summary-card')\u001b[22m\n\n\n  1011 |     await page.locator('#tab-admin-auditoria').click();\n  1012 |     await expect(page.locator('#admin-panel-auditoria')).toBeVisible({ timeout: 5000 });\n> 1013 |     await expect(page.locator('#admin-panel-auditoria .audit-summary-card')).toBeVisible({ timeout: 5000 });\n       |                                                                              ^\n  1014 |   });\n  1015 | });\n  1016 |\n    at C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs:1013:78"
-                        },
-                        {
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs",
-                            "column": 82,
-                            "line": 118
-                          },
-                          "message": "Error: Errores JS (pageerror): ReferenceError: getTodayIsoLocal is not defined\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"ReferenceError: getTodayIsoLocal is not defined\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  116 |\n  117 |     await context?.close();\n> 118 |     expect.soft(pageErrors, `Errores JS (pageerror): ${pageErrors.join(' | ')}`).toEqual([]);\n      |                                                                                  ^\n  119 |     expect.soft(consoleErrors, `Errores de consola: ${consoleErrors.join(' | ')}`).toEqual([]);\n  120 |     expect.soft(serverErrors, `Respuestas HTTP 4xx/5xx inesperadas: ${serverErrors.join(' | ')}`).toEqual([]);\n  121 |   });\n    at C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs:118:82"
-                        }
-                      ],
+                      "status": "passed",
+                      "duration": 279,
+                      "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:45:08.981Z",
+                      "startTime": "2026-12-17T04:00:58.967Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -751,31 +724,10 @@
                           }
                         }
                       ],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\test-results\\admin-happy-paths-Incontro-e6b2e-Folios-en-Sistema-y-Soporte\\test-failed-1.png"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\test-results\\admin-happy-paths-Incontro-e6b2e-Folios-en-Sistema-y-Soporte\\error-context.md"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\test-results\\admin-happy-paths-Incontro-e6b2e-Folios-en-Sistema-y-Soporte\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\admin-happy-paths.spec.mjs",
-                        "column": 78,
-                        "line": 1013
-                      }
+                      "attachments": []
                     }
                   ],
-                  "status": "unexpected"
+                  "status": "expected"
                 }
               ],
               "id": "3153429987158641a7a6-4f37948ca69c66dff369",
@@ -822,15 +774,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2358,
+                      "duration": 2527,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:45:16.386Z",
+                      "startTime": "2026-12-17T04:00:59.655Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -874,15 +826,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1017,
+                      "duration": 856,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:46:20.779Z",
+                      "startTime": "2026-12-17T04:02:03.760Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -926,15 +878,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 19240,
+                      "duration": 20730,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:46:21.808Z",
+                      "startTime": "2026-12-17T04:02:04.628Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -978,15 +930,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 77449,
+                      "duration": 77077,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:46:41.058Z",
+                      "startTime": "2026-12-17T04:02:25.368Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1030,15 +982,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3558,
+                      "duration": 3743,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:47:58.519Z",
+                      "startTime": "2026-12-17T04:03:42.459Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1082,15 +1034,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5446,
+                      "duration": 5081,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:48:02.088Z",
+                      "startTime": "2026-12-17T04:03:46.213Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1134,15 +1086,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 66722,
+                      "duration": 65262,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:48:07.541Z",
+                      "startTime": "2026-12-17T04:03:51.308Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1186,15 +1138,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 76176,
+                      "duration": 75567,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:49:14.273Z",
+                      "startTime": "2026-12-17T04:04:56.580Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1238,15 +1190,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7059,
+                      "duration": 7011,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:50:30.459Z",
+                      "startTime": "2026-12-17T04:06:12.158Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1290,15 +1242,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 72832,
+                      "duration": 73199,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:50:37.530Z",
+                      "startTime": "2026-12-17T04:06:19.179Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1342,19 +1294,19 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1353,
+                      "duration": 1446,
                       "errors": [],
                       "stdout": [
                         {
-                          "text": "CORTE_X_PREVIEW_JSON: {\"id\":0,\"tipoCorte\":\"X\",\"folioInicial\":814,\"folioFinal\":827,\"totalMostrador\":353,\"totalDomicilio\":0,\"totalEfectivo\":928,\"totalTransferencia\":0,\"totalTarjeta\":45,\"totalPrecioAbierto\":500,\"foliosPagadosCount\":12,\"foliosPendientesCount\":0,\"foliosCanceladosCount\":2,\"usuario\":\"Super Usuario\",\"fechaCorte\":\"2026-12-16T21:51:51.084725-06:00\",\"notas\":null,\"ventasLiquidadasHoy\":413,\"anticiposRecibidosHoy\":0,\"liquidacionesCobradasHoy\":360,\"saldosPendientesPorCobrar\":0,\"foliosConSaldoPendienteCount\":0,\"auditoriaFolios\":{\"folioInicial\":802,\"folioFinal\":827,\"totalFoliosEmitidos\":26,\"foliosActivos\":22,\"foliosCancelados\":4,\"montoCancelado\":341,\"secuenciaIntegra\":true,\"foliosFaltantes\":[],\"foliosDelDia\":[{\"id\":640,\"consecutivo\":802,\"fechaCreacion\":\"2026-12-16T16:45:15\",\"cajera\":\"JERRY\",\"cliente\":\"Pomodoro\",\"canal\":\"Domicilio\",\"metodoPago\":\"Transferencia\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":1680,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"KG SOLETA (5000 g)\",\"cantidad\":5,\"precioUnitario\":336,\"importe\":1680}],\"cobroPor\":\"JERRY\"},{\"id\":641,\"consecutivo\":803,\"fechaCreacion\":\"2026-12-16T17:09:49\",\"cajera\":\"Natalia\",\"cliente\":\"Pomodoro\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":500,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"Soleta\",\"cantidad\":1,\"precioUnitario\":500,\"importe\":500}],\"cobroPor\":\"JERRY\"},{\"id\":642,\"consecutivo\":804,\"fechaCreacion\":\"2026-12-16T17:52:07\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":134,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BABKA\",\"cantidad\":2,\"precioUnitario\":67,\"importe\":134}],\"cobroPor\":\"JERRY\"},{\"id\":643,\"consecutivo\":805,\"fechaCreacion\":\"2026-12-16T20:12:46\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":136,\"saldoPendiente\":0,\"total\":136,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"100GR GALLETA\",\"cantidad\":4,\"precioUnitario\":34,\"importe\":136}],\"cobroPor\":\"JERRY\"},{\"id\":644,\"consecutivo\":806,\"fechaCreacion\":\"2026-12-16T20:15:46\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":90,\"saldoPendiente\":0,\"total\":90,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BAGUETTE CHIP/NAT\",\"cantidad\":5,\"precioUnitario\":18,\"importe\":90}],\"cobroPor\":\"JERRY\"},{\"id\":645,\"consecutivo\":807,\"fechaCreacion\":\"2026-12-16T20:17:38\",\"cajera\":\"JERRY\",\"cliente\":\"LUPITA\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":184.8,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA MED | Sabor: ALEMANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Queso\",\"cantidad\":1,\"precioUnitario\":231,\"importe\":231}],\"cobroPor\":\"JERRY\"},{\"id\":646,\"consecutivo\":808,\"fechaCreacion\":\"2026-12-16T20:18:03\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":85,\"saldoPendiente\":0,\"total\":85,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"SPAGUETTI BOLOGNESA\",\"cantidad\":1,\"precioUnitario\":85,\"importe\":85}],\"cobroPor\":\"JERRY\"},{\"id\":647,\"consecutivo\":809,\"fechaCreacion\":\"2026-12-16T20:18:53\",\"cajera\":\"JERRY\",\"cliente\":\"juan ramon\",\"canal\":\"Domicilio\",\"metodoPago\":\"Transferencia\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":100,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CHICHARRON C/CHILAQUILES\",\"cantidad\":1,\"precioUnitario\":100,\"importe\":100}],\"cobroPor\":\"JERRY\"},{\"id\":648,\"consecutivo\":810,\"fechaCreacion\":\"2026-12-16T20:28:23\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":336,\"saldoPendiente\":0,\"total\":336,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BARRA NIÑO COMPLETO\",\"cantidad\":1,\"precioUnitario\":336,\"importe\":336}],\"cobroPor\":\"JERRY\"},{\"id\":649,\"consecutivo\":811,\"fechaCreacion\":\"2026-12-16T20:29:12\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":336,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BARRA NIÑO COMPLETO\",\"cantidad\":1,\"precioUnitario\":336,\"importe\":336}],\"cobroPor\":\"JERRY\"},{\"id\":650,\"consecutivo\":812,\"fechaCreacion\":\"2026-12-16T20:51:34\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":231,\"total\":231,\"motivoCancelacion\":\"Duplicado\",\"autorizadoPor\":\"JERRY\",\"detalles\":[{\"descripcion\":\"PIZZA MED | Sabor: ARIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Queso\",\"cantidad\":1,\"precioUnitario\":231,\"importe\":231}],\"cobroPor\":\"JERRY\"},{\"id\":651,\"consecutivo\":813,\"fechaCreacion\":\"2026-12-16T21:45:08\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pagado\",\"anticipo\":50,\"saldoPendiente\":0,\"total\":50,\"motivoCancelacion\":\"Limpieza E2E Admin Facturas\",\"autorizadoPor\":\"E2E Cajera Facturas\",\"detalles\":[{\"descripcion\":\"CAFE FACTURA ADMIN\",\"cantidad\":1,\"precioUnitario\":50,\"importe\":50}],\"cobroPor\":\"Super Usuario\"},{\"id\":652,\"consecutivo\":814,\"fechaCreacion\":\"2026-12-16T21:46:27\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO | Nota: Sin azúcar E2E\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":653,\"consecutivo\":815,\"fechaCreacion\":\"2026-12-16T21:46:31\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":654,\"consecutivo\":816,\"fechaCreacion\":\"2026-12-16T21:46:35\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}],\"cobroPor\":\"Super Usuario\"},{\"id\":655,\"consecutivo\":817,\"fechaCreacion\":\"2026-12-16T21:46:39\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mesa\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":656,\"consecutivo\":818,\"fechaCreacion\":\"2026-12-16T21:47:46\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Uno\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":657,\"consecutivo\":819,\"fechaCreacion\":\"2026-12-16T21:47:50\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Dos\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"Super Usuario\"},{\"id\":658,\"consecutivo\":820,\"fechaCreacion\":\"2026-12-16T21:48:00\",\"cajera\":\"Super Usuario\",\"cliente\":\"Evento E2E\",\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":200,\"saldoPendiente\":0,\"total\":500,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"Pastel E2E 20 personas\",\"cantidad\":1,\"precioUnitario\":500,\"importe\":500}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":659,\"consecutivo\":821,\"fechaCreacion\":\"2026-12-16T21:48:05\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":660,\"consecutivo\":822,\"fechaCreacion\":\"2026-12-16T21:50:19\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":661,\"consecutivo\":823,\"fechaCreacion\":\"2026-12-16T21:50:25\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Reemplazada\",\"estadoPago\":\"Cancelado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":662,\"consecutivo\":824,\"fechaCreacion\":\"2026-12-16T21:50:36\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":663,\"consecutivo\":825,\"fechaCreacion\":\"2026-12-16T21:50:37\",\"cajera\":\"E2E TomaEnRuta\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pendiente\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"E2E Cajera Operativa\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":null},{\"id\":664,\"consecutivo\":826,\"fechaCreacion\":\"2026-12-16T21:51:43\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":46,\"saldoPendiente\":0,\"total\":46,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30},{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":665,\"consecutivo\":827,\"fechaCreacion\":\"2026-12-16T21:51:49\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"}]},\"turnoId\":91,\"fondoInicial\":1000,\"entradasEfectivo\":100,\"salidasEfectivo\":40,\"efectivoEsperado\":1988,\"fondoSalidaContado\":null,\"diferencia\":0,\"movimientosCaja\":[{\"id\":24,\"turnoId\":91,\"tipo\":\"Salida\",\"monto\":40,\"motivo\":\"Compra hielo E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T03:49:14.0233333\",\"clientRequestId\":\"off-1797479354009-3229\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"},{\"id\":23,\"turnoId\":91,\"tipo\":\"Entrada\",\"monto\":100,\"motivo\":\"Fondo adicional E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T03:49:10.7966667\",\"clientRequestId\":\"off-1797479350772-3276\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"}],\"pendientesDomicilioCount\":0,\"turnoEtiqueta\":null,\"totalFacturacionDescontada\":30,\"facturasPedidas\":[{\"folioId\":659,\"numeroFolioConsecutivo\":821,\"origen\":\"Mostrador\",\"monto\":30}],\"ventasPorVendedor\":[{\"usuarioId\":3,\"nombre\":\"Super Usuario\",\"rol\":\"SuperAdmin\",\"cantidadFolios\":1,\"totalVendido\":500},{\"usuarioId\":238,\"nombre\":\"E2E Cajera Operativa\",\"rol\":\"Cajera\",\"cantidadFolios\":10,\"totalVendido\":443},{\"usuarioId\":239,\"nombre\":\"E2E TomaOrdenes\",\"rol\":\"TomaOrdenes\",\"cantidadFolios\":1,\"totalVendido\":30}],\"foliosPendientesValidacion\":0,\"totalMesa\":30,\"totalProgramados\":200,\"totalFacturasExcluidas\":30,\"totalGeneralConFacturas\":613}\n"
+                          "text": "CORTE_X_PREVIEW_JSON: {\"id\":0,\"tipoCorte\":\"X\",\"folioInicial\":850,\"folioFinal\":863,\"totalMostrador\":353,\"totalDomicilio\":0,\"totalEfectivo\":928,\"totalTransferencia\":0,\"totalTarjeta\":45,\"totalPrecioAbierto\":500,\"foliosPagadosCount\":12,\"foliosPendientesCount\":0,\"foliosCanceladosCount\":2,\"usuario\":\"Super Usuario\",\"fechaCorte\":\"2026-12-16T22:07:33.1355497-06:00\",\"notas\":null,\"ventasLiquidadasHoy\":413,\"anticiposRecibidosHoy\":0,\"liquidacionesCobradasHoy\":360,\"saldosPendientesPorCobrar\":0,\"foliosConSaldoPendienteCount\":0,\"auditoriaFolios\":{\"folioInicial\":802,\"folioFinal\":863,\"totalFoliosEmitidos\":26,\"foliosActivos\":22,\"foliosCancelados\":4,\"montoCancelado\":341,\"secuenciaIntegra\":false,\"foliosFaltantes\":[813,814,815,816,817,818,819,820,821,822,823,824,825,826,827,828,829,830,831,832,833,834,835,836,837,838,839,840,841,842,843,844,845,846,847,848],\"foliosDelDia\":[{\"id\":640,\"consecutivo\":802,\"fechaCreacion\":\"2026-12-16T16:45:15\",\"cajera\":\"JERRY\",\"cliente\":\"Pomodoro\",\"canal\":\"Domicilio\",\"metodoPago\":\"Transferencia\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":1680,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"KG SOLETA (5000 g)\",\"cantidad\":5,\"precioUnitario\":336,\"importe\":1680}],\"cobroPor\":\"JERRY\"},{\"id\":641,\"consecutivo\":803,\"fechaCreacion\":\"2026-12-16T17:09:49\",\"cajera\":\"Natalia\",\"cliente\":\"Pomodoro\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":500,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"Soleta\",\"cantidad\":1,\"precioUnitario\":500,\"importe\":500}],\"cobroPor\":\"JERRY\"},{\"id\":642,\"consecutivo\":804,\"fechaCreacion\":\"2026-12-16T17:52:07\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":134,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BABKA\",\"cantidad\":2,\"precioUnitario\":67,\"importe\":134}],\"cobroPor\":\"JERRY\"},{\"id\":643,\"consecutivo\":805,\"fechaCreacion\":\"2026-12-16T20:12:46\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":136,\"saldoPendiente\":0,\"total\":136,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"100GR GALLETA\",\"cantidad\":4,\"precioUnitario\":34,\"importe\":136}],\"cobroPor\":\"JERRY\"},{\"id\":644,\"consecutivo\":806,\"fechaCreacion\":\"2026-12-16T20:15:46\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":90,\"saldoPendiente\":0,\"total\":90,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BAGUETTE CHIP/NAT\",\"cantidad\":5,\"precioUnitario\":18,\"importe\":90}],\"cobroPor\":\"JERRY\"},{\"id\":645,\"consecutivo\":807,\"fechaCreacion\":\"2026-12-16T20:17:38\",\"cajera\":\"JERRY\",\"cliente\":\"LUPITA\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":184.8,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA MED | Sabor: ALEMANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Queso\",\"cantidad\":1,\"precioUnitario\":231,\"importe\":231}],\"cobroPor\":\"JERRY\"},{\"id\":646,\"consecutivo\":808,\"fechaCreacion\":\"2026-12-16T20:18:03\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":85,\"saldoPendiente\":0,\"total\":85,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"SPAGUETTI BOLOGNESA\",\"cantidad\":1,\"precioUnitario\":85,\"importe\":85}],\"cobroPor\":\"JERRY\"},{\"id\":647,\"consecutivo\":809,\"fechaCreacion\":\"2026-12-16T20:18:53\",\"cajera\":\"JERRY\",\"cliente\":\"juan ramon\",\"canal\":\"Domicilio\",\"metodoPago\":\"Transferencia\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":100,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CHICHARRON C/CHILAQUILES\",\"cantidad\":1,\"precioUnitario\":100,\"importe\":100}],\"cobroPor\":\"JERRY\"},{\"id\":648,\"consecutivo\":810,\"fechaCreacion\":\"2026-12-16T20:28:23\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":336,\"saldoPendiente\":0,\"total\":336,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BARRA NIÑO COMPLETO\",\"cantidad\":1,\"precioUnitario\":336,\"importe\":336}],\"cobroPor\":\"JERRY\"},{\"id\":649,\"consecutivo\":811,\"fechaCreacion\":\"2026-12-16T20:29:12\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":336,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BARRA NIÑO COMPLETO\",\"cantidad\":1,\"precioUnitario\":336,\"importe\":336}],\"cobroPor\":\"JERRY\"},{\"id\":650,\"consecutivo\":812,\"fechaCreacion\":\"2026-12-16T20:51:34\",\"cajera\":\"JERRY\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Cancelado\",\"anticipo\":0,\"saldoPendiente\":231,\"total\":231,\"motivoCancelacion\":\"Duplicado\",\"autorizadoPor\":\"JERRY\",\"detalles\":[{\"descripcion\":\"PIZZA MED | Sabor: ARIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Queso\",\"cantidad\":1,\"precioUnitario\":231,\"importe\":231}],\"cobroPor\":\"JERRY\"},{\"id\":651,\"consecutivo\":849,\"fechaCreacion\":\"2026-12-16T22:00:58\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pagado\",\"anticipo\":50,\"saldoPendiente\":0,\"total\":50,\"motivoCancelacion\":\"Limpieza E2E Admin Facturas\",\"autorizadoPor\":\"E2E Cajera Facturas\",\"detalles\":[{\"descripcion\":\"CAFE FACTURA ADMIN\",\"cantidad\":1,\"precioUnitario\":50,\"importe\":50}],\"cobroPor\":\"Super Usuario\"},{\"id\":652,\"consecutivo\":850,\"fechaCreacion\":\"2026-12-16T22:02:10\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO | Nota: Sin azúcar E2E\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":653,\"consecutivo\":851,\"fechaCreacion\":\"2026-12-16T22:02:14\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":654,\"consecutivo\":852,\"fechaCreacion\":\"2026-12-16T22:02:19\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}],\"cobroPor\":\"Super Usuario\"},{\"id\":655,\"consecutivo\":853,\"fechaCreacion\":\"2026-12-16T22:02:23\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mesa\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":656,\"consecutivo\":854,\"fechaCreacion\":\"2026-12-16T22:03:30\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Uno\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":657,\"consecutivo\":855,\"fechaCreacion\":\"2026-12-16T22:03:35\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Dos\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"Super Usuario\"},{\"id\":658,\"consecutivo\":856,\"fechaCreacion\":\"2026-12-16T22:03:44\",\"cajera\":\"Super Usuario\",\"cliente\":\"Evento E2E\",\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":200,\"saldoPendiente\":0,\"total\":500,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"Pastel E2E 20 personas\",\"cantidad\":1,\"precioUnitario\":500,\"importe\":500}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":659,\"consecutivo\":857,\"fechaCreacion\":\"2026-12-16T22:03:49\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":660,\"consecutivo\":858,\"fechaCreacion\":\"2026-12-16T22:06:01\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":661,\"consecutivo\":859,\"fechaCreacion\":\"2026-12-16T22:06:07\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Reemplazada\",\"estadoPago\":\"Cancelado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":662,\"consecutivo\":860,\"fechaCreacion\":\"2026-12-16T22:06:18\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":663,\"consecutivo\":861,\"fechaCreacion\":\"2026-12-16T22:06:19\",\"cajera\":\"E2E TomaEnRuta\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pendiente\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"E2E Cajera Operativa\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":null},{\"id\":664,\"consecutivo\":862,\"fechaCreacion\":\"2026-12-16T22:07:25\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":46,\"saldoPendiente\":0,\"total\":46,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30},{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":665,\"consecutivo\":863,\"fechaCreacion\":\"2026-12-16T22:07:31\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"}]},\"turnoId\":100,\"fondoInicial\":1000,\"entradasEfectivo\":100,\"salidasEfectivo\":40,\"efectivoEsperado\":1988,\"fondoSalidaContado\":null,\"diferencia\":0,\"movimientosCaja\":[{\"id\":24,\"turnoId\":100,\"tipo\":\"Salida\",\"monto\":40,\"motivo\":\"Compra hielo E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T04:04:56.3333333\",\"clientRequestId\":\"off-1797480296323-9529\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"},{\"id\":23,\"turnoId\":100,\"tipo\":\"Entrada\",\"monto\":100,\"motivo\":\"Fondo adicional E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T04:04:54.7233333\",\"clientRequestId\":\"off-1797480294718-7679\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"}],\"pendientesDomicilioCount\":0,\"turnoEtiqueta\":null,\"totalFacturacionDescontada\":30,\"facturasPedidas\":[{\"folioId\":659,\"numeroFolioConsecutivo\":857,\"origen\":\"Mostrador\",\"monto\":30}],\"ventasPorVendedor\":[{\"usuarioId\":3,\"nombre\":\"Super Usuario\",\"rol\":\"SuperAdmin\",\"cantidadFolios\":1,\"totalVendido\":500},{\"usuarioId\":238,\"nombre\":\"E2E Cajera Operativa\",\"rol\":\"Cajera\",\"cantidadFolios\":10,\"totalVendido\":443},{\"usuarioId\":239,\"nombre\":\"E2E TomaOrdenes\",\"rol\":\"TomaOrdenes\",\"cantidadFolios\":1,\"totalVendido\":30}],\"foliosPendientesValidacion\":0,\"totalMesa\":30,\"totalProgramados\":200,\"totalFacturasExcluidas\":30,\"totalGeneralConFacturas\":613}\n"
                         }
                       ],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:51:50.370Z",
+                      "startTime": "2026-12-17T04:07:32.384Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1398,15 +1350,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2559,
+                      "duration": 2423,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:51:51.731Z",
+                      "startTime": "2026-12-17T04:07:33.835Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1450,15 +1402,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1882,
+                      "duration": 1874,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:51:54.297Z",
+                      "startTime": "2026-12-17T04:07:36.268Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1502,15 +1454,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5156,
+                      "duration": 4896,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:51:56.186Z",
+                      "startTime": "2026-12-17T04:07:38.157Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1554,15 +1506,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1866,
+                      "duration": 1623,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:52:01.352Z",
+                      "startTime": "2026-12-17T04:07:43.063Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1586,7 +1538,7 @@
             },
             {
               "title": "13. v117: Pesaje Por Importe ($) exacto ($300 KG CAFE / $500 KG CHUNKS) y leyenda NIP en Entregar Folio",
-              "ok": false,
+              "ok": true,
               "tags": [],
               "tests": [
                 {
@@ -1606,34 +1558,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
+                      "workerIndex": 0,
                       "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 6863,
-                      "error": {
-                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#peso-modal')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('#peso-modal') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#peso-modal')\u001b[22m\n",
-                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#peso-modal')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('#peso-modal') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#peso-modal')\u001b[22m\n\n    at C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs:1257:49",
-                        "location": {
-                          "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                          "column": 49,
-                          "line": 1257
-                        },
-                        "snippet": " \u001b[90m 1255 |\u001b[39m       \u001b[36mawait\u001b[39m expect(cafeCard)\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m10000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 1256 |\u001b[39m       \u001b[36mawait\u001b[39m cafeCard\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 1257 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#peso-modal'\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m5000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m      |\u001b[39m                                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 1258 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'#peso-mode-monto'\u001b[39m)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n \u001b[90m 1259 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'#peso-custom-input'\u001b[39m)\u001b[33m.\u001b[39mfill(\u001b[32m'300'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 1260 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'#btn-confirm-peso-modal'\u001b[39m)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                            "column": 49,
-                            "line": 1257
-                          },
-                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#peso-modal')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('#peso-modal') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#peso-modal')\u001b[22m\n\n\n  1255 |       await expect(cafeCard).toBeVisible({ timeout: 10000 });\n  1256 |       await cafeCard.click();\n> 1257 |       await expect(page.locator('#peso-modal')).toBeVisible({ timeout: 5000 });\n       |                                                 ^\n  1258 |       await page.locator('#peso-mode-monto').click();\n  1259 |       await page.locator('#peso-custom-input').fill('300');\n  1260 |       await page.locator('#btn-confirm-peso-modal').click();\n    at C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs:1257:49"
-                        }
-                      ],
+                      "status": "passed",
+                      "duration": 4950,
+                      "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T03:52:03.233Z",
+                      "startTime": "2026-12-17T04:07:44.693Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1644,31 +1577,10 @@
                           }
                         }
                       ],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\test-results\\happy-paths-Incontro-POS-v-8d6a9-yenda-NIP-en-Entregar-Folio\\test-failed-1.png"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\test-results\\happy-paths-Incontro-POS-v-8d6a9-yenda-NIP-en-Entregar-Folio\\error-context.md"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\test-results\\happy-paths-Incontro-POS-v-8d6a9-yenda-NIP-en-Entregar-Folio\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "C:\\Users\\Administrator\\Documents\\Incontro\\tests\\e2e\\happy-paths.spec.mjs",
-                        "column": 49,
-                        "line": 1257
-                      }
+                      "attachments": []
                     }
                   ],
-                  "status": "unexpected"
+                  "status": "expected"
                 }
               ],
               "id": "a5215cc124dc8a5c5109-52317f0881937ff2057c",
@@ -1683,11 +1595,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-17T03:44:38.882Z",
-    "duration": 451468.582,
-    "expected": 26,
+    "startTime": "2026-12-17T04:00:37.211Z",
+    "duration": 432715.939,
+    "expected": 28,
     "skipped": 0,
-    "unexpected": 2,
+    "unexpected": 0,
     "flaky": 0
   }
 }

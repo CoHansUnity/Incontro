@@ -1,4 +1,4 @@
-import { validateOperatorPin } from '../services/pinAuthService.js?v=116';
+import { validateOperatorPin } from '../services/pinAuthService.js?v=117';
 
 let modalLoaded = false;
 

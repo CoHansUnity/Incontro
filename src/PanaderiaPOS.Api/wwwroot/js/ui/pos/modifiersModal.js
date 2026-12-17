@@ -390,15 +390,22 @@ export function createModifiersModal({
   document.getElementById('btn-cancel-peso-modal')?.addEventListener('click', () => pesoModal?.close());
   pesoModal?.addEventListener('click', (e) => { if (e.target === pesoModal) pesoModal.close(); });
   btnConfirmPesoModal?.addEventListener('click', () => {
-    const { grams, kg } = computePesoValues();
+    const { grams, kg, amount } = computePesoValues();
     if (grams <= 0) return;
+    const isModoImporte = pesoInputMode === 'monto';
+    const exactAmt = isModoImporte ? Number(amount.toFixed(2)) : null;
     if (pesoEditCartIndex !== null) {
-      cart.updateWeightGrams(pesoEditCartIndex, grams);
+      cart.updateWeightGrams(pesoEditCartIndex, grams, {
+        modoImporte: isModoImporte,
+        importeExacto: exactAmt
+      });
     } else if (pesoTargetProd) {
       cart.addCatalogProduct(pesoTargetProd, {
         cantidad: kg,
         isWeightItem: true,
         gramos: grams,
+        modoImporte: isModoImporte,
+        importeExacto: exactAmt,
         descripcionLibre: `${pesoTargetProd.nombre} (${grams} g)`
       });
     }

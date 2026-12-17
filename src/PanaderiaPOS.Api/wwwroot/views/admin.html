@@ -64,23 +64,44 @@
               </span>
             </button>
 
-            <button id="tab-admin-cancelaciones" type="button" class="admin-nav-btn">
-              <span class="admin-nav-btn-left">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M15 9l-6 6M9 9l6 6" />
-                </svg>
-                <span>Historial de Cancelaciones</span>
-              </span>
-            </button>
-
             <button id="tab-admin-facturas" type="button" class="admin-nav-btn">
               <span class="admin-nav-btn-left">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M6 2h9l5 5v15H6z" />
                   <path d="M14 2v6h6M9 13h6M9 17h4" />
                 </svg>
-                <span>Facturas</span>
+                <span>Folios a facturar</span>
+              </span>
+            </button>
+
+            <button id="tab-admin-pedidos-folios" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                  <rect x="9" y="3" width="6" height="4" rx="1" />
+                  <path d="M9 12h6M9 16h4" />
+                </svg>
+                <span>Folios para pedidos</span>
+              </span>
+            </button>
+
+            <button id="tab-admin-cancelaciones" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M15 9l-6 6M9 9l6 6" />
+                </svg>
+                <span>Folios cancelados</span>
+              </span>
+            </button>
+
+            <button id="tab-admin-no-capturados" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 8v4M12 16h.01" />
+                </svg>
+                <span>Folios no capturados</span>
               </span>
             </button>
 
@@ -130,6 +151,16 @@
               </span>
             </button>
 
+            <button id="tab-admin-auditoria" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>Auditoría de Folios</span>
+              </span>
+            </button>
+
             <button id="tab-admin-soporte" type="button" class="admin-nav-btn">
               <span class="admin-nav-btn-left">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -170,58 +201,15 @@
         </div>
       </div>
 
-      <div class="dash-top-grid">
-        <article class="dash-card">
-          <div class="dash-card-header">
-            <div>
-              <h3 class="dash-card-title">Ventas por Horario / Periodo</h3>
-              <p class="dash-card-sub">Comparativo Mostrador vs Domicilio</p>
-            </div>
-            <div class="chart-legend">
-              <span class="chart-legend-item"><span class="chart-swatch" style="background-color:#243127"></span>Mostrador</span>
-              <span class="chart-legend-item"><span class="chart-swatch" style="background-color:#b08245"></span>Domicilio</span>
-              <span class="chart-legend-item"><span class="chart-swatch" style="background-color:#6e7b44"></span>Total</span>
-            </div>
-          </div>
-          <div id="dash-line-chart" class="svg-chart-wrap"></div>
-        </article>
-
-        <article class="dash-card">
-          <div class="dash-card-header">
-            <div>
-              <h3 class="dash-card-title">Ingresos Totales</h3>
-              <p id="dash-ingresos-delta" class="dash-card-sub">Comparando vs periodo previo</p>
-            </div>
-          </div>
-          <div id="dash-donut-chart" class="donut-wrap"></div>
-        </article>
-
-        <div class="dash-kpi-stack">
-          <article class="dash-kpi-card">
-            <div class="dash-kpi-label">Total de Órdenes</div>
-            <div class="dash-kpi-row">
-              <span id="kpi-ordenes-val" class="dash-kpi-value">0</span>
-              <span id="kpi-ordenes-delta" class="dash-delta-pill flat">0%</span>
-            </div>
-            <div class="dash-progress-track">
-              <div id="kpi-ordenes-bar" class="dash-progress-fill" style="width:0%"></div>
-            </div>
-          </article>
-
-          <article class="dash-kpi-card">
-            <div class="dash-kpi-label">Ticket Promedio</div>
-            <div class="dash-kpi-row">
-              <span id="kpi-ticket-val" class="dash-kpi-value">$0.00</span>
-              <span id="kpi-ticket-delta" class="dash-delta-pill flat">0%</span>
-            </div>
-            <div class="dash-progress-track">
-              <div id="kpi-ticket-bar" class="dash-progress-fill" style="width:0%"></div>
-            </div>
-          </article>
-        </div>
-      </div>
-
       <div class="dash-bottom-grid">
+        <article class="dash-kpi-card">
+          <div class="dash-kpi-label">Ingresos Totales</div>
+          <div class="dash-kpi-row">
+            <span id="kpi-ventas-val" class="dash-kpi-value">$0.00</span>
+          </div>
+          <p id="dash-ingresos-delta" class="dash-card-sub">Comparando vs periodo previo</p>
+        </article>
+
         <article class="dash-card">
           <div class="dash-card-header">
             <div>
@@ -230,16 +218,6 @@
             </div>
           </div>
           <div id="dash-top-employees" class="dash-rank-list"></div>
-        </article>
-
-        <article class="dash-card">
-          <div class="dash-card-header">
-            <div>
-              <h3 class="dash-card-title">Productos Más Vendidos</h3>
-              <p class="dash-card-sub">Top 6 por piezas y monto</p>
-            </div>
-          </div>
-          <div id="dash-top-products" class="dash-rank-list"></div>
         </article>
       </div>
     </section>
@@ -355,6 +333,9 @@
     <article id="admin-panel-reportes" class="dash-card hidden"></article>
     <article id="admin-panel-cancelaciones" class="dash-card hidden"></article>
     <article id="admin-panel-facturas" class="dash-card hidden"></article>
+    <article id="admin-panel-pedidos-folios" class="dash-card hidden"></article>
+    <article id="admin-panel-no-capturados" class="dash-card hidden"></article>
+    <article id="admin-panel-auditoria" class="dash-card hidden"></article>
     <article id="admin-panel-soporte" class="dash-card hidden"></article>
     <article id="admin-panel-terminales" class="sa-section-card hidden"></article>
     <article id="admin-panel-impresoras" class="dash-card hidden"></article>

@@ -25,6 +25,9 @@ export class CartManager {
       return;
     }
 
+    const isModoImporte = Boolean(options?.modoImporte) && Number(options?.importeExacto || 0) > 0;
+    const exactAmt = isModoImporte ? Number(Number(options.importeExacto).toFixed(2)) : null;
+
     this.items.push({
       productoId: prod.id,
       productoNombre: prod.nombre,
@@ -35,10 +38,12 @@ export class CartManager {
       destinoImpresion: prod.destinoImpresion || 'Cocina',
       cantidad: qty,
       precioUnitario: unitPrice,
-      importe: Number((qty * unitPrice).toFixed(2)),
+      importe: isModoImporte ? exactAmt : Number((qty * unitPrice).toFixed(2)),
       esPrecioAbierto: Boolean(prod.esPrecioAbierto),
       isWeightItem,
       gramos: options?.gramos || null,
+      modoImporte: isModoImporte,
+      importeExacto: exactAmt,
       icono: prod.icono || null
     });
   }
@@ -71,15 +76,19 @@ export class CartManager {
     item.importe = Number((item.cantidad * item.precioUnitario).toFixed(2));
   }
 
-  updateWeightGrams(index, gramos) {
+  updateWeightGrams(index, gramos, options = {}) {
     const item = this.items[index];
     if (!item) return;
     const g = Math.max(1, Math.round(Number(gramos) || 0));
     const kg = Math.round((g / 1000) * 1000) / 1000;
+    const isModoImporte = Boolean(options?.modoImporte) && Number(options?.importeExacto || 0) > 0;
+    const exactAmt = isModoImporte ? Number(Number(options.importeExacto).toFixed(2)) : null;
     item.gramos = g;
     item.isWeightItem = true;
     item.cantidad = kg;
-    item.importe = Number((kg * item.precioUnitario).toFixed(2));
+    item.modoImporte = isModoImporte;
+    item.importeExacto = exactAmt;
+    item.importe = isModoImporte ? exactAmt : Number((kg * item.precioUnitario).toFixed(2));
     const baseParts = String(item.descripcionLibre || item.productoNombre || '')
       .split(' | ')
       .map((s) => s.trim())

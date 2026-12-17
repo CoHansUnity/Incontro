@@ -1233,4 +1233,78 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       }).catch(() => {});
     }
   });
+
+  test('13. v117: Pesaje Por Importe ($) exacto ($300 KG CAFE / $500 KG CHUNKS) y leyenda NIP en Entregar Folio', async ({ request }) => {
+    const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
+    expect(token).toBeTruthy();
+    const authHeaders = { Authorization: `Bearer ${token}` };
+
+    await request.post('/api/caja/abrir', {
+      headers: authHeaders,
+      data: { fondoInicial: 500, notas: 'Apertura E2E v117' }
+    }).catch(() => {});
+
+    try {
+      await page.goto('/');
+      await expect(page.locator('#nav-pos')).toBeVisible({ timeout: 10000 });
+      await page.locator('#nav-pos').click();
+
+      // 1. KG CAFE por importe exacto $300.00
+      await page.locator('#pos-search-input').fill('KG CAFE');
+      const cafeCard = page.locator('#pos-product-grid button', { hasText: 'KG CAFE' }).first();
+      await expect(cafeCard).toBeVisible({ timeout: 10000 });
+      await cafeCard.click();
+      await expect(page.locator('#peso-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('#peso-mode-monto').click();
+      await page.locator('#peso-custom-input').fill('300');
+      await page.locator('#btn-confirm-peso-modal').click();
+      await expect(page.locator('#pos-cart-items')).toContainText('$300.00');
+
+      // 2. KG CHUNKS por importe exacto $500.00
+      await page.locator('#pos-search-input').fill('KG CHUNKS');
+      const chunksCard = page.locator('#pos-product-grid button', { hasText: 'KG CHUNKS' }).first();
+      await expect(chunksCard).toBeVisible({ timeout: 10000 });
+      await chunksCard.click();
+      await expect(page.locator('#peso-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('#peso-mode-monto').click();
+      await page.locator('#peso-custom-input').fill('500');
+      await page.locator('#btn-confirm-peso-modal').click();
+      await expect(page.locator('#pos-total-val')).toContainText('$800.00');
+
+      // 3. Cobrar y verificar que backend guarde exactos $300.00 y $500.00 (subtotal $800.00)
+      await page.locator('#btn-pos-cobrar').click();
+      await expect(page.locator('#checkout-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('.checkout-type-card[data-tipo="Mostrador"]').click();
+      await page.locator('#checkout-pin-input').fill(e2eCashierPin);
+      await page.locator('.checkout-pay-method[data-method="Efectivo"]').click();
+
+      const [folioRes] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/api/folios') && r.request().method() === 'POST'),
+        page.locator('#btn-checkout-confirm').click()
+      ]);
+      expect(folioRes.status()).toBe(201);
+      const folioData = await folioRes.json();
+      expect(Number(folioData.folio.subtotal)).toBe(800);
+      const dCafe = folioData.detalles.find((d) => d.descripcionLibre?.includes('KG CAFE'));
+      const dChunks = folioData.detalles.find((d) => d.descripcionLibre?.includes('KG CHUNKS'));
+      expect(Number(dCafe?.importe)).toBe(300);
+      expect(Number(dChunks?.importe)).toBe(500);
+
+      // 4. Verificar leyenda NIP en Entregar Folio
+      const modalTicketClose = page.locator('#ticket-preview-modal #btn-close-ticket-preview');
+      if (await modalTicketClose.isVisible().catch(() => false)) {
+        await modalTicketClose.click();
+      }
+      await page.locator('#btn-pos-entregar').click();
+      await expect(page.locator('#entregar-folio-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('#entregar-folio-input').fill(String(folioData.folio.numeroFolioConsecutivo));
+      await expect(page.locator('#entregar-folio-modal')).toContainText('Confirmar Entrega Ahora (requiere NIP)', { timeout: 5000 });
+      await page.locator('#btn-close-entregar-folio').click();
+    } finally {
+      await request.post('/api/cortes/ejecutar', {
+        headers: authHeaders,
+        data: { tipoCorte: 'Z', notas: 'Cierre E2E v117', fondoSalidaContado: 0 }
+      }).catch(() => {});
+    }
+  });
 });

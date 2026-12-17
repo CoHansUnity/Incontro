@@ -4,7 +4,8 @@ public sealed record FolioDetalleInput(
     int? ProductoId,
     string? DescripcionLibre,
     decimal Cantidad,
-    decimal PrecioUnitario);
+    decimal PrecioUnitario,
+    decimal? ImporteExacto = null);
 
 public sealed record CreateFolioRequest(
     string? ClienteUuid,
@@ -183,7 +184,8 @@ public sealed record FolioDetalleDto(
     string? DescripcionLibre,
     decimal Cantidad,
     decimal PrecioUnitario,
-    decimal Importe);
+    decimal Importe,
+    decimal? ImporteExacto = null);
 
 public sealed record FolioDto(
     int Id,

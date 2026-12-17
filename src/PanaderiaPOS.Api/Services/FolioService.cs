@@ -101,7 +101,7 @@ public sealed class FolioService
                 if (!hasLineNote && (string.IsNullOrWhiteSpace(req.Notas) || req.Notas.Trim().Length < 3))
                     throw new ArgumentException("Debes indicar en la nota de cocina qué ingrediente extra se cobró.");
             }
-            rawSubtotal += Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+            rawSubtotal += ResolveLineImporte(line);
         }
 
         decimal pctDesc = req.PorcentajeDescuento is > 0m and <= 100m ? req.PorcentajeDescuento.Value : 0m;
@@ -1089,7 +1089,7 @@ public sealed class FolioService
                 {
                     if (line.Cantidad <= 0 || line.PrecioUnitario < 0)
                         throw new ArgumentException("Cantidad debe ser > 0 y PrecioUnitario >= 0.");
-                    subtotal += Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+                    subtotal += ResolveLineImporte(line);
                 }
 
                 await using (var delCmd = new SqlCommand("DELETE FROM [pos].[FolioDetalles] WHERE [FolioId] = @FolioId;", conn, tx))
@@ -2386,6 +2386,22 @@ public sealed class FolioService
         return await LoadFolioByIdAsync(conn, tx, Convert.ToInt32(idObj), ct);
     }
 
+    private static decimal ResolveLineImporte(FolioDetalleInput line)
+    {
+        decimal calc = Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+        if (line.ImporteExacto is > 0m)
+        {
+            decimal exact = Math.Round(line.ImporteExacto.Value, 2, MidpointRounding.AwayFromZero);
+            decimal maxTol = Math.Max(1.00m, Math.Ceiling(line.PrecioUnitario / 1000m));
+            if (Math.Abs(exact - calc) <= maxTol)
+            {
+                return exact;
+            }
+            throw new ArgumentException($"ImporteExacto (${exact:0.00}) excede el margen de redondeo (±${maxTol:0.00}).");
+        }
+        return calc;
+    }
+
     private static async Task InsertDetallesAsync(
         SqlConnection conn,
         SqlTransaction tx,
@@ -2394,13 +2410,16 @@ public sealed class FolioService
         CancellationToken ct)
     {
         const string sql = """
-            INSERT INTO [pos].[FolioDetalles] ([FolioId], [ProductoId], [DescripcionLibre], [Cantidad], [PrecioUnitario], [Importe])
-            VALUES (@FolioId, @ProductoId, @DescripcionLibre, @Cantidad, @PrecioUnitario, @Importe);
+            INSERT INTO [pos].[FolioDetalles] ([FolioId], [ProductoId], [DescripcionLibre], [Cantidad], [PrecioUnitario], [Importe], [ImporteExacto])
+            VALUES (@FolioId, @ProductoId, @DescripcionLibre, @Cantidad, @PrecioUnitario, @Importe, @ImporteExacto);
             """;
 
         foreach (FolioDetalleInput line in lines)
         {
-            decimal importe = Math.Round(line.Cantidad * line.PrecioUnitario, 2, MidpointRounding.AwayFromZero);
+            decimal importe = ResolveLineImporte(line);
+            decimal? importeExacto = line.ImporteExacto is > 0m
+                ? Math.Round(line.ImporteExacto.Value, 2, MidpointRounding.AwayFromZero)
+                : null;
             await using var cmd = new SqlCommand(sql, conn, tx);
             cmd.Parameters.AddWithValue("@FolioId", folioId);
             cmd.Parameters.AddWithValue("@ProductoId", (object?)line.ProductoId ?? DBNull.Value);
@@ -2408,6 +2427,7 @@ public sealed class FolioService
             cmd.Parameters.AddWithValue("@Cantidad", line.Cantidad);
             cmd.Parameters.AddWithValue("@PrecioUnitario", line.PrecioUnitario);
             cmd.Parameters.AddWithValue("@Importe", importe);
+            cmd.Parameters.AddWithValue("@ImporteExacto", (object?)importeExacto ?? DBNull.Value);
             await cmd.ExecuteNonQueryAsync(ct);
         }
     }
@@ -2559,7 +2579,7 @@ public sealed class FolioService
 
         const string detSql = """
             SELECT d.[Id], d.[FolioId], d.[ProductoId], p.[Nombre], c.[DestinoImpresion],
-                   d.[DescripcionLibre], d.[Cantidad], d.[PrecioUnitario], d.[Importe]
+                   d.[DescripcionLibre], d.[Cantidad], d.[PrecioUnitario], d.[Importe], d.[ImporteExacto]
             FROM [pos].[FolioDetalles] d
             LEFT JOIN [pos].[Productos] p ON p.[Id] = d.[ProductoId]
             LEFT JOIN [pos].[Categorias] c ON c.[Id] = p.[CategoriaId]
@@ -2583,7 +2603,8 @@ public sealed class FolioService
                     r.IsDBNull(5) ? null : r.GetString(5),
                     r.GetDecimal(6),
                     r.GetDecimal(7),
-                    r.GetDecimal(8)));
+                    r.GetDecimal(8),
+                    r.IsDBNull(9) ? null : r.GetDecimal(9)));
             }
         }
 

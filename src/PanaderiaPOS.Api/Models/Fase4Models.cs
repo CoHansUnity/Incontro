@@ -21,7 +21,8 @@ public sealed record FolioAuditoriaItemDto(
     decimal Total,
     string? MotivoCancelacion,
     string? AutorizadoPor,
-    IReadOnlyList<FolioDetalleAuditoriaDto> Detalles);
+    IReadOnlyList<FolioDetalleAuditoriaDto> Detalles,
+    string? CobroPor = null);
 
 public sealed record AuditoriaFoliosRangoDto(
     int? FolioInicial,

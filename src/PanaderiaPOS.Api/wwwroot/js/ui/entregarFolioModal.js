@@ -1,6 +1,6 @@
-import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=116';
-import { requestOperatorPin } from './pinPadModal.js?v=116';
-import { showToast } from './toast.js?v=116';
+import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=117';
+import { requestOperatorPin } from './pinPadModal.js?v=117';
+import { showToast } from './toast.js?v=117';
 
 function formatMxn(v) {
   return `$${Number(v || 0).toFixed(2)}`;
@@ -136,7 +136,7 @@ function ensureDialog() {
       const btnConfirm = document.createElement('button');
       btnConfirm.type = 'button';
       btnConfirm.className = 'btn btn-primary btn-auto btn-confirm-exec';
-      btnConfirm.textContent = '✓ Confirmar Entrega Ahora';
+      btnConfirm.textContent = '✓ Confirmar Entrega Ahora (requiere NIP)';
       btnConfirm.addEventListener('click', async () => {
         const pinRes = await requestOperatorPin({
           titulo: 'NIP de Cajera para Entrega',
@@ -157,10 +157,14 @@ function ensureDialog() {
         } catch (err) {
           showToast(err?.message || 'No se pudo confirmar la entrega.', 'error');
           btnConfirm.disabled = false;
-          btnConfirm.textContent = '✓ Confirmar Entrega Ahora';
+          btnConfirm.textContent = '✓ Confirmar Entrega Ahora (requiere NIP)';
         }
       });
-      resultBox.appendChild(btnConfirm);
+      const nipHint = document.createElement('p');
+      nipHint.className = 'card-subtitle';
+      nipHint.style.marginTop = '6px';
+      nipHint.textContent = 'Al pulsar se solicitará NIP de Cajera o Administrador.';
+      resultBox.append(btnConfirm, nipHint);
     }
   }
 

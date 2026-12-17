@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js?v=116';
+import { logoutSession } from '../api/authApi.js?v=117';
 import {
   createProducto,
   downloadCurrentCatalogExcel,
@@ -7,25 +7,26 @@ import {
   importExcelFile,
   updateCategoriaOrden,
   updateProducto
-} from '../api/catalogoApi.js?v=116';
-import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=116';
-import { uiModal } from './uiModal.js?v=116';
-import { apiRequest } from '../api/httpClient.js?v=116';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=116';
-import { mountAdminClientesPanel } from './clientesView.js?v=116';
-import { mountAdminCortesPanel } from './cortesView.js?v=116';
-import { renderRevenueDonutChart, renderSalesLineChart } from './dashboardCharts.js?v=116';
-import { mountMovimientosView } from './movimientosView.js?v=116';
-import { mountSoporteView } from './soporteView.js?v=116';
-import { mountTerminalesSection } from './terminalesSection.js?v=116';
-import { mountImpresorasSection } from './impresorasSection.js?v=116';
-import { mountReportesAdminPanel } from './reportesView.js?v=116';
-import { mountCancelacionesAdminPanel } from './admin/cancelacionesAdminView.js?v=116';
-import { mountFacturasAdminPanel } from './admin/facturasAdminView.js?v=116';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=116';
-import { showToast } from './toast.js?v=116';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=116';
-import { createTablePagination } from '../utils/tablePagination.js?v=116';
+} from '../api/catalogoApi.js?v=117';
+import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=117';
+import { uiModal } from './uiModal.js?v=117';
+import { apiRequest } from '../api/httpClient.js?v=117';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=117';
+import { mountAdminClientesPanel } from './clientesView.js?v=117';
+import { mountAdminCortesPanel, mountAuditoriaFoliosAdminPanel } from './cortesView.js?v=117';
+import { mountMovimientosView } from './movimientosView.js?v=117';
+import { mountSoporteView } from './soporteView.js?v=117';
+import { mountTerminalesSection } from './terminalesSection.js?v=117';
+import { mountImpresorasSection } from './impresorasSection.js?v=117';
+import { mountReportesAdminPanel } from './reportesView.js?v=117';
+import { mountCancelacionesAdminPanel } from './admin/cancelacionesAdminView.js?v=117';
+import { mountFacturasAdminPanel } from './admin/facturasAdminView.js?v=117';
+import { mountPedidosFoliosAdminPanel } from './admin/pedidosFoliosAdminView.js?v=117';
+import { mountNoCapturadosAdminPanel } from './admin/noCapturadosAdminView.js?v=117';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=117';
+import { showToast } from './toast.js?v=117';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=117';
+import { createTablePagination } from '../utils/tablePagination.js?v=117';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -209,17 +210,9 @@ export async function renderAdminView(container, session, onLogout) {
   });
 
   // Dashboard elements
-  const lineChartEl = document.getElementById('dash-line-chart');
-  const donutChartEl = document.getElementById('dash-donut-chart');
+  const ventasValEl = document.getElementById('kpi-ventas-val');
   const ingresosDeltaEl = document.getElementById('dash-ingresos-delta');
-  const ordenesValEl = document.getElementById('kpi-ordenes-val');
-  const ordenesDeltaEl = document.getElementById('kpi-ordenes-delta');
-  const ordenesBarEl = document.getElementById('kpi-ordenes-bar');
-  const ticketValEl = document.getElementById('kpi-ticket-val');
-  const ticketDeltaEl = document.getElementById('kpi-ticket-delta');
-  const ticketBarEl = document.getElementById('kpi-ticket-bar');
   const employeesListEl = document.getElementById('dash-top-employees');
-  const productsListEl = document.getElementById('dash-top-products');
   const periodBtns = Array.from(container.querySelectorAll('.dash-period-btn'));
 
   let currentPeriodo = 'hoy';
@@ -230,30 +223,18 @@ export async function renderAdminView(container, session, onLogout) {
       b.classList.toggle('active', b.dataset.periodo === periodo);
     }
 
-    if (lineChartEl) lineChartEl.innerHTML = '<div class="dash-empty">Cargando métricas...</div>';
+    if (employeesListEl) employeesListEl.innerHTML = '<div class="dash-empty">Cargando métricas...</div>';
 
     try {
       const data = await apiRequest(`/api/admin/dashboard?periodo=${encodeURIComponent(periodo)}`, { method: 'GET' });
       const res = data?.resumen || {};
       const ing = res.ingresosTotales || { valor: 0, variacionPct: 0 };
-      const ord = res.totalOrdenes || { valor: 0, variacionPct: 0 };
-      const tick = res.ticketPromedio || { valor: 0, variacionPct: 0 };
 
+      if (ventasValEl) ventasValEl.textContent = formatCurrency(ing.valor || 0);
       if (ingresosDeltaEl) {
         const sign = Number(ing.variacionPct) > 0 ? '+' : '';
         ingresosDeltaEl.textContent = `${sign}${Number(ing.variacionPct || 0).toFixed(1)}% vs periodo previo`;
       }
-
-      if (ordenesValEl) ordenesValEl.textContent = String(ord.valor || 0);
-      setDeltaPill(ordenesDeltaEl, ord.variacionPct);
-      if (ordenesBarEl) ordenesBarEl.style.width = `${Math.min(100, Math.max(8, Number(ord.valor || 0) * 4))}%`;
-
-      if (ticketValEl) ticketValEl.textContent = formatCurrency(tick.valor || 0);
-      setDeltaPill(ticketDeltaEl, tick.variacionPct);
-      if (ticketBarEl) ticketBarEl.style.width = `${Math.min(100, Math.max(8, Number(tick.valor || 0) / 5))}%`;
-
-      renderSalesLineChart(lineChartEl, data?.serieTemporal || []);
-      renderRevenueDonutChart(donutChartEl, data?.desgloseCanal, ing.valor || 0);
 
       // Mejores empleados
       if (employeesListEl) {
@@ -279,34 +260,9 @@ export async function renderAdminView(container, session, onLogout) {
           }
         }
       }
-
-      // Productos más vendidos
-      if (productsListEl) {
-        productsListEl.innerHTML = '';
-        const prods = data?.productosTop || [];
-        if (!prods.length) {
-          productsListEl.innerHTML = '<div class="dash-empty">Sin productos vendidos en este periodo.</div>';
-        } else {
-          for (const prod of prods) {
-            const row = document.createElement('div');
-            row.className = 'dash-rank-item';
-            row.innerHTML = `
-              <div class="dash-rank-left">
-                <span class="dash-cat-pill">${prod.categoria}</span>
-                <div>
-                  <div class="dash-item-title">${prod.nombre}</div>
-                  <div class="dash-item-sub">${formatCurrency(prod.totalVendido)}</div>
-                </div>
-              </div>
-              <div class="dash-item-value">${Number(prod.cantidadVendida || 0)} pzas</div>
-            `;
-            productsListEl.appendChild(row);
-          }
-        }
-      }
     } catch (err) {
       const msg = err.message || 'No se pudieron cargar las métricas';
-      if (lineChartEl) lineChartEl.innerHTML = `<div class="dash-empty">${msg}</div>`;
+      if (employeesListEl) employeesListEl.innerHTML = `<div class="dash-empty">${msg}</div>`;
       showToast(msg, 'error');
     }
   }
@@ -636,6 +592,9 @@ export async function renderAdminView(container, session, onLogout) {
   const panelReportes = document.getElementById('admin-panel-reportes');
   const panelCancelaciones = document.getElementById('admin-panel-cancelaciones');
   const panelFacturas = document.getElementById('admin-panel-facturas');
+  const panelPedidosFolios = document.getElementById('admin-panel-pedidos-folios');
+  const panelNoCapturados = document.getElementById('admin-panel-no-capturados');
+  const panelAuditoria = document.getElementById('admin-panel-auditoria');
   const panelMovimientos = document.getElementById('admin-panel-movimientos');
   const panelUsuarios = document.getElementById('admin-panel-usuarios');
   const panelSoporte = document.getElementById('admin-panel-soporte');
@@ -652,6 +611,9 @@ export async function renderAdminView(container, session, onLogout) {
     reportes: panelReportes,
     cancelaciones: panelCancelaciones,
     facturas: panelFacturas,
+    pedidosFolios: panelPedidosFolios,
+    noCapturados: panelNoCapturados,
+    auditoria: panelAuditoria,
     movimientos: panelMovimientos,
     usuarios: panelUsuarios,
     soporte: panelSoporte,
@@ -667,6 +629,9 @@ export async function renderAdminView(container, session, onLogout) {
     reportes: document.getElementById('tab-admin-reportes'),
     cancelaciones: document.getElementById('tab-admin-cancelaciones'),
     facturas: document.getElementById('tab-admin-facturas'),
+    pedidosFolios: document.getElementById('tab-admin-pedidos-folios'),
+    noCapturados: document.getElementById('tab-admin-no-capturados'),
+    auditoria: document.getElementById('tab-admin-auditoria'),
     movimientos: document.getElementById('tab-admin-movimientos'),
     usuarios: document.getElementById('tab-admin-usuarios'),
     soporte: document.getElementById('tab-admin-soporte'),
@@ -719,6 +684,20 @@ export async function renderAdminView(container, session, onLogout) {
     console.error('[adminView] Error montando sección de facturas:', err);
   }
 
+  let pedidosFoliosCtrl = { reload: async () => {} };
+  try {
+    pedidosFoliosCtrl = mountPedidosFoliosAdminPanel(panelPedidosFolios);
+  } catch (err) {
+    console.error('[adminView] Error montando sección de folios para pedidos:', err);
+  }
+
+  let noCapturadosCtrl = { reload: async () => {} };
+  try {
+    noCapturadosCtrl = mountNoCapturadosAdminPanel(panelNoCapturados);
+  } catch (err) {
+    console.error('[adminView] Error montando sección de folios no capturados:', err);
+  }
+
   let usuariosCtrl = { reload: async () => {} };
   try {
     usuariosCtrl = mountAdminUsuariosPanel(panelUsuarios);
@@ -753,6 +732,18 @@ export async function renderAdminView(container, session, onLogout) {
   tabMap.facturas?.addEventListener('click', async () => {
     showAdminSection('facturas');
     await facturasCtrl.reload();
+  });
+  tabMap.pedidosFolios?.addEventListener('click', async () => {
+    showAdminSection('pedidosFolios');
+    await pedidosFoliosCtrl.reload();
+  });
+  tabMap.noCapturados?.addEventListener('click', async () => {
+    showAdminSection('noCapturados');
+    await noCapturadosCtrl.reload();
+  });
+  tabMap.auditoria?.addEventListener('click', async () => {
+    showAdminSection('auditoria');
+    await mountAuditoriaFoliosAdminPanel(panelAuditoria);
   });
   tabMap.soporte?.addEventListener('click', async () => {
     showAdminSection('soporte');

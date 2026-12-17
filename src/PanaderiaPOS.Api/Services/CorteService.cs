@@ -597,14 +597,24 @@ public sealed class CorteService
     {
         const string foliosSql = """
             SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion],
-                   ISNULL(u.[Nombre], N'Cajera') AS Cajera,
+                   ISNULL(uv.[Nombre], ISNULL(u.[Nombre], N'Cajera')) AS Cajera,
                    f.[ClienteNombre], f.[TipoCanal], f.[MetodoPago],
                    f.[Estado], f.[EstadoPago],
                    f.[Anticipo], f.[SaldoPendiente], f.[Subtotal],
                    ca.[Motivo] AS MotivoCancelacion,
-                   ca.[Usuario] AS AutorizadoPor
+                   ca.[Usuario] AS AutorizadoPor,
+                   CASE
+                     WHEN f.[EstadoPago] IN (N'Pendiente', N'AbiertaMesa') THEN NULL
+                     ELSE COALESCE(
+                       NULLIF(LTRIM(RTRIM(f.[UsuarioLiquidacion])), N''),
+                       (SELECT TOP 1 fp.[UsuarioNombre] FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = f.[Id] ORDER BY fp.[FechaPago] DESC, fp.[FolioPagoId] DESC),
+                       uv.[Nombre],
+                       u.[Nombre]
+                     )
+                   END AS CobroPor
             FROM [pos].[Folios] f
             LEFT JOIN [admin].[Usuarios] u ON u.[Id] = f.[CajeraId]
+            LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = f.[UsuarioVendedorId]
             OUTER APPLY (
                 SELECT TOP 1 a.[Motivo], a.[Usuario]
                 FROM [pos].[AuditoriaFolios] a
@@ -641,7 +651,8 @@ public sealed class CorteService
                     r.GetDecimal(11),
                     r.IsDBNull(12) ? null : r.GetString(12),
                     r.IsDBNull(13) ? null : r.GetString(13),
-                    Array.Empty<FolioDetalleAuditoriaDto>());
+                    Array.Empty<FolioDetalleAuditoriaDto>(),
+                    r.IsDBNull(14) ? null : r.GetString(14));
                 idToIndex[id] = rawItems.Count;
                 rawItems.Add(item);
             }

@@ -5,15 +5,15 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=116';
-import { verificarTransferencia } from '../api/folioApi.js?v=116';
-import { printCorteByConfig } from '../services/printClient.js?v=116';
-import { showToast } from './toast.js?v=116';
-import { uiModal } from './uiModal.js?v=116';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=116';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=116';
-import { createTablePagination } from '../utils/tablePagination.js?v=116';
-import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=116';
+} from '../api/corteApi.js?v=117';
+import { verificarTransferencia } from '../api/folioApi.js?v=117';
+import { printCorteByConfig } from '../services/printClient.js?v=117';
+import { showToast } from './toast.js?v=117';
+import { uiModal } from './uiModal.js?v=117';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=117';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=117';
+import { createTablePagination } from '../utils/tablePagination.js?v=117';
+import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=117';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -204,7 +204,7 @@ function createTransferenciasSection(getRange) {
   return { section, reload };
 }
 
-function createAuditoriaFoliosSection(getRange) {
+function createAuditoriaFoliosSection(getRange, { includeSummaryCard = true, includeFoliosTable = true } = {}) {
   const section = document.createElement('section');
   section.className = 'stack-md';
 
@@ -320,6 +320,7 @@ function createAuditoriaFoliosSection(getRange) {
         <th>Folio</th>
         <th>Fecha</th>
         <th>Cajera</th>
+        <th>Cobró</th>
         <th>Cliente / Canal</th>
         <th>Método</th>
         <th>Estado Pago</th>
@@ -445,7 +446,7 @@ function createAuditoriaFoliosSection(getRange) {
 
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 9;
+      td.colSpan = 10;
       td.textContent = 'No hay folios en este filtro para el periodo.';
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -474,6 +475,7 @@ function createAuditoriaFoliosSection(getRange) {
         `#${f.consecutivo}`,
         new Date(f.fechaCreacion).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }),
         f.cajera,
+        f.cobroPor || '—',
         f.cliente ? `${f.cliente} (${f.canal})` : f.canal,
         f.metodoPago || '—',
         f.estadoPago,
@@ -528,7 +530,12 @@ function createAuditoriaFoliosSection(getRange) {
     }
   }
 
-  section.append(card, listHeader, wrap, paginationBar, detailDialog);
+  if (includeSummaryCard) {
+    section.append(card);
+  }
+  if (includeFoliosTable) {
+    section.append(listHeader, wrap, paginationBar, detailDialog);
+  }
   return { section, reload };
 }
 
@@ -851,7 +858,7 @@ export async function mountAdminCortesPanel(container) {
   const auditoria = createAuditoriaFoliosSection(() => ({
     desde: desdeInput.value,
     hasta: hastaInput.value
-  }));
+  }), { includeSummaryCard: false, includeFoliosTable: true });
   container.append(toolbar, auditoria.section, wrap, historialPagination.paginationBar, transferencias.section);
 
   function renderHistorialRows() {
@@ -921,4 +928,48 @@ export async function mountAdminCortesPanel(container) {
   });
 
   await loadHistorial();
+}
+
+export async function mountAuditoriaFoliosAdminPanel(container) {
+  container.innerHTML = '';
+
+  const hoy = getTodayIsoLocal();
+  const toolbar = document.createElement('div');
+  toolbar.className = 'toolbar';
+
+  const titleWrap = document.createElement('div');
+  titleWrap.innerHTML = `
+    <h2 style="margin:0;">Auditoría de Folios del Día</h2>
+    <p class="subtitle" style="margin:2px 0 0;">Control de secuencia, folios emitidos e integridad de numeración.</p>
+  `;
+
+  const controls = document.createElement('div');
+  controls.className = 'toolbar-actions';
+
+  const desdeInput = document.createElement('input');
+  desdeInput.type = 'date';
+  desdeInput.className = 'input-sm';
+  desdeInput.value = hoy;
+
+  const hastaInput = document.createElement('input');
+  hastaInput.type = 'date';
+  hastaInput.className = 'input-sm';
+  hastaInput.value = hoy;
+
+  const filterBtn = document.createElement('button');
+  filterBtn.type = 'button';
+  filterBtn.className = 'btn btn-secondary';
+  filterBtn.textContent = 'Actualizar';
+
+  controls.append(desdeInput, hastaInput, filterBtn);
+  toolbar.append(titleWrap, controls);
+
+  const auditoria = createAuditoriaFoliosSection(
+    () => ({ desde: desdeInput.value, hasta: hastaInput.value }),
+    { includeSummaryCard: true, includeFoliosTable: true }
+  );
+
+  container.append(toolbar, auditoria.section);
+  filterBtn.addEventListener('click', () => auditoria.reload());
+  await auditoria.reload();
 }

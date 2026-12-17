@@ -207,11 +207,14 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     expect(isolation.postStatus).toBe(403);
   });
 
-  test('2. Dashboard Administrativo: KPIs, gráficas y cambio de periodo', async () => {
-    await expect(page.locator('#kpi-ordenes-val')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('#kpi-ticket-val')).toBeVisible();
-    await expect(page.locator('#dash-line-chart svg')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('#dash-donut-chart svg')).toBeVisible({ timeout: 10000 });
+  test('2. Dashboard Administrativo: KPIs limpios y cambio de periodo (v117)', async () => {
+    await expect(page.locator('#kpi-ventas-val')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#dash-top-employees')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#kpi-ordenes-val')).toHaveCount(0);
+    await expect(page.locator('#kpi-ticket-val')).toHaveCount(0);
+    await expect(page.locator('#dash-line-chart')).toHaveCount(0);
+    await expect(page.locator('#dash-donut-chart')).toHaveCount(0);
+    await expect(page.locator('#dash-top-products')).toHaveCount(0);
 
     const [semanaRes] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/api/admin/dashboard?periodo=semana') && r.request().method() === 'GET'),
@@ -391,12 +394,14 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     await search.fill('');
   });
 
-  test('5. Cortes e Historial y Reportes Administrativos: paginación, filtros, exclusión Mostrador y Excel', async () => {
+  test('5. Cortes e Historial y Reportes Administrativos: paginación, filtros, columna Cobró y Excel', async () => {
     await page.locator('#tab-admin-cortes').click();
     await expect(page.locator('#admin-panel-cortes')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#admin-panel-cortes .audit-summary-card')).toHaveCount(0);
     await expect(page.locator('#admin-panel-cortes .audit-folios-scroll')).toHaveCount(2);
     await expect(page.locator('#admin-panel-cortes .audit-pagination-bar')).toHaveCount(2);
     await expect(page.locator('#admin-panel-cortes .audit-page-size-select').first()).toHaveValue('50');
+    await expect(page.locator('#admin-panel-cortes thead th', { hasText: 'Cobró' }).first()).toBeVisible();
 
     // Si existe al menos un folio clicable, abrir detalle y cerrar
     const clickableRow = page.locator('#admin-panel-cortes tbody tr.audit-row-clickable').first();
@@ -984,5 +989,27 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
       data: { tipoCorte: 'Z', notas: 'Cierre E2E Admin Facturas', fondoSalidaContado: 0 }
     });
     expect([200, 201]).toContain(closeZ.status());
+  });
+
+  test('9. v117: Orden de Folios en Operación y Auditoría de Folios en Sistema y Soporte', async () => {
+    const foliosButtons = await page.locator('#tab-admin-facturas, #tab-admin-pedidos-folios, #tab-admin-cancelaciones, #tab-admin-no-capturados').evaluateAll(
+      (els) => els.map((el) => el.textContent.trim().replace(/\s+/g, ' '))
+    );
+    expect(foliosButtons).toEqual([
+      'Folios a facturar',
+      'Folios para pedidos',
+      'Folios cancelados',
+      'Folios no capturados'
+    ]);
+
+    await page.locator('#tab-admin-pedidos-folios').click();
+    await expect(page.locator('#admin-panel-pedidos-folios')).toBeVisible({ timeout: 5000 });
+
+    await page.locator('#tab-admin-no-capturados').click();
+    await expect(page.locator('#admin-panel-no-capturados')).toBeVisible({ timeout: 5000 });
+
+    await page.locator('#tab-admin-auditoria').click();
+    await expect(page.locator('#admin-panel-auditoria')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#admin-panel-auditoria .audit-summary-card')).toBeVisible({ timeout: 5000 });
   });
 });

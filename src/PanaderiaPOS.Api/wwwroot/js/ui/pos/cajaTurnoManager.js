@@ -1,5 +1,5 @@
-import { bindSuggestionChips, recordSuggestion } from '../../services/textPredictorService.js?v=116';
-import { syncOfflineOperators } from '../../services/pinAuthService.js?v=116';
+import { bindSuggestionChips, recordSuggestion } from '../../services/textPredictorService.js?v=117';
+import { syncOfflineOperators } from '../../services/pinAuthService.js?v=117';
 
 export function createCajaTurnoManager({
   formatMxn,

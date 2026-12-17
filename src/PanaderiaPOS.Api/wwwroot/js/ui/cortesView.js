@@ -933,7 +933,7 @@ export async function mountAdminCortesPanel(container) {
 export async function mountAuditoriaFoliosAdminPanel(container) {
   container.innerHTML = '';
 
-  const hoy = getTodayIsoLocal();
+  const hoy = new Date().toLocaleDateString('en-CA');
   const toolbar = document.createElement('div');
   toolbar.className = 'toolbar';
 

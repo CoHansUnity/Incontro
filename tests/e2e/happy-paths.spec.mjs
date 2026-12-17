@@ -1254,9 +1254,12 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       const cafeCard = page.locator('#pos-product-grid button', { hasText: 'KG CAFE' }).first();
       await expect(cafeCard).toBeVisible({ timeout: 10000 });
       await cafeCard.click();
-      await expect(page.locator('#peso-modal')).toBeVisible({ timeout: 5000 });
-      await page.locator('#peso-mode-monto').click();
-      await page.locator('#peso-custom-input').fill('300');
+      await expect(page.locator('#peso-gramos-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('#btn-peso-mode-monto').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="clear"]').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="3"]').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="0"]').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="0"]').click();
       await page.locator('#btn-confirm-peso-modal').click();
       await expect(page.locator('#pos-cart-items')).toContainText('$300.00');
 
@@ -1265,23 +1268,20 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       const chunksCard = page.locator('#pos-product-grid button', { hasText: 'KG CHUNKS' }).first();
       await expect(chunksCard).toBeVisible({ timeout: 10000 });
       await chunksCard.click();
-      await expect(page.locator('#peso-modal')).toBeVisible({ timeout: 5000 });
-      await page.locator('#peso-mode-monto').click();
-      await page.locator('#peso-custom-input').fill('500');
+      await expect(page.locator('#peso-gramos-modal')).toBeVisible({ timeout: 5000 });
+      await page.locator('#btn-peso-mode-monto').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="clear"]').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="5"]').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="0"]').click();
+      await page.locator('#peso-gramos-modal .peso-pad-btn[data-key="0"]').click();
       await page.locator('#btn-confirm-peso-modal').click();
-      await expect(page.locator('#pos-total-val')).toContainText('$800.00');
+      await expect(page.locator('#pos-cart-items')).toContainText('$500.00');
 
       // 3. Cobrar y verificar que backend guarde exactos $300.00 y $500.00 (subtotal $800.00)
-      await page.locator('#btn-pos-cobrar').click();
-      await expect(page.locator('#checkout-modal')).toBeVisible({ timeout: 5000 });
-      await page.locator('.checkout-type-card[data-tipo="Mostrador"]').click();
-      await page.locator('#checkout-pin-input').fill(e2eCashierPin);
-      await page.locator('.checkout-pay-method[data-method="Efectivo"]').click();
-
-      const [folioRes] = await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith('/api/folios') && r.request().method() === 'POST'),
-        page.locator('#btn-checkout-confirm').click()
-      ]);
+      await page.locator('#btn-confirm-folio').click();
+      await page.locator('#btn-step1-mostrador').click();
+      await page.locator('#pos-cash-received').fill('800');
+      const folioRes = await submitWithOperatorPin(page.locator('#btn-exec-confirm-venta'));
       expect(folioRes.status()).toBe(201);
       const folioData = await folioRes.json();
       expect(Number(folioData.folio.subtotal)).toBe(800);
@@ -1290,14 +1290,14 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
       expect(Number(dCafe?.importe)).toBe(300);
       expect(Number(dChunks?.importe)).toBe(500);
 
+      await expect(page.locator('#sale-completed-modal')).toBeVisible({ timeout: 10000 });
+      await page.locator('#btn-sale-done').click();
+
       // 4. Verificar leyenda NIP en Entregar Folio
-      const modalTicketClose = page.locator('#ticket-preview-modal #btn-close-ticket-preview');
-      if (await modalTicketClose.isVisible().catch(() => false)) {
-        await modalTicketClose.click();
-      }
-      await page.locator('#btn-pos-entregar').click();
+      await page.locator('#btn-entregar-folio').click();
       await expect(page.locator('#entregar-folio-modal')).toBeVisible({ timeout: 5000 });
-      await page.locator('#entregar-folio-input').fill(String(folioData.folio.numeroFolioConsecutivo));
+      await page.locator('#entregar-folio-num-input').fill(String(folioData.folio.numeroFolioConsecutivo));
+      await page.locator('#entregar-folio-search-form button[type="submit"]').click();
       await expect(page.locator('#entregar-folio-modal')).toContainText('Confirmar Entrega Ahora (requiere NIP)', { timeout: 5000 });
       await page.locator('#btn-close-entregar-folio').click();
     } finally {

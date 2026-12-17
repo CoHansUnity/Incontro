@@ -1,4 +1,4 @@
-import { apiRequest } from '../api/httpClient.js?v=118';
+import { apiRequest } from '../api/httpClient.js?v=119';
 
 const STORAGE_KEY = 'incontro_text_suggestions_v1';
 

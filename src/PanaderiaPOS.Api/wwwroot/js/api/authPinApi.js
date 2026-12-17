@@ -1,5 +1,5 @@
-import { apiRequest } from './httpClient.js?v=118';
-import { getTerminalTokenSync, hydrateTerminalToken } from '../offline/terminalStorage.js?v=118';
+import { apiRequest } from './httpClient.js?v=119';
+import { getTerminalTokenSync, hydrateTerminalToken } from '../offline/terminalStorage.js?v=119';
 
 export async function verificarPinOperativoApi(pin) {
   let deviceToken = getTerminalTokenSync();

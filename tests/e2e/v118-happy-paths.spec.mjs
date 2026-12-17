@@ -104,6 +104,14 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     await page.locator('#nav-pos').click();
     await expect(page.locator('#pos-product-grid button').first()).toBeVisible({ timeout: 10000 });
 
+    // v119: Verificar que MesaEspecial y Mesas Abiertas permanezcan ocultos en #cliente-pedido-modal
+    await page.locator('#pos-comanda-cliente-pill, #btn-open-condiciones-modal').first().click();
+    await expect(page.locator('#cliente-pedido-modal')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#pos-caso-selector button[data-caso="MesaEspecial"]')).toBeHidden();
+    await expect(page.locator('#btn-ver-mesas-abiertas')).toBeHidden();
+    await page.locator('#btn-close-cliente-pedido-modal').click();
+    await expect(page.locator('#cliente-pedido-modal')).toBeHidden({ timeout: 5000 });
+
     await page.locator('#btn-liquidados-corte-x').click();
     await expect(page.locator('#liquidados-corte-x-modal')).toBeVisible({ timeout: 8000 });
     const row = page.locator('#lcx-tbody tr', { hasText: `#${numFolio}` }).first();

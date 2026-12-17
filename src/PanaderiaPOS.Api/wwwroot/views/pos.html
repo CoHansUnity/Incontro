@@ -598,7 +598,7 @@
   </div>
 </dialog>
 
-<dialog id="mesas-abiertas-modal" class="pos-dialog modal-wide">
+<dialog id="mesas-abiertas-modal" class="pos-dialog modal-wide hidden" aria-hidden="true">
   <div class="modal-header">
     <div>
       <h3>Mesas Especiales Abiertas</h3>
@@ -685,14 +685,14 @@
         <button type="button" class="caso-btn active" data-caso="Mostrador">Normal</button>
         <button type="button" class="caso-btn" data-caso="Mayorista">Mayorista</button>
         <button type="button" class="caso-btn" data-caso="Consumos">Consumos</button>
-        <button type="button" class="caso-btn" data-caso="MesaEspecial">Mesa Esp.</button>
+        <button type="button" class="caso-btn hidden" data-caso="MesaEspecial" hidden disabled aria-hidden="true">Mesa Esp.</button>
         <button type="button" class="caso-btn" data-caso="PasteleriaEspecial">Pastelería</button>
       </div>
 
-      <div id="pos-mesa-box" class="op-panel op-panel-compact hidden" aria-label="Datos de Mesa Especial">
+      <div id="pos-mesa-box" class="op-panel op-panel-compact hidden" aria-label="Datos de Mesa Especial" aria-hidden="true">
         <div class="op-panel-row">
           <input id="pos-numero-mesa" type="text" class="input-compact" placeholder="Mesa # o identificador *" maxlength="30" />
-          <button id="btn-ver-mesas-abiertas" type="button" class="btn btn-secondary btn-sm">Mesas Abiertas</button>
+          <button id="btn-ver-mesas-abiertas" type="button" class="btn btn-secondary btn-sm hidden" hidden disabled aria-hidden="true">Mesas Abiertas</button>
         </div>
         <div id="pos-mesa-activa-badge" class="op-badge hidden"></div>
       </div>

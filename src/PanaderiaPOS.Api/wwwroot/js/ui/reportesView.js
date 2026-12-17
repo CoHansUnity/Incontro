@@ -1,9 +1,9 @@
-import { fetchCortesHistorial } from '../api/corteApi.js?v=118';
-import { downloadExcelAdministrativo, downloadExcelFueraConsecutivo, fetchPedidosProduccion } from '../api/reportesApi.js?v=118';
-import { openCortePreviewModal } from '../utils/ticketPreview.js?v=118';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=118';
-import { showToast } from './toast.js?v=118';
-import { createTablePagination } from '../utils/tablePagination.js?v=118';
+import { fetchCortesHistorial } from '../api/corteApi.js?v=119';
+import { downloadExcelAdministrativo, downloadExcelFueraConsecutivo, fetchPedidosProduccion } from '../api/reportesApi.js?v=119';
+import { openCortePreviewModal } from '../utils/ticketPreview.js?v=119';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=119';
+import { showToast } from './toast.js?v=119';
+import { createTablePagination } from '../utils/tablePagination.js?v=119';
 
 function fmtMxn(v) {
   return `$${Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

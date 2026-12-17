@@ -70,3 +70,20 @@ Toda nueva funcionalidad, corrección o refactorización en **Incontro** (`Panad
    - Cada nuevo archivo `.js` o `.css` agregado en `wwwroot/` debe añadirse inmediatamente a la lista de precaché de `wwwroot/sw.js` con `?v=XX` antes de ejecutar `.\scripts\bump-version.ps1`.
 8. **Validación E2E tras Cambios Funcionales:**
    - Ejecutar `.\scripts\run-e2e-happy-paths.ps1` después de cambios en flujos críticos de caja o cortes para confirmar `8/8` módulos en `PASS` y `0` errores en consola y Visor de Eventos.
+
+### Buenas Prácticas de Arquitectura y Modularidad
+1. **Separación estricta por responsabilidad:** Mantener cada capa y lenguaje aislado (`.sql` en `database/`, `.cs` separados en `Endpoints/`, `Services/` y `Models/`, vistas `.html` puras en `wwwroot/views/`, estilos `.css` en `wwwroot/css/` y lógica `.js` dividida en `api/`, `services/`, `utils/` y `ui/<dominio>/`), evitando mezclar lógica de negocio en endpoints, HTML o JS inline.
+2. **Tope objetivo de ≤ 1,000 líneas por archivo:**
+   - Todo archivo nuevo (`.cs`, `.js`, `.css`, `.html`, `.spec.mjs`) debe nacer enfocado en una sola responsabilidad y mantenerse por debajo de **1,000 líneas**.
+   - Si un archivo existente ya supera las 1,000 líneas, **no seguir agregando módulos nuevos dentro de él**: extraer la nueva funcionalidad a un archivo independiente del dominio correspondiente y solo conectar el enlace mínimo.
+   - Si un archivo se acerca a 850–1,000 líneas al agregar cambios, planear su división por sub-responsabilidad en lugar de dejarlo crecer.
+3. **Continuidad offline y paridad de impresión:**
+   - Registrar siempre todo `.js`, `.css` o `.html` nuevo en `wwwroot/sw.js`.
+   - Cualquier cambio de formato en `Services/EscPosPayloadBuilder.cs` debe revisarse para mantener paridad con `wwwroot/js/services/escposFallbackBuilder.js`.
+4. **Lista de vigilancia (deuda técnica documentada — refactorizar gradualmente post-arranque, sin refactorizaciones masivas previas a `Folio #1`):**
+   - `wwwroot/js/ui/posView.js` (> 4,515 líneas)
+   - `Services/FolioService.cs` (> 2,445 líneas)
+   - `wwwroot/css/pos.css` (> 2,385 líneas)
+   - `wwwroot/views/pos.html` (> 1,245 líneas)
+   - `tests/e2e/happy-paths.spec.mjs` (> 1,235 líneas)
+   - En observación (cerca del umbral): `Services/EscPosPayloadBuilder.cs` (> 845 líneas) y `wwwroot/js/ui/cortesView.js` (> 890 líneas).

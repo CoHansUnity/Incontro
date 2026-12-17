@@ -136,12 +136,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2004,
+                      "duration": 1918,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:23.926Z",
+                      "startTime": "2026-12-17T14:46:37.572Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -188,12 +188,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 433,
+                      "duration": 404,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:26.483Z",
+                      "startTime": "2026-12-17T14:46:39.947Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -240,12 +240,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2586,
+                      "duration": 2225,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:26.930Z",
+                      "startTime": "2026-12-17T14:46:40.360Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -292,12 +292,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1001,
+                      "duration": 963,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:29.529Z",
+                      "startTime": "2026-12-17T14:46:42.596Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -344,12 +344,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1248,
+                      "duration": 1119,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:30.546Z",
+                      "startTime": "2026-12-17T14:46:43.567Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -396,12 +396,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3214,
+                      "duration": 3168,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:31.809Z",
+                      "startTime": "2026-12-17T14:46:44.693Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -448,12 +448,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1811,
+                      "duration": 1640,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:35.034Z",
+                      "startTime": "2026-12-17T14:46:47.869Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -500,12 +500,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1627,
+                      "duration": 1640,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:36.856Z",
+                      "startTime": "2026-12-17T14:46:49.518Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -552,12 +552,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1609,
+                      "duration": 1516,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:38.491Z",
+                      "startTime": "2026-12-17T14:46:51.171Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -604,12 +604,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 94,
+                      "duration": 154,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:40.109Z",
+                      "startTime": "2026-12-17T14:46:52.697Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -656,12 +656,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1625,
+                      "duration": 1363,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:40.211Z",
+                      "startTime": "2026-12-17T14:46:52.863Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -680,11 +680,11 @@
               ],
               "id": "3153429987158641a7a6-0d5a57554a20ae881024",
               "file": "admin-happy-paths.spec.mjs",
-              "line": 926,
+              "line": 930,
               "column": 3
             },
             {
-              "title": "9. v117: Orden de Folios en Operación y Auditoría de Folios en Sistema y Soporte",
+              "title": "12. v120: Grupo colapsable Folios en Control y Reportes y Auditoría de Folios en Sistema y Soporte",
               "ok": true,
               "tags": [],
               "tests": [
@@ -708,12 +708,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 279,
+                      "duration": 441,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:41.843Z",
+                      "startTime": "2026-12-17T14:46:54.237Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -730,9 +730,9 @@
                   "status": "expected"
                 }
               ],
-              "id": "3153429987158641a7a6-4f37948ca69c66dff369",
+              "id": "3153429987158641a7a6-c1e20559e6dd9e5f79c4",
               "file": "admin-happy-paths.spec.mjs",
-              "line": 994,
+              "line": 1002,
               "column": 3
             }
           ]
@@ -777,12 +777,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2657,
+                      "duration": 2547,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:11:42.566Z",
+                      "startTime": "2026-12-17T14:46:55.093Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -829,12 +829,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1101,
+                      "duration": 912,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:12:46.696Z",
+                      "startTime": "2026-12-17T14:47:59.152Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -881,12 +881,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 21159,
+                      "duration": 21291,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:12:47.808Z",
+                      "startTime": "2026-12-17T14:48:00.073Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -933,12 +933,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 81669,
+                      "duration": 78472,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:13:08.985Z",
+                      "startTime": "2026-12-17T14:48:21.377Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -985,12 +985,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4078,
+                      "duration": 3872,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:14:30.662Z",
+                      "startTime": "2026-12-17T14:49:39.859Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1037,12 +1037,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5589,
+                      "duration": 5509,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:14:34.748Z",
+                      "startTime": "2026-12-17T14:49:43.739Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1089,12 +1089,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 64787,
+                      "duration": 65184,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:14:40.348Z",
+                      "startTime": "2026-12-17T14:49:49.257Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1141,12 +1141,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 77001,
+                      "duration": 77027,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:15:45.144Z",
+                      "startTime": "2026-12-17T14:50:54.448Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1193,12 +1193,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7288,
+                      "duration": 7417,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:17:02.156Z",
+                      "startTime": "2026-12-17T14:52:11.480Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1245,12 +1245,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 74966,
+                      "duration": 74170,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:17:09.454Z",
+                      "startTime": "2026-12-17T14:52:18.905Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1297,16 +1297,16 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4183,
+                      "duration": 3429,
                       "errors": [],
                       "stdout": [
                         {
-                          "text": "CORTE_X_PREVIEW_JSON: {\"id\":0,\"tipoCorte\":\"X\",\"folioInicial\":1132,\"folioFinal\":1145,\"totalMostrador\":853,\"totalDomicilio\":60,\"totalEfectivo\":928,\"totalTransferencia\":0,\"totalTarjeta\":45,\"totalPrecioAbierto\":500,\"foliosPagadosCount\":12,\"foliosPendientesCount\":0,\"foliosCanceladosCount\":2,\"usuario\":\"Super Usuario\",\"fechaCorte\":\"2026-12-17T07:18:25.7481181-06:00\",\"notas\":null,\"ventasLiquidadasHoy\":413,\"anticiposRecibidosHoy\":0,\"liquidacionesCobradasHoy\":360,\"saldosPendientesPorCobrar\":0,\"foliosConSaldoPendienteCount\":0,\"auditoriaFolios\":{\"folioInicial\":1131,\"folioFinal\":1145,\"totalFoliosEmitidos\":15,\"foliosActivos\":12,\"foliosCancelados\":3,\"montoCancelado\":110,\"secuenciaIntegra\":true,\"foliosFaltantes\":[],\"foliosDelDia\":[{\"id\":651,\"consecutivo\":1131,\"fechaCreacion\":\"2026-12-17T07:11:40\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pagado\",\"anticipo\":50,\"saldoPendiente\":0,\"total\":50,\"motivoCancelacion\":\"Limpieza E2E Admin Facturas\",\"autorizadoPor\":\"E2E Cajera Facturas\",\"detalles\":[{\"descripcion\":\"CAFE FACTURA ADMIN\",\"cantidad\":1,\"precioUnitario\":50,\"importe\":50}],\"cobroPor\":\"Super Usuario\"},{\"id\":652,\"consecutivo\":1132,\"fechaCreacion\":\"2026-12-17T07:12:53\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO | Nota: Sin azúcar E2E\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":653,\"consecutivo\":1133,\"fechaCreacion\":\"2026-12-17T07:12:57\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":654,\"consecutivo\":1134,\"fechaCreacion\":\"2026-12-17T07:13:02\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}],\"cobroPor\":\"Super Usuario\"},{\"id\":655,\"consecutivo\":1135,\"fechaCreacion\":\"2026-12-17T07:13:07\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mesa\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":656,\"consecutivo\":1136,\"fechaCreacion\":\"2026-12-17T07:14:14\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Uno\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":657,\"consecutivo\":1137,\"fechaCreacion\":\"2026-12-17T07:14:21\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Dos\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"Super Usuario\"},{\"id\":658,\"consecutivo\":1138,\"fechaCreacion\":\"2026-12-17T07:14:32\",\"cajera\":\"Super Usuario\",\"cliente\":\"Evento E2E\",\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":200,\"saldoPendiente\":0,\"total\":500,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"Pastel E2E 20 personas\",\"cantidad\":1,\"precioUnitario\":500,\"importe\":500}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":659,\"consecutivo\":1139,\"fechaCreacion\":\"2026-12-17T07:14:38\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":660,\"consecutivo\":1140,\"fechaCreacion\":\"2026-12-17T07:16:49\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":661,\"consecutivo\":1141,\"fechaCreacion\":\"2026-12-17T07:16:55\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Reemplazada\",\"estadoPago\":\"Cancelado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":662,\"consecutivo\":1142,\"fechaCreacion\":\"2026-12-17T07:17:08\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":663,\"consecutivo\":1143,\"fechaCreacion\":\"2026-12-17T07:17:09\",\"cajera\":\"E2E TomaEnRuta\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pendiente\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"E2E Cajera Operativa\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":null},{\"id\":664,\"consecutivo\":1144,\"fechaCreacion\":\"2026-12-17T07:18:16\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":46,\"saldoPendiente\":0,\"total\":46,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30},{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":665,\"consecutivo\":1145,\"fechaCreacion\":\"2026-12-17T07:18:23\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"}]},\"turnoId\":178,\"fondoInicial\":1000,\"entradasEfectivo\":100,\"salidasEfectivo\":40,\"efectivoEsperado\":1988,\"fondoSalidaContado\":null,\"diferencia\":0,\"movimientosCaja\":[{\"id\":24,\"turnoId\":178,\"tipo\":\"Salida\",\"monto\":40,\"motivo\":\"Compra hielo E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T13:15:44.77\",\"clientRequestId\":\"off-1797513344754-7595\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"},{\"id\":23,\"turnoId\":178,\"tipo\":\"Entrada\",\"monto\":100,\"motivo\":\"Fondo adicional E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T13:15:43.5333333\",\"clientRequestId\":\"off-1797513343506-1767\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"}],\"pendientesDomicilioCount\":0,\"turnoEtiqueta\":null,\"totalFacturacionDescontada\":30,\"facturasPedidas\":[{\"folioId\":659,\"numeroFolioConsecutivo\":1139,\"origen\":\"Mostrador\",\"monto\":30}],\"ventasPorVendedor\":[{\"usuarioId\":3,\"nombre\":\"Super Usuario\",\"rol\":\"SuperAdmin\",\"cantidadFolios\":1,\"totalVendido\":500},{\"usuarioId\":238,\"nombre\":\"E2E Cajera Operativa\",\"rol\":\"Cajera\",\"cantidadFolios\":10,\"totalVendido\":443},{\"usuarioId\":239,\"nombre\":\"E2E TomaOrdenes\",\"rol\":\"TomaOrdenes\",\"cantidadFolios\":1,\"totalVendido\":30}],\"foliosPendientesValidacion\":0,\"totalMesa\":30,\"totalProgramados\":0,\"totalFacturasExcluidas\":30,\"totalGeneralConFacturas\":973}\n"
+                          "text": "CORTE_X_PREVIEW_JSON: {\"id\":0,\"tipoCorte\":\"X\",\"folioInicial\":1176,\"folioFinal\":1189,\"totalMostrador\":853,\"totalDomicilio\":60,\"totalEfectivo\":928,\"totalTransferencia\":0,\"totalTarjeta\":45,\"totalPrecioAbierto\":500,\"foliosPagadosCount\":12,\"foliosPendientesCount\":0,\"foliosCanceladosCount\":2,\"usuario\":\"Super Usuario\",\"fechaCorte\":\"2026-12-17T08:53:34.2242018-06:00\",\"notas\":null,\"ventasLiquidadasHoy\":413,\"anticiposRecibidosHoy\":0,\"liquidacionesCobradasHoy\":360,\"saldosPendientesPorCobrar\":0,\"foliosConSaldoPendienteCount\":0,\"auditoriaFolios\":{\"folioInicial\":1175,\"folioFinal\":1189,\"totalFoliosEmitidos\":15,\"foliosActivos\":12,\"foliosCancelados\":3,\"montoCancelado\":110,\"secuenciaIntegra\":true,\"foliosFaltantes\":[],\"foliosDelDia\":[{\"id\":651,\"consecutivo\":1175,\"fechaCreacion\":\"2026-12-17T08:46:53\",\"cajera\":\"Super Usuario\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pagado\",\"anticipo\":50,\"saldoPendiente\":0,\"total\":50,\"motivoCancelacion\":\"Limpieza E2E Admin Facturas\",\"autorizadoPor\":\"E2E Cajera Facturas\",\"detalles\":[{\"descripcion\":\"CAFE FACTURA ADMIN\",\"cantidad\":1,\"precioUnitario\":50,\"importe\":50}],\"cobroPor\":\"Super Usuario\"},{\"id\":652,\"consecutivo\":1176,\"fechaCreacion\":\"2026-12-17T08:48:06\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO | Nota: Sin azúcar E2E\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":653,\"consecutivo\":1177,\"fechaCreacion\":\"2026-12-17T08:48:10\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Tarjeta\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":654,\"consecutivo\":1178,\"fechaCreacion\":\"2026-12-17T08:48:14\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Mixto\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":35,\"saldoPendiente\":0,\"total\":35,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"CORTADO\",\"cantidad\":1,\"precioUnitario\":35,\"importe\":35}],\"cobroPor\":\"Super Usuario\"},{\"id\":655,\"consecutivo\":1179,\"fechaCreacion\":\"2026-12-17T08:48:19\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mesa\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":656,\"consecutivo\":1180,\"fechaCreacion\":\"2026-12-17T08:49:27\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Uno\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":657,\"consecutivo\":1181,\"fechaCreacion\":\"2026-12-17T08:49:32\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":\"Cliente E2E Dos\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":0,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"Super Usuario\"},{\"id\":658,\"consecutivo\":1182,\"fechaCreacion\":\"2026-12-17T08:49:41\",\"cajera\":\"Super Usuario\",\"cliente\":\"Evento E2E\",\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":200,\"saldoPendiente\":0,\"total\":500,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"Pastel E2E 20 personas\",\"cantidad\":1,\"precioUnitario\":500,\"importe\":500}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":659,\"consecutivo\":1183,\"fechaCreacion\":\"2026-12-17T08:49:47\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"ESPRESSO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":660,\"consecutivo\":1184,\"fechaCreacion\":\"2026-12-17T08:51:59\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":661,\"consecutivo\":1185,\"fechaCreacion\":\"2026-12-17T08:52:05\",\"cajera\":\"E2E TomaOrdenes\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Reemplazada\",\"estadoPago\":\"Cancelado\",\"anticipo\":30,\"saldoPendiente\":0,\"total\":30,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":662,\"consecutivo\":1186,\"fechaCreacion\":\"2026-12-17T08:52:17\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":166,\"saldoPendiente\":0,\"total\":166,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"PIZZA CH | Sabor: HAWAIANA | Extras: 1x Ingrediente Extra (+$21.00) | Nota: Extra champiñones y piña\",\"cantidad\":1,\"precioUnitario\":166,\"importe\":166}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":663,\"consecutivo\":1187,\"fechaCreacion\":\"2026-12-17T08:52:18\",\"cajera\":\"E2E TomaEnRuta\",\"cliente\":\"Cliente E2E EnRuta Toma\",\"canal\":\"Domicilio\",\"metodoPago\":\"Efectivo\",\"estado\":\"Cancelada\",\"estadoPago\":\"Pendiente\",\"anticipo\":0,\"saldoPendiente\":30,\"total\":30,\"motivoCancelacion\":\"Limpieza E2E Test 7c\",\"autorizadoPor\":\"E2E Cajera Operativa\",\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30}],\"cobroPor\":null},{\"id\":664,\"consecutivo\":1188,\"fechaCreacion\":\"2026-12-17T08:53:26\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":46,\"saldoPendiente\":0,\"total\":46,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"AMERICANO\",\"cantidad\":1,\"precioUnitario\":30,\"importe\":30},{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"},{\"id\":665,\"consecutivo\":1189,\"fechaCreacion\":\"2026-12-17T08:53:32\",\"cajera\":\"E2E Cajera Operativa\",\"cliente\":null,\"canal\":\"Mostrador\",\"metodoPago\":\"Efectivo\",\"estado\":\"Pagada\",\"estadoPago\":\"Pagado\",\"anticipo\":16,\"saldoPendiente\":0,\"total\":16,\"motivoCancelacion\":null,\"autorizadoPor\":null,\"detalles\":[{\"descripcion\":\"BISQUET\",\"cantidad\":1,\"precioUnitario\":16,\"importe\":16}],\"cobroPor\":\"E2E Cajera Operativa\"}]},\"turnoId\":191,\"fondoInicial\":1000,\"entradasEfectivo\":100,\"salidasEfectivo\":40,\"efectivoEsperado\":1988,\"fondoSalidaContado\":null,\"diferencia\":0,\"movimientosCaja\":[{\"id\":24,\"turnoId\":191,\"tipo\":\"Salida\",\"monto\":40,\"motivo\":\"Compra hielo E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T14:50:54.0933333\",\"clientRequestId\":\"off-1797519054055-6492\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"},{\"id\":23,\"turnoId\":191,\"tipo\":\"Entrada\",\"monto\":100,\"motivo\":\"Fondo adicional E2E\",\"cajeroId\":3,\"cajeroNombre\":\"Super Usuario\",\"fechaCreacion\":\"2026-12-17T14:50:52.5433333\",\"clientRequestId\":\"off-1797519052495-2480\",\"usuarioAutorizaId\":238,\"usuarioAutorizaNombre\":\"E2E Cajera Operativa\"}],\"pendientesDomicilioCount\":0,\"turnoEtiqueta\":null,\"totalFacturacionDescontada\":30,\"facturasPedidas\":[{\"folioId\":659,\"numeroFolioConsecutivo\":1183,\"origen\":\"Mostrador\",\"monto\":30}],\"ventasPorVendedor\":[{\"usuarioId\":3,\"nombre\":\"Super Usuario\",\"rol\":\"SuperAdmin\",\"cantidadFolios\":1,\"totalVendido\":500},{\"usuarioId\":238,\"nombre\":\"E2E Cajera Operativa\",\"rol\":\"Cajera\",\"cantidadFolios\":10,\"totalVendido\":443},{\"usuarioId\":239,\"nombre\":\"E2E TomaOrdenes\",\"rol\":\"TomaOrdenes\",\"cantidadFolios\":1,\"totalVendido\":30}],\"foliosPendientesValidacion\":0,\"totalMesa\":30,\"totalProgramados\":0,\"totalFacturasExcluidas\":30,\"totalGeneralConFacturas\":973}\n"
                         }
                       ],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:24.429Z",
+                      "startTime": "2026-12-17T14:53:33.088Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1353,12 +1353,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2615,
+                      "duration": 2681,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:28.620Z",
+                      "startTime": "2026-12-17T14:53:36.522Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1405,12 +1405,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2079,
+                      "duration": 2266,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:31.246Z",
+                      "startTime": "2026-12-17T14:53:39.211Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1457,12 +1457,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5610,
+                      "duration": 6457,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:33.335Z",
+                      "startTime": "2026-12-17T14:53:41.487Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1509,12 +1509,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3165,
+                      "duration": 2881,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:38.953Z",
+                      "startTime": "2026-12-17T14:53:47.951Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1561,12 +1561,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5856,
+                      "duration": 5830,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:42.127Z",
+                      "startTime": "2026-12-17T14:53:50.839Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1630,12 +1630,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4040,
+                      "duration": 5171,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:48.178Z",
+                      "startTime": "2026-12-17T14:53:56.900Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1682,12 +1682,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 744,
+                      "duration": 1077,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:52.698Z",
+                      "startTime": "2026-12-17T14:54:02.700Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1734,12 +1734,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 451,
+                      "duration": 940,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-17T13:18:53.448Z",
+                      "startTime": "2026-12-17T14:54:03.792Z",
                       "annotations": [
                         {
                           "type": "serial",
@@ -1758,7 +1758,7 @@
               ],
               "id": "5321a64d60128fb40823-d916be28cb97de9c672d",
               "file": "v118-happy-paths.spec.mjs",
-              "line": 158,
+              "line": 162,
               "column": 3
             }
           ]
@@ -1768,8 +1768,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-17T13:11:22.086Z",
-    "duration": 452133.419,
+    "startTime": "2026-12-17T14:46:36.346Z",
+    "duration": 449246.666,
     "expected": 31,
     "skipped": 0,
     "unexpected": 0,

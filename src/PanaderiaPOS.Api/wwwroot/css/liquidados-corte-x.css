@@ -3,6 +3,20 @@
   max-width: 1040px;
 }
 
+.lcx-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.lcx-header .modal-close-x {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .lcx-toolbar {
   display: flex;
   flex-wrap: wrap;

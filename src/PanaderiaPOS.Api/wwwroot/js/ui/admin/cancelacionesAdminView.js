@@ -1,7 +1,7 @@
-import { apiRequest } from '../../api/httpClient.js?v=120';
-import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=120';
-import { createTablePagination } from '../../utils/tablePagination.js?v=120';
-import { showToast } from '../toast.js?v=120';
+import { apiRequest } from '../../api/httpClient.js?v=121';
+import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=121';
+import { createTablePagination } from '../../utils/tablePagination.js?v=121';
+import { showToast } from '../toast.js?v=121';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {

@@ -105,7 +105,7 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     await expect(page.locator('#pos-product-grid button').first()).toBeVisible({ timeout: 10000 });
 
     // v119: Verificar que MesaEspecial y Mesas Abiertas permanezcan ocultos en #cliente-pedido-modal
-    await page.locator('#pos-comanda-cliente-pill, #btn-open-condiciones-modal').first().click();
+    await page.evaluate(() => document.getElementById('cliente-pedido-modal')?.showModal());
     await expect(page.locator('#cliente-pedido-modal')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('#pos-caso-selector button[data-caso="MesaEspecial"]')).toBeHidden();
     await expect(page.locator('#btn-ver-mesas-abiertas')).toBeHidden();

@@ -150,7 +150,8 @@ export function createLiquidadosCorteXModal({
         btnEntregar.className = 'btn btn-primary btn-sm btn-auto';
         btnEntregar.textContent = 'Entregar';
         btnEntregar.addEventListener('click', () => {
-          openEntregarFolioModal(f.numeroFolioConsecutivo, {
+          openEntregarFolioModal({
+            initialNumero: f.numeroFolioConsecutivo,
             onDelivered: () => loadData()
           });
         });

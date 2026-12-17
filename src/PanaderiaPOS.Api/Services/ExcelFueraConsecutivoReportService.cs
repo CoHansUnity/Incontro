@@ -39,13 +39,12 @@ public sealed class ExcelFueraConsecutivoReportService
             SELECT f.[NumeroFolioConsecutivo],
                    f.[FechaCreacion],
                    f.[Subtotal],
-                   ISNULL(f.[MotivoCancelacion], N'') AS MotivoCancelacion,
-                   ISNULL(f.[AutorizadoPorNombre], N'') AS AutorizadoPorNombre,
+                   COALESCE(NULLIF(aud.[Motivo], N''), NULLIF(f.[MotivoEdicion], N''), NULLIF(f.[Notas], N''), N'') AS MotivoCancelacion,
+                   COALESCE(NULLIF(aud.[Usuario], N''), NULLIF(f.[AutorizadoPorNombre], N''), N'') AS AutorizadoPorNombre,
                    ISNULL(uv.[Nombre], ISNULL(uc.[Nombre], N'Cajera')) AS CajeraNombre,
                    (
-                       SELECT TOP 1 ut.[Nombre]
+                       SELECT TOP 1 t.[CajeroNombre]
                        FROM [pos].[TurnosCaja] t
-                       INNER JOIN [admin].[Usuarios] ut ON ut.[Id] = t.[UsuarioAperturaId]
                        WHERE (t.[FechaApertura] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') <= f.[FechaCreacion]
                          AND (
                              t.[FechaCierre] IS NULL
@@ -54,6 +53,13 @@ public sealed class ExcelFueraConsecutivoReportService
                        ORDER BY t.[FechaApertura] DESC
                    ) AS CajeroTurno
             FROM [pos].[Folios] f
+            OUTER APPLY (
+                SELECT TOP 1 a.[Motivo], a.[Usuario]
+                FROM [pos].[AuditoriaFolios] a
+                WHERE a.[FolioId] = f.[Id]
+                  AND a.[Accion] LIKE N'%Cancel%'
+                ORDER BY a.[Id] DESC
+            ) aud
             LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = f.[UsuarioVendedorId]
             LEFT JOIN [admin].[Usuarios] uc ON uc.[Id] = f.[CajeraId]
             WHERE f.[Estado] IN (N'Cancelada', N'Reemplazada')
@@ -96,9 +102,8 @@ public sealed class ExcelFueraConsecutivoReportService
             SELECT f.[NumeroFolioConsecutivo], f.[FechaCreacion],
                    ISNULL(uv.[Nombre], ISNULL(uc.[Nombre], N'Cajera')) AS CajeraNombre,
                    (
-                       SELECT TOP 1 ut.[Nombre]
+                       SELECT TOP 1 t.[CajeroNombre]
                        FROM [pos].[TurnosCaja] t
-                       INNER JOIN [admin].[Usuarios] ut ON ut.[Id] = t.[UsuarioAperturaId]
                        WHERE (t.[FechaApertura] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') <= f.[FechaCreacion]
                          AND (
                              t.[FechaCierre] IS NULL

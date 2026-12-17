@@ -82,12 +82,11 @@ public sealed class LiquidadosCorteXService
                 SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion], f.[FechaLiquidacion],
                        f.[TipoCanal], f.[CasoOperativo], c.[Nombre], f.[NombreClienteOrden],
                        f.[Subtotal], f.[MetodoPago], f.[MetodoPagoLiquidacion],
-                       ISNULL(f.[Entregado], 0) AS Entregado, f.[FechaEntrega],
-                       ue.[Nombre] AS UsuarioEntregaNombre,
+                       ISNULL(f.[Entregado], 0) AS Entregado, f.[FechaHoraConfirmacionEntrega],
+                       f.[EntregadoPorNombre] AS UsuarioEntregaNombre,
                        ISNULL(uv.[Nombre], ISNULL(uc.[Nombre], N'Cajera')) AS CajeraNombre
                 FROM [pos].[Folios] f
                 LEFT JOIN [pos].[Clientes] c ON c.[Id] = f.[ClienteId]
-                LEFT JOIN [admin].[Usuarios] ue ON ue.[Id] = f.[UsuarioEntregaId]
                 LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = f.[UsuarioVendedorId]
                 LEFT JOIN [admin].[Usuarios] uc ON uc.[Id] = f.[CajeraId]
                 WHERE f.[Estado] = N'Pagada'
@@ -125,12 +124,11 @@ public sealed class LiquidadosCorteXService
                 SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion], f.[FechaLiquidacion],
                        f.[TipoCanal], f.[CasoOperativo], c.[Nombre], f.[NombreClienteOrden],
                        f.[Subtotal], f.[MetodoPago], f.[MetodoPagoLiquidacion],
-                       ISNULL(f.[Entregado], 0) AS Entregado, f.[FechaEntrega],
-                       ue.[Nombre] AS UsuarioEntregaNombre,
+                       ISNULL(f.[Entregado], 0) AS Entregado, f.[FechaHoraConfirmacionEntrega],
+                       f.[EntregadoPorNombre] AS UsuarioEntregaNombre,
                        ISNULL(uv.[Nombre], ISNULL(uc.[Nombre], N'Cajera')) AS CajeraNombre
                 FROM [pos].[Folios] f
                 LEFT JOIN [pos].[Clientes] c ON c.[Id] = f.[ClienteId]
-                LEFT JOIN [admin].[Usuarios] ue ON ue.[Id] = f.[UsuarioEntregaId]
                 LEFT JOIN [admin].[Usuarios] uv ON uv.[Id] = f.[UsuarioVendedorId]
                 LEFT JOIN [admin].[Usuarios] uc ON uc.[Id] = f.[CajeraId]
                 WHERE f.[Estado] = N'Pagada'

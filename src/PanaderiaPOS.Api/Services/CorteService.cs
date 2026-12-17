@@ -349,15 +349,15 @@ public sealed class CorteService
             SELECT
                 ISNULL(MIN(f.[NumeroFolioConsecutivo]), 0) AS FolioIni,
                 ISNULL(MAX(f.[NumeroFolioConsecutivo]), 0) AS FolioFin,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND NOT (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND NOT (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpAny.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpAny.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Efectivo' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Transferencia' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Tarjeta' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
                 ISNULL(SUM(CASE WHEN f.[Estado] = N'Pagada' THEN 1 ELSE 0 END), 0) AS Pagados,
                 ISNULL(SUM(CASE WHEN f.[Estado] IN (N'EnRuta', N'Abierta') THEN 1 ELSE 0 END), 0) AS Pendientes,
                 ISNULL(SUM(CASE WHEN f.[Estado] IN (N'Cancelada', N'Reemplazada') THEN 1 ELSE 0 END), 0) AS Cancelados,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMesa,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND fpAny.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMesa,
                 CAST(0 AS DECIMAL(12,2)) AS TotalProgramados
             FROM [pos].[Folios] f
             LEFT JOIN (
@@ -365,6 +365,10 @@ public sealed class CorteService
                 FROM [pos].[FolioPagos]
                 WHERE [EsAnticipo] = 1
             ) fpAnt ON fpAnt.[FolioId] = f.[Id]
+            LEFT JOIN (
+                SELECT DISTINCT [FolioId]
+                FROM [pos].[FolioPagos]
+            ) fpAny ON fpAny.[FolioId] = f.[Id]
             WHERE f.[FechaCreacion] >= @Since;
             """;
 

@@ -766,7 +766,7 @@ test.describe.serial('Incontro POS v95 — Happy Paths E2E', () => {
     await expect(summaryBox).toContainText('Fondo Inicial: $1000.00');
     await expect(summaryBox).toContainText('+Entradas: $100.00 | -Salidas: $40.00');
     await expect(summaryBox).toContainText('Ventas enviadas a Facturación: -$30.00');
-    await expect(summaryBox).toContainText('Mesa: $');
+    await expect(summaryBox).toContainText('Mesas: $');
 
     const previewData = await previewRes.json();
     expect(Number(previewData.totalMesa)).toBeGreaterThanOrEqual(30);

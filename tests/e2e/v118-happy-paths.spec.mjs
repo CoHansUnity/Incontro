@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-const ADMIN_USER = process.env.E2E_ADMIN_USER || 'superadmin';
-const ADMIN_PASS = process.env.E2E_ADMIN_PASS || 'Incontro2026!';
-const CASHIER_PIN = process.env.E2E_PIN || '123456';
+const ADMIN_USER = process.env.E2E_ADMIN_USER || 'cohans';
+const ADMIN_PASS = process.env.E2E_ADMIN_PASS || 'r0$c0G0rd0';
+const CASHIER_PIN = process.env.E2E_PIN || '147258';
+const TERMINAL_TOKEN = process.env.E2E_TERMINAL_TOKEN || '';
 
 test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
   let context;
@@ -12,7 +13,7 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
   let e2eCashierId = null;
 
   test.beforeAll(async ({ browser, request }) => {
-    const loginRes = await request.post('/api/auth/login', {
+    const loginRes = await request.post('/api/auth/login-remoto', {
       data: { username: ADMIN_USER, password: ADMIN_PASS, recordarDispositivo: false }
     });
     expect(loginRes.ok()).toBe(true);
@@ -30,12 +31,25 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     e2eCashierPin = pin;
     e2eCashierId = userJson.id;
 
+    let termToken = TERMINAL_TOKEN;
+    if (!termToken) {
+      const regRes = await request.post('/api/terminales/vincular-directo', {
+        headers: authHeaders,
+        data: { nombreTerminal: 'E2E-Playwright-Runner', plataforma: 'Playwright' }
+      }).catch(() => null);
+      if (regRes?.ok()) {
+        const regJson = await regRes.json().catch(() => null);
+        termToken = regJson?.terminalToken || '';
+      }
+    }
+
     context = await browser.newContext();
     page = await context.newPage();
-    await page.addInitScript(({ token, user }) => {
+    await page.addInitScript(({ token, user, terminalToken }) => {
       sessionStorage.setItem('panaderia_pos_jwt', token);
       sessionStorage.setItem('panaderia_pos_user', JSON.stringify(user));
-    }, { token: adminToken, user: loginData.user || { id: 3, nombre: 'Super Usuario', rol: 'SuperAdmin' } });
+      if (terminalToken) localStorage.setItem('incontro_terminal_token', terminalToken);
+    }, { token: adminToken, user: loginData.user || { id: 3, nombre: 'Super Usuario', rol: 'SuperAdmin' }, terminalToken: termToken });
   });
 
   test.afterAll(async ({ request }) => {
@@ -88,9 +102,10 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     await page.goto('/');
     await expect(page.locator('#nav-pos')).toBeVisible({ timeout: 10000 });
     await page.locator('#nav-pos').click();
+    await expect(page.locator('#pos-product-grid button').first()).toBeVisible({ timeout: 10000 });
 
     await page.locator('#btn-liquidados-corte-x').click();
-    await expect(page.locator('#liquidados-corte-x-modal')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#liquidados-corte-x-modal')).toBeVisible({ timeout: 8000 });
     const row = page.locator('#lcx-tbody tr', { hasText: `#${numFolio}` }).first();
     await expect(row).toBeVisible({ timeout: 5000 });
     await expect(row).toContainText('PENDIENTE DE ENTREGA');
@@ -98,12 +113,14 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     await row.locator('button:has-text("Entregar")').click();
     await expect(page.locator('#entregar-folio-modal')).toBeVisible({ timeout: 5000 });
     await page.locator('#entregar-folio-modal button:has-text("Confirmar Entrega Ahora (requiere NIP)")').click();
-    await expect(page.locator('#pin-pad-modal')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#operator-pin-modal')).toBeVisible({ timeout: 5000 });
     for (const d of e2eCashierPin) {
-      await page.locator(`#pin-pad-modal .pin-key[data-digit="${d}"]`).click();
+      await page.locator(`#operator-pin-modal .pin-key-btn[data-digit="${d}"]`).click();
     }
-    await page.locator('#btn-pin-confirm').click();
-    await expect(page.locator('#entregar-folio-modal')).toBeHidden({ timeout: 8000 });
+    await page.locator('#btn-pin-pad-confirm').click();
+    await expect(page.locator('#entregar-folio-modal')).toContainText('ENTREGADO', { timeout: 8000 });
+    await page.locator('#btn-close-entregar-folio').click();
+    await expect(page.locator('#entregar-folio-modal')).toBeHidden({ timeout: 5000 });
 
     await expect(page.locator('#lcx-tbody tr', { hasText: `#${numFolio}` }).first()).toContainText('ENTREGADO', { timeout: 5000 });
     await page.locator('#btn-close-liquidados-corte-x').click();
@@ -159,7 +176,10 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     expect(Number(pesoBody.folio.subtotal)).toBe(300);
 
     // Verificar ImporteExacto en payload ESC/POS del ticket
-    const ticketEscPos = Buffer.from(pesoBody.escPosBase64, 'base64').toString('latin1');
+    const ticketEscRes = await request.get(`/api/folios/${pesoBody.folio.id}/escpos`, { headers: authHeaders });
+    expect(ticketEscRes.status()).toBe(200);
+    const ticketEscJson = await ticketEscRes.json();
+    const ticketEscPos = Buffer.from(ticketEscJson.base64, 'base64').toString('latin1');
     expect(ticketEscPos).toContain('$300.00');
     expect(ticketEscPos).not.toContain('$299.92');
 
@@ -187,7 +207,17 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     });
     expect([200, 201]).toContain(corteZRes.status());
     const corteZBody = await corteZRes.json();
-    const escPos = Buffer.from(corteZBody.escPosBase64, 'base64').toString('latin1');
+    const corte = corteZBody.corte;
+    expect(Number(corte.totalFacturasExcluidas)).toBeGreaterThanOrEqual(120);
+    expect(Number(corte.efectivoEsperado)).toBeCloseTo(
+      Number(corte.fondoInicial || 0) + Number(corte.totalEfectivo || 0) + Number(corte.entradasEfectivo || 0) - Number(corte.salidasEfectivo || 0),
+      2
+    );
+
+    const reprintRes = await request.get(`/api/cortes/${corte.id}/escpos`, { headers: authHeaders });
+    expect(reprintRes.status()).toBe(200);
+    const reprintJson = await reprintRes.json();
+    const escPos = Buffer.from(reprintJson.base64, 'base64').toString('latin1');
 
     const idxTotalFormas = escPos.indexOf('TOTAL DE FORMAS DE PAGO:');
     const idxMesas = escPos.indexOf('Mesas:');

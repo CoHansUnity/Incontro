@@ -1,7 +1,7 @@
-import { apiRequest } from '../../api/httpClient.js?v=119';
-import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=119';
-import { createTablePagination } from '../../utils/tablePagination.js?v=119';
-import { showToast } from '../toast.js?v=119';
+import { apiRequest } from '../../api/httpClient.js?v=120';
+import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=120';
+import { createTablePagination } from '../../utils/tablePagination.js?v=120';
+import { showToast } from '../toast.js?v=120';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -119,12 +119,14 @@ export function mountCancelacionesAdminPanel(container) {
         </div>
       </div>
 
-      <div id="cancelaciones-filter-toolbar" class="catalog-filter-toolbar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.75rem;">
+      <div id="cancelaciones-filter-toolbar" class="catalog-filter-toolbar">
         <input id="cancelaciones-search" type="search" class="input-compact" placeholder="Buscar por folio, motivo, usuario o cliente..." style="flex:1;min-width:220px;" />
         <input id="cancelaciones-desde" type="date" class="input-compact" aria-label="Desde" />
         <input id="cancelaciones-hasta" type="date" class="input-compact" aria-label="Hasta" />
         <button id="btn-filtrar-cancelaciones" type="button" class="btn btn-primary btn-sm">Filtrar</button>
-        <button id="btn-excel-cancelaciones" type="button" class="btn btn-secondary btn-sm btn-auto">📄 Excel Fuera de Consecutivo / Cancelados</button>
+        <div id="cancelaciones-actions-inline" class="cancelaciones-actions-inline">
+          <button id="btn-excel-cancelaciones" type="button" class="btn btn-secondary btn-sm btn-auto">📄 Excel Fuera de Consecutivo / Cancelados</button>
+        </div>
       </div>
 
       <div id="cancelaciones-table-wrap" class="table-wrap audit-folios-scroll">
@@ -146,7 +148,7 @@ export function mountCancelacionesAdminPanel(container) {
     `;
 
     const scrollWrap = container.querySelector('#cancelaciones-table-wrap');
-    const filterToolbar = container.querySelector('#cancelaciones-filter-toolbar');
+    const filterToolbar = container.querySelector('#cancelaciones-actions-inline') || container.querySelector('#cancelaciones-filter-toolbar');
     tbody = container.querySelector('#cancelaciones-table-body');
     kpiCountEl = container.querySelector('#kpi-cancelaciones-count');
     kpiTotalEl = container.querySelector('#kpi-cancelaciones-total');

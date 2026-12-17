@@ -149,6 +149,10 @@ test.describe.serial('Incontro POS v118 — Happy Paths E2E', () => {
     await page.goto('/');
     await expect(page.locator('#nav-admin')).toBeVisible({ timeout: 10000 });
     await page.locator('#nav-admin').click();
+    const foliosBtn = page.locator('#btn-admin-folios-group');
+    if ((await foliosBtn.getAttribute('aria-expanded')) !== 'true') {
+      await foliosBtn.click();
+    }
     await page.locator('#tab-admin-cancelaciones').click();
     await expect(page.locator('#btn-excel-cancelaciones')).toBeVisible({ timeout: 5000 });
     await page.locator('#tab-admin-no-capturados').click();

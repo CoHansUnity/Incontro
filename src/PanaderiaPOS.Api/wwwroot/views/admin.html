@@ -43,7 +43,12 @@
               </span>
               <span id="admin-nav-clients-badge" class="admin-nav-badge">0</span>
             </button>
+          </div>
+        </div>
 
+        <div>
+          <div class="admin-nav-group-label">Control y Reportes</div>
+          <div class="admin-nav-list">
             <button id="tab-admin-cortes" type="button" class="admin-nav-btn">
               <span class="admin-nav-btn-left">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -64,46 +69,42 @@
               </span>
             </button>
 
-            <button id="tab-admin-facturas" type="button" class="admin-nav-btn">
+            <button id="btn-admin-folios-group" type="button" class="admin-nav-btn admin-nav-group-toggle" aria-expanded="true" aria-controls="admin-folios-submenu">
               <span class="admin-nav-btn-left">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M6 2h9l5 5v15H6z" />
                   <path d="M14 2v6h6M9 13h6M9 17h4" />
                 </svg>
-                <span>Folios a facturar</span>
+                <span>Folios</span>
               </span>
+              <span class="admin-nav-chevron" aria-hidden="true">▸</span>
             </button>
 
-            <button id="tab-admin-pedidos-folios" type="button" class="admin-nav-btn">
-              <span class="admin-nav-btn-left">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
-                  <rect x="9" y="3" width="6" height="4" rx="1" />
-                  <path d="M9 12h6M9 16h4" />
-                </svg>
-                <span>Folios para pedidos</span>
-              </span>
-            </button>
+            <div id="admin-folios-submenu" class="admin-nav-sublist" role="group" aria-label="Submenú de Folios">
+              <button id="tab-admin-facturas" type="button" class="admin-nav-btn admin-nav-subbtn" title="Folios a facturar" aria-label="Folios a facturar">
+                <span class="admin-nav-btn-left">
+                  <span>A facturar</span>
+                </span>
+              </button>
 
-            <button id="tab-admin-cancelaciones" type="button" class="admin-nav-btn">
-              <span class="admin-nav-btn-left">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M15 9l-6 6M9 9l6 6" />
-                </svg>
-                <span>Folios cancelados</span>
-              </span>
-            </button>
+              <button id="tab-admin-pedidos-folios" type="button" class="admin-nav-btn admin-nav-subbtn" title="Folios para pedidos" aria-label="Folios para pedidos">
+                <span class="admin-nav-btn-left">
+                  <span>Para pedidos</span>
+                </span>
+              </button>
 
-            <button id="tab-admin-no-capturados" type="button" class="admin-nav-btn">
-              <span class="admin-nav-btn-left">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 8v4M12 16h.01" />
-                </svg>
-                <span>Folios no capturados</span>
-              </span>
-            </button>
+              <button id="tab-admin-cancelaciones" type="button" class="admin-nav-btn admin-nav-subbtn" title="Folios cancelados" aria-label="Folios cancelados">
+                <span class="admin-nav-btn-left">
+                  <span>Cancelados</span>
+                </span>
+              </button>
+
+              <button id="tab-admin-no-capturados" type="button" class="admin-nav-btn admin-nav-subbtn" title="Folios no capturados" aria-label="Folios no capturados">
+                <span class="admin-nav-btn-left">
+                  <span>No capturados</span>
+                </span>
+              </button>
+            </div>
 
             <button id="tab-admin-movimientos" type="button" class="admin-nav-btn hidden" aria-hidden="true">
               <span class="admin-nav-btn-left">
@@ -120,6 +121,16 @@
         <div>
           <div class="admin-nav-group-label">Sistema y Soporte</div>
           <div class="admin-nav-list">
+            <button id="tab-admin-auditoria" type="button" class="admin-nav-btn">
+              <span class="admin-nav-btn-left">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>Auditoría de Folios</span>
+              </span>
+            </button>
+
             <button id="tab-admin-usuarios" type="button" class="admin-nav-btn">
               <span class="admin-nav-btn-left">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -148,16 +159,6 @@
                   <rect x="6" y="14" width="12" height="8" />
                 </svg>
                 <span>Impresoras Térmicas</span>
-              </span>
-            </button>
-
-            <button id="tab-admin-auditoria" type="button" class="admin-nav-btn">
-              <span class="admin-nav-btn-left">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M9 11l3 3L22 4" />
-                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                </svg>
-                <span>Auditoría de Folios</span>
               </span>
             </button>
 

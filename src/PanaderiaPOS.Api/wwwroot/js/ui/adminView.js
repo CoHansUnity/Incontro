@@ -1,4 +1,4 @@
-import { logoutSession } from '../api/authApi.js?v=119';
+import { logoutSession } from '../api/authApi.js?v=120';
 import {
   createProducto,
   downloadCurrentCatalogExcel,
@@ -7,26 +7,27 @@ import {
   importExcelFile,
   updateCategoriaOrden,
   updateProducto
-} from '../api/catalogoApi.js?v=119';
-import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=119';
-import { uiModal } from './uiModal.js?v=119';
-import { apiRequest } from '../api/httpClient.js?v=119';
-import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=119';
-import { mountAdminClientesPanel } from './clientesView.js?v=119';
-import { mountAdminCortesPanel, mountAuditoriaFoliosAdminPanel } from './cortesView.js?v=119';
-import { mountMovimientosView } from './movimientosView.js?v=119';
-import { mountSoporteView } from './soporteView.js?v=119';
-import { mountTerminalesSection } from './terminalesSection.js?v=119';
-import { mountImpresorasSection } from './impresorasSection.js?v=119';
-import { mountReportesAdminPanel } from './reportesView.js?v=119';
-import { mountCancelacionesAdminPanel } from './admin/cancelacionesAdminView.js?v=119';
-import { mountFacturasAdminPanel } from './admin/facturasAdminView.js?v=119';
-import { mountPedidosFoliosAdminPanel } from './admin/pedidosFoliosAdminView.js?v=119';
-import { mountNoCapturadosAdminPanel } from './admin/noCapturadosAdminView.js?v=119';
-import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=119';
-import { showToast } from './toast.js?v=119';
-import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=119';
-import { createTablePagination } from '../utils/tablePagination.js?v=119';
+} from '../api/catalogoApi.js?v=120';
+import { createProductoExtrasAdminModal } from './admin/productoExtrasAdminModal.js?v=120';
+import { uiModal } from './uiModal.js?v=120';
+import { apiRequest } from '../api/httpClient.js?v=120';
+import { syncOrLoadLocalCatalog } from '../api/syncApi.js?v=120';
+import { mountAdminClientesPanel } from './clientesView.js?v=120';
+import { mountAdminCortesPanel, mountAuditoriaFoliosAdminPanel } from './cortesView.js?v=120';
+import { mountMovimientosView } from './movimientosView.js?v=120';
+import { mountSoporteView } from './soporteView.js?v=120';
+import { mountTerminalesSection } from './terminalesSection.js?v=120';
+import { mountImpresorasSection } from './impresorasSection.js?v=120';
+import { mountReportesAdminPanel } from './reportesView.js?v=120';
+import { mountCancelacionesAdminPanel } from './admin/cancelacionesAdminView.js?v=120';
+import { mountFacturasAdminPanel } from './admin/facturasAdminView.js?v=120';
+import { mountPedidosFoliosAdminPanel } from './admin/pedidosFoliosAdminView.js?v=120';
+import { mountNoCapturadosAdminPanel } from './admin/noCapturadosAdminView.js?v=120';
+import { initSidebarFoliosGroup } from './admin/sidebarFoliosGroup.js?v=120';
+import { mountAdminUsuariosPanel } from './adminUsuariosView.js?v=120';
+import { showToast } from './toast.js?v=120';
+import { FOOD_ICON_OPTIONS, createFoodIconSvg } from '../utils/foodIcons.js?v=120';
+import { createTablePagination } from '../utils/tablePagination.js?v=120';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -639,6 +640,8 @@ export async function renderAdminView(container, session, onLogout) {
     impresoras: document.getElementById('tab-admin-impresoras')
   };
 
+  const foliosGroupCtrl = initSidebarFoliosGroup();
+
   function showAdminSection(target) {
     for (const [key, panelEl] of Object.entries(panels)) {
       panelEl?.classList.toggle('hidden', key !== target);
@@ -646,6 +649,7 @@ export async function renderAdminView(container, session, onLogout) {
     for (const [key, btn] of Object.entries(tabMap)) {
       btn?.classList.toggle('active', key === target);
     }
+    foliosGroupCtrl.syncActiveState(target);
   }
 
   let clientesCtrl = { reload: async () => {} };

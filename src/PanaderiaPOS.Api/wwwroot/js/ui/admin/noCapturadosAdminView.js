@@ -1,7 +1,7 @@
-import { fetchAuditoriaFoliosRango } from '../../api/corteApi.js?v=119';
-import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=119';
-import { createTablePagination } from '../../utils/tablePagination.js?v=119';
-import { showToast } from '../toast.js?v=119';
+import { fetchAuditoriaFoliosRango } from '../../api/corteApi.js?v=120';
+import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=120';
+import { createTablePagination } from '../../utils/tablePagination.js?v=120';
+import { showToast } from '../toast.js?v=120';
 
 export function mountNoCapturadosAdminPanel(container) {
   if (!container) return { reload: async () => {} };

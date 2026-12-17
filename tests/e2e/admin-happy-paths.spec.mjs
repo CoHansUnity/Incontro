@@ -912,6 +912,10 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     const token = await page.evaluate(() => sessionStorage.getItem('panaderia_pos_jwt'));
     expect(token).toBeTruthy();
 
+    const foliosGroupBtn = page.locator('#btn-admin-folios-group');
+    if ((await foliosGroupBtn.getAttribute('aria-expanded')) !== 'true') {
+      await foliosGroupBtn.click();
+    }
     await page.locator('#tab-admin-cancelaciones').click();
     await expect(page.locator('#admin-panel-cancelaciones')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('#cancelaciones-table-wrap')).toHaveClass(/audit-folios-scroll/);
@@ -951,6 +955,10 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     expect(facRes.status()).toBe(201);
     const facFolio = (await facRes.json()).folio;
 
+    const foliosGroupBtn = page.locator('#btn-admin-folios-group');
+    if ((await foliosGroupBtn.getAttribute('aria-expanded')) !== 'true') {
+      await foliosGroupBtn.click();
+    }
     await page.locator('#tab-admin-facturas').click();
     await expect(page.locator('#admin-panel-facturas')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('#facturas-table-wrap')).toHaveClass(/audit-folios-scroll/);
@@ -991,11 +999,40 @@ test.describe.serial('Incontro POS v100 — Admin Happy Paths E2E', () => {
     expect([200, 201]).toContain(closeZ.status());
   });
 
-  test('9. v117: Orden de Folios en Operación y Auditoría de Folios en Sistema y Soporte', async () => {
-    const foliosButtons = await page.locator('#tab-admin-facturas, #tab-admin-pedidos-folios, #tab-admin-cancelaciones, #tab-admin-no-capturados').evaluateAll(
+  test('12. v120: Grupo colapsable Folios en Control y Reportes y Auditoría de Folios en Sistema y Soporte', async () => {
+    const foliosGroupBtn = page.locator('#btn-admin-folios-group');
+    const foliosSubmenu = page.locator('#admin-folios-submenu');
+    await expect(foliosGroupBtn).toBeVisible({ timeout: 5000 });
+
+    if ((await foliosGroupBtn.getAttribute('aria-expanded')) !== 'true') {
+      await foliosGroupBtn.click();
+    }
+    await expect(foliosGroupBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(foliosSubmenu).not.toHaveClass(/is-collapsed/);
+
+    // Probar colapsar y volver a expandir
+    await foliosGroupBtn.click();
+    await expect(foliosGroupBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(foliosSubmenu).toHaveClass(/is-collapsed/);
+
+    await foliosGroupBtn.click();
+    await expect(foliosGroupBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(foliosSubmenu).not.toHaveClass(/is-collapsed/);
+
+    const foliosButtons = await page.locator('#admin-folios-submenu button').evaluateAll(
       (els) => els.map((el) => el.textContent.trim().replace(/\s+/g, ' '))
     );
     expect(foliosButtons).toEqual([
+      'A facturar',
+      'Para pedidos',
+      'Cancelados',
+      'No capturados'
+    ]);
+
+    const foliosLabels = await page.locator('#admin-folios-submenu button').evaluateAll(
+      (els) => els.map((el) => el.getAttribute('aria-label'))
+    );
+    expect(foliosLabels).toEqual([
       'Folios a facturar',
       'Folios para pedidos',
       'Folios cancelados',

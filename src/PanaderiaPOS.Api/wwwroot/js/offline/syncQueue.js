@@ -1,6 +1,6 @@
-import { abrirTurnoCaja } from '../api/cajaApi.js?v=119';
-import { createCliente } from '../api/clientesApi.js?v=119';
-import { sqliteClient } from './sqliteClient.js?v=119';
+import { abrirTurnoCaja } from '../api/cajaApi.js?v=120';
+import { createCliente } from '../api/clientesApi.js?v=120';
+import { sqliteClient } from './sqliteClient.js?v=120';
 
 export class SyncQueue {
   async enqueue(entityType, entityLocalId, operation, payload) {

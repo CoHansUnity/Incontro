@@ -1253,8 +1253,8 @@ public sealed class FolioService
         const string sql = """
             SELECT [Id]
             FROM [pos].[Folios]
-            WHERE CAST([FechaCreacion] AS DATE) = CAST(SYSDATETIME() AS DATE)
-               OR [Estado] IN (N'EnRuta', N'Abierta')
+            WHERE [SaldoPendiente] > 0
+              AND [Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada')
             ORDER BY [NumeroFolioConsecutivo] DESC;
             """;
 
@@ -1773,7 +1773,7 @@ public sealed class FolioService
             FROM [pos].[Folios]
             WHERE [EstadoPago] IN (N'Anticipo', N'Pendiente')
               AND [SaldoPendiente] > 0
-              AND [Estado] <> N'Cancelada'
+              AND [Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada')
             ORDER BY [FechaCreacion] ASC, [Id] ASC;
             """;
 

@@ -5,15 +5,15 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=117';
-import { verificarTransferencia } from '../api/folioApi.js?v=117';
-import { printCorteByConfig } from '../services/printClient.js?v=117';
-import { showToast } from './toast.js?v=117';
-import { uiModal } from './uiModal.js?v=117';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=117';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=117';
-import { createTablePagination } from '../utils/tablePagination.js?v=117';
-import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=117';
+} from '../api/corteApi.js?v=118';
+import { verificarTransferencia } from '../api/folioApi.js?v=118';
+import { printCorteByConfig } from '../services/printClient.js?v=118';
+import { showToast } from './toast.js?v=118';
+import { uiModal } from './uiModal.js?v=118';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=118';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=118';
+import { createTablePagination } from '../utils/tablePagination.js?v=118';
+import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=118';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';
@@ -23,17 +23,21 @@ function renderCorteSummaryBox(container, corte) {
   const esp = Number(corte.efectivoEsperado ?? (fi + Number(corte.totalEfectivo || 0) + ent - sal));
   const totMostrador = Number(corte.totalMostrador || 0);
   const totMesa = Number(corte.totalMesa || 0);
-  const totProg = Number(corte.totalProgramados || 0);
   const totDom = Number(corte.totalDomicilio || 0);
   const totFact = Number(corte.totalFacturasExcluidas ?? corte.totalFacturacionDescontada ?? 0);
-  const totGralConFact = Number(corte.totalGeneralConFacturas ?? (totMostrador + totMesa + totProg + totDom + totFact));
+  const totFormasPago = Number(corte.totalEfectivo || 0) + Number(corte.totalTransferencia || 0) + Number(corte.totalTarjeta || 0);
+  const totGralConFact = Number(corte.totalGeneralConFacturas ?? (totMostrador + totMesa + totDom + totFact));
   const lines = [
     `Rango Folios: #${corte.folioInicial} a #${corte.folioFinal}`,
     `Fondo Inicial: $${fi.toFixed(2)} | +Entradas: $${ent.toFixed(2)} | -Salidas: $${sal.toFixed(2)} | Efectivo Esperado: $${esp.toFixed(2)}`,
-    `Mostrador: $${totMostrador.toFixed(2)} | Mesa: $${totMesa.toFixed(2)} | Notas Amarillas (Prog.): $${totProg.toFixed(2)} | Domicilio: $${totDom.toFixed(2)}`,
     `Efectivo: $${Number(corte.totalEfectivo).toFixed(2)} | Transferencia: $${Number(corte.totalTransferencia).toFixed(2)} | Tarjeta: $${Number(corte.totalTarjeta).toFixed(2)}`,
+    `TOTAL DE FORMAS DE PAGO: $${totFormasPago.toFixed(2)}`,
+    `Mesas: $${totMesa.toFixed(2)}`,
+    `Domicilio: $${totDom.toFixed(2)}`,
+    `Mostrador: $${totMostrador.toFixed(2)}`,
+    `Facturas : $${totFact.toFixed(2)}`,
     `Total Precio Abierto: $${Number(corte.totalPrecioAbierto).toFixed(2)}`,
-    `Facturas del turno (excluidas): $${totFact.toFixed(2)} | Total General Informativo (Corte + Facturas): $${totGralConFact.toFixed(2)}`,
+    `Total General Informativo (Corte + Facturas): $${totGralConFact.toFixed(2)}`,
     `Ventas liquidadas 100% hoy: $${Number(corte.ventasLiquidadasHoy ?? 0).toFixed(2)} | Anticipos hoy: $${Number(corte.anticiposRecibidosHoy ?? 0).toFixed(2)} | Liquidaciones cobradas hoy: $${Number(corte.liquidacionesCobradasHoy ?? 0).toFixed(2)}`,
     `Pagados: ${corte.foliosPagadosCount} | Pendientes (EnRuta/Abierta): ${corte.foliosPendientesCount} | Cancelados: ${corte.foliosCanceladosCount}`
   ];

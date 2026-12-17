@@ -555,6 +555,13 @@ public static class FolioEndpoints
         })
         .RequireAuthorization("PosAccess");
 
+        group.MapGet("/liquidados-corte-x", async (int? corteId, LiquidadosCorteXService service, CancellationToken ct) =>
+        {
+            LiquidadosCorteXResponse res = await service.GetLiquidadosCorteXAsync(corteId, ct);
+            return Results.Ok(res);
+        })
+        .RequireAuthorization("PosAccess");
+
         group.MapGet("/recientes", async (int? limit, FolioService folioService, CancellationToken ct) =>
         {
             IReadOnlyList<FolioRecienteDto> recientes = await folioService.GetFoliosRecientesAsync(limit ?? 25, ct);

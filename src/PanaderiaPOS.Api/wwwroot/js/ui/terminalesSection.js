@@ -1,8 +1,8 @@
-import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=117';
-import { createTerminalesWizard } from './terminalesWizard.js?v=117';
-import { showToast } from './toast.js?v=117';
-import { uiModal } from './uiModal.js?v=117';
-import { createTablePagination } from '../utils/tablePagination.js?v=117';
+import { deleteTerminal, fetchTerminales, revocarTerminal } from '../api/usuariosApi.js?v=118';
+import { createTerminalesWizard } from './terminalesWizard.js?v=118';
+import { showToast } from './toast.js?v=118';
+import { uiModal } from './uiModal.js?v=118';
+import { createTablePagination } from '../utils/tablePagination.js?v=118';
 
 function formatShortDate(isoDate) {
   if (!isoDate) return 'Sin accesos aún';

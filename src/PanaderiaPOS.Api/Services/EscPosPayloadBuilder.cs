@@ -177,7 +177,8 @@ public static class EscPosPayloadBuilder
                 ? ((int)item.Cantidad).ToString(CultureInfo.InvariantCulture)
                 : item.Cantidad.ToString("0.###", CultureInfo.InvariantCulture);
             string qtyCol = qty.PadRight(5);
-            string priceCol = $"${item.Importe:0.00}";
+            decimal lineImporte = item.ImporteExacto is > 0m ? item.ImporteExacto.Value : item.Importe;
+            string priceCol = $"${lineImporte:0.00}";
             int descWidth = LineWidth - 6 - priceCol.Length;
             string rawName = (item.DescripcionLibre ?? item.ProductoNombre ?? "Articulo").Trim();
             string[] nameParts = rawName.Split(" | ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -746,28 +747,15 @@ public static class EscPosPayloadBuilder
         WriteLine(FormatTotal("TARJETA DEBITO/CREDITO:", $"${corte.TotalTarjeta:0.00}"));
         WriteLine(FormatTotal("TRANSFERENCIA:", $"${corte.TotalTransferencia:0.00}"));
         WriteBytes(BoldOn);
-        WriteLine(FormatTotal("TOTAL FORMAS DE PAGO:", $"${totalFormasPago:0.00}"));
+        WriteLine(FormatTotal("TOTAL DE FORMAS DE PAGO:", $"${totalFormasPago:0.00}"));
         WriteBytes(BoldOff);
-        WriteLine(new string('-', LineWidth));
-
-        WriteBytes(BoldOn);
-        WriteLine("VENTAS POR CANAL");
-        WriteBytes(BoldOff);
-        WriteLine(FormatTotal("MOSTRADOR:", $"${corte.TotalMostrador:0.00}"));
-        WriteLine(FormatTotal("MESA (COMER AQUI):", $"${corte.TotalMesa:0.00}"));
-        WriteLine(FormatTotal("NOTAS AMARILLAS (PROG):", $"${corte.TotalProgramados:0.00}"));
-        WriteLine(FormatTotal("DOMICILIO:", $"${corte.TotalDomicilio:0.00}"));
-        decimal totalCanales = corte.TotalMostrador + corte.TotalMesa + corte.TotalProgramados + corte.TotalDomicilio;
-        WriteBytes(BoldOn);
-        WriteLine(FormatTotal("TOTAL VENTAS CORTE:", $"${totalCanales:0.00}"));
-        WriteBytes(BoldOff);
-        if (corte.TotalFacturasExcluidas > 0m)
-        {
-            WriteLine(FormatTotal("FACTURAS EXCLUIDAS:", $"${corte.TotalFacturasExcluidas:0.00}"));
-            WriteBytes(BoldOn);
-            WriteLine(FormatTotal("TOTAL GRAL (C/FACT):", $"${corte.TotalGeneralConFacturas:0.00}"));
-            WriteBytes(BoldOff);
-        }
+        decimal totalFacturasDiaResumen = corte.TotalFacturasExcluidas > 0m
+            ? corte.TotalFacturasExcluidas
+            : corte.TotalFacturacionDescontada;
+        WriteLine(FormatTotal("Mesas:", $"${corte.TotalMesa:0.00}"));
+        WriteLine(FormatTotal("Domicilio:", $"${corte.TotalDomicilio:0.00}"));
+        WriteLine(FormatTotal("Mostrador:", $"${corte.TotalMostrador:0.00}"));
+        WriteLine(FormatTotal("Facturas :", $"${totalFacturasDiaResumen:0.00}"));
         WriteLine(new string('-', LineWidth));
 
         WriteLine(FormatTotal("FOLIO INICIAL:", $"#{corte.FolioInicial}"));

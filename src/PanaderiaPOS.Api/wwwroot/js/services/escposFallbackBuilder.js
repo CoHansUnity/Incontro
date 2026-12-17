@@ -246,7 +246,7 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     const qtyNum = Number(d.cantidad ?? 1);
     const qty = Number.isInteger(qtyNum) ? String(qtyNum) : String(Number(qtyNum.toFixed(3)));
     const qtyCol = qty.padEnd(5, ' ');
-    const importe = Number(d.importe ?? d.subtotal ?? (qtyNum * Number(d.precioUnitario ?? 0)));
+    const importe = Number(d.importeExacto ?? d.importe ?? d.subtotal ?? (qtyNum * Number(d.precioUnitario ?? 0)));
     const priceCol = formatMxn(importe);
     const descWidth = LINE_WIDTH - 6 - priceCol.length;
     const rawName = sanitizeAscii(d.descripcionLibre || d.productoNombre || 'Articulo').trim();

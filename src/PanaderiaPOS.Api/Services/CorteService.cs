@@ -59,7 +59,7 @@ public sealed class CorteService
             const string insertSql = """
                 INSERT INTO [pos].[CortesCaja] (
                     [TipoCorte], [FolioInicial], [FolioFinal],
-                    [TotalMostrador], [TotalDomicilio],
+                    [TotalMostrador], [TotalDomicilio], [TotalMesa],
                     [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
                     [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
                     [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado], [TurnoEtiqueta],
@@ -68,7 +68,7 @@ public sealed class CorteService
                 OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
                 VALUES (
                     @TipoCorte, @FolioInicial, @FolioFinal,
-                    @TotalMostrador, @TotalDomicilio,
+                    @TotalMostrador, @TotalDomicilio, @TotalMesa,
                     @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
                     @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
                     @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado, @TurnoEtiqueta,
@@ -82,6 +82,7 @@ public sealed class CorteService
             cmd.Parameters.AddWithValue("@FolioFinal", summary.FolioFinal);
             cmd.Parameters.AddWithValue("@TotalMostrador", summary.TotalMostrador);
             cmd.Parameters.AddWithValue("@TotalDomicilio", summary.TotalDomicilio);
+            cmd.Parameters.AddWithValue("@TotalMesa", summary.TotalMesa);
             cmd.Parameters.AddWithValue("@TotalEfectivo", summary.TotalEfectivo);
             cmd.Parameters.AddWithValue("@TotalTransferencia", summary.TotalTransferencia);
             cmd.Parameters.AddWithValue("@TotalTarjeta", summary.TotalTarjeta);
@@ -168,7 +169,8 @@ public sealed class CorteService
                    c.[TurnoId], c.[FondoInicial], c.[FondoSalidaContado],
                    c.[TurnoEtiqueta], t.[EfectivoEsperado], t.[Diferencia],
                    ISNULL(c.[FacturasPedidas], 0) AS FacturasPedidas,
-                   ISNULL(c.[TotalFacturado], 0) AS TotalFacturado
+                   ISNULL(c.[TotalFacturado], 0) AS TotalFacturado,
+                   ISNULL(c.[TotalMesa], 0) AS TotalMesa
             FROM [pos].[CortesCaja] c
             LEFT JOIN [pos].[TurnosCaja] t ON t.[Id] = c.[TurnoId]
             WHERE CAST(c.[FechaCorte] AS DATE) BETWEEN @Desde AND @Hasta
@@ -196,6 +198,7 @@ public sealed class CorteService
             decimal totalFacturado = r.IsDBNull(23) ? 0m : r.GetDecimal(23);
             decimal totalMost = r.GetDecimal(4);
             decimal totalDom = r.GetDecimal(5);
+            decimal totalMesa = r.IsDBNull(24) ? 0m : r.GetDecimal(24);
 
             list.Add(new CorteResumenDto(
                 r.GetInt32(0),
@@ -217,7 +220,7 @@ public sealed class CorteService
                 0m, 0m, 0m, 0m, 0, null,
                 r.IsDBNull(16) ? null : r.GetInt32(16),
                 fi, 0m, 0m, efEsp, fsc, diff, null, 0, turnoEt,
-                totalFacturado, null, null, facturasCount, 0m, 0m, totalFacturado, totalMost + totalDom + totalFacturado));
+                totalFacturado, null, null, facturasCount, totalMesa, 0m, totalFacturado, totalMost + totalDom + totalMesa + totalFacturado));
         }
 
         return list;
@@ -346,16 +349,16 @@ public sealed class CorteService
             SELECT
                 ISNULL(MIN(f.[NumeroFolioConsecutivo]), 0) AS FolioIni,
                 ISNULL(MAX(f.[NumeroFolioConsecutivo]), 0) AS FolioFin,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND ISNULL(f.[EsProgramado], 0) = 0 AND ISNULL(f.[CasoOperativo], N'') <> N'PasteleriaEspecial' AND f.[TipoCanal] = N'Mostrador' THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND ISNULL(f.[EsProgramado], 0) = 0 AND ISNULL(f.[CasoOperativo], N'') <> N'PasteleriaEspecial' AND f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND NOT (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMostrador,
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalDomicilio,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Efectivo' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalEfectivo,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Transferencia' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTransferencia,
                 ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPago] = N'Tarjeta' AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalTarjeta,
                 ISNULL(SUM(CASE WHEN f.[Estado] = N'Pagada' THEN 1 ELSE 0 END), 0) AS Pagados,
                 ISNULL(SUM(CASE WHEN f.[Estado] IN (N'EnRuta', N'Abierta') THEN 1 ELSE 0 END), 0) AS Pendientes,
                 ISNULL(SUM(CASE WHEN f.[Estado] IN (N'Cancelada', N'Reemplazada') THEN 1 ELSE 0 END), 0) AS Cancelados,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND ISNULL(f.[EsProgramado], 0) = 0 AND ISNULL(f.[CasoOperativo], N'') <> N'PasteleriaEspecial' AND f.[TipoCanal] = N'Mesa' THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMesa,
-                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND (ISNULL(f.[EsProgramado], 0) = 1 OR f.[CasoOperativo] = N'PasteleriaEspecial') THEN f.[Anticipo] ELSE 0 END), 0) AS TotalProgramados
+                ISNULL(SUM(CASE WHEN f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND fpAnt.[FolioId] IS NULL THEN f.[Anticipo] ELSE 0 END), 0) AS TotalMesa,
+                CAST(0 AS DECIMAL(12,2)) AS TotalProgramados
             FROM [pos].[Folios] f
             LEFT JOIN (
                 SELECT DISTINCT [FolioId]
@@ -420,7 +423,13 @@ public sealed class CorteService
                   + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Transferencia' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTransferencia,
                 ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND f.[MetodoPagoLiquidacion] = N'Tarjeta' AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
                   + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE fp.[MetodoPago] = N'Tarjeta' AND CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0), 0) AS LiqTarjeta,
-                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND f.[CasoOperativo] = N'Domicilio' THEN 1 ELSE 0 END), 0) AS PendientesDomicilioCount
+                ISNULL(SUM(CASE WHEN f.[EstadoPago] <> N'AbiertaMesa' AND f.[SaldoPendiente] > 0 AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND f.[CasoOperativo] = N'Domicilio' THEN 1 ELSE 0 END), 0) AS PendientesDomicilioCount,
+                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND NOT (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0 AND NOT (f2.[TipoCanal] = N'Mesa' OR f2.[CasoOperativo] = N'MesaEspecial') AND NOT (f2.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f2.[CasoOperativo] = N'Domicilio')), 0) AS LiqMostrador,
+                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND NOT (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND (f.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f.[CasoOperativo] = N'Domicilio') AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0 AND NOT (f2.[TipoCanal] = N'Mesa' OR f2.[CasoOperativo] = N'MesaEspecial') AND (f2.[TipoCanal] IN (N'Domicilio', N'Para Llevar') OR f2.[CasoOperativo] = N'Domicilio')), 0) AS LiqDomicilio,
+                ISNULL(SUM(CASE WHEN f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f.[RequiereFactura], 0) = 0 AND (f.[TipoCanal] = N'Mesa' OR f.[CasoOperativo] = N'MesaEspecial') AND fpLiq.[FolioId] IS NULL THEN (f.[Subtotal] - f.[Anticipo]) ELSE 0 END), 0)
+                  + ISNULL((SELECT SUM(fp.[Monto]) FROM [pos].[FolioPagos] fp INNER JOIN [pos].[Folios] f2 ON f2.[Id] = fp.[FolioId] WHERE CAST((fp.[FechaPago] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since AND f2.[Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada') AND ISNULL(f2.[RequiereFactura], 0) = 0 AND (f2.[TipoCanal] = N'Mesa' OR f2.[CasoOperativo] = N'MesaEspecial')), 0) AS LiqMesa
             FROM [pos].[Folios] f
             LEFT JOIN (
                 SELECT DISTINCT [FolioId]
@@ -447,6 +456,9 @@ public sealed class CorteService
                 totalTransferencia += er.GetDecimal(6);
                 totalTarjeta += er.GetDecimal(7);
                 pendientesDomicilioCount = er.GetInt32(8);
+                totalMostrador += er.GetDecimal(9);
+                totalDomicilio += er.GetDecimal(10);
+                totalMesa += er.GetDecimal(11);
             }
         }
 

@@ -40,6 +40,24 @@ public static class ReportesEndpoints
         })
         .RequireAuthorization("AdminAccess");
 
+        app.MapGet("/api/admin/reportes/fuera-consecutivo-cancelados-excel", async (
+            DateOnly? desde,
+            DateOnly? hasta,
+            ExcelFueraConsecutivoReportService reportService,
+            CancellationToken ct) =>
+        {
+            DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+            DateOnly d = desde ?? today;
+            DateOnly h = hasta ?? today;
+            byte[] bytes = await reportService.GenerateExcelAsync(d, h, ct);
+            string fileName = $"Incontro_Fuera_Consecutivo_Cancelados_{d:yyyyMMdd}_{h:yyyyMMdd}.xlsx";
+            return Results.File(
+                bytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                fileName);
+        })
+        .RequireAuthorization("AdminAccess");
+
         return app;
     }
 }

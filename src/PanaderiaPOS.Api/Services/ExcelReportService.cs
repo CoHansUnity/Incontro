@@ -393,37 +393,6 @@ public sealed class ExcelReportService
         ws1.Range(totRow, 1, totRow, 12).Style.Fill.BackgroundColor = XLColor.FromHtml("#EFE6DA");
         ws1.Range(totRow, 1, totRow, 12).Style.Border.OutsideBorder = XLBorderStyleValues.Medium;
 
-        // Bloque Fuera de Consecutivo / Cancelados
-        int fcStart = totRow + 2;
-        ws1.Range(fcStart, 1, fcStart, 5).Merge().Value = "FUERA DE CONSECUTIVO / CANCELADOS";
-        ws1.Cell(fcStart, 1).Style.Font.Bold = true;
-        ws1.Cell(fcStart, 1).Style.Font.FontColor = XLColor.White;
-        ws1.Cell(fcStart, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#8B2635");
-
-        int fcHead = fcStart + 1;
-        ws1.Cell(fcHead, 1).Value = "#FOLIO";
-        ws1.Cell(fcHead, 2).Value = "TIPO";
-        ws1.Range(fcHead, 3, fcHead, 4).Merge().Value = "DETALLE / MOTIVO";
-        ws1.Cell(fcHead, 5).Value = "FECHA";
-        ws1.Range(fcHead, 1, fcHead, 5).Style.Font.Bold = true;
-        ws1.Range(fcHead, 1, fcHead, 5).Style.Fill.BackgroundColor = XLColor.FromHtml("#FDECEC");
-
-        int fcRow = fcHead + 1;
-        if (report.FueraConsecutivo.Count == 0)
-        {
-            ws1.Range(fcRow, 1, fcRow, 5).Merge().Value = "Sin folios cancelados ni saltos de consecutivo en el periodo.";
-        }
-        else
-        {
-            foreach (FueraConsecutivoRowDto fc in report.FueraConsecutivo)
-            {
-                ws1.Cell(fcRow, 1).Value = fc.NumeroFolio;
-                ws1.Cell(fcRow, 2).Value = fc.Tipo;
-                ws1.Range(fcRow, 3, fcRow, 4).Merge().Value = fc.MotivoDetalle;
-                ws1.Cell(fcRow, 5).Value = fc.Fecha;
-                fcRow++;
-            }
-        }
         ws1.Columns().AdjustToContents();
         ws1.Column(9).Width = Math.Max(ws1.Column(9).Width, 28);
 

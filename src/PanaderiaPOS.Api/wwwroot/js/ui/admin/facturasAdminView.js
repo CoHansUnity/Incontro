@@ -1,6 +1,6 @@
-import { apiRequest } from '../../api/httpClient.js?v=117';
-import { createTablePagination } from '../../utils/tablePagination.js?v=117';
-import { showToast } from '../toast.js?v=117';
+import { apiRequest } from '../../api/httpClient.js?v=118';
+import { createTablePagination } from '../../utils/tablePagination.js?v=118';
+import { showToast } from '../toast.js?v=118';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {

@@ -1,9 +1,9 @@
-import { fetchCortesHistorial } from '../api/corteApi.js?v=117';
-import { downloadExcelAdministrativo, fetchPedidosProduccion } from '../api/reportesApi.js?v=117';
-import { openCortePreviewModal } from '../utils/ticketPreview.js?v=117';
-import { openEntregarFolioModal } from './entregarFolioModal.js?v=117';
-import { showToast } from './toast.js?v=117';
-import { createTablePagination } from '../utils/tablePagination.js?v=117';
+import { fetchCortesHistorial } from '../api/corteApi.js?v=118';
+import { downloadExcelAdministrativo, downloadExcelFueraConsecutivo, fetchPedidosProduccion } from '../api/reportesApi.js?v=118';
+import { openCortePreviewModal } from '../utils/ticketPreview.js?v=118';
+import { openEntregarFolioModal } from './entregarFolioModal.js?v=118';
+import { showToast } from './toast.js?v=118';
+import { createTablePagination } from '../utils/tablePagination.js?v=118';
 
 function fmtMxn(v) {
   return `$${Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -66,7 +66,12 @@ export async function mountReportesAdminPanel(container) {
   btnExcel.className = 'btn btn-primary btn-sm btn-auto';
   btnExcel.textContent = '📊 Descargar Excel de Pedidos y Cortes (.xlsx)';
 
-  filterBar.append(desdeInput, hastaInput, btnConsultar, btnEntregar, btnExcel);
+  const btnExcelFuera = document.createElement('button');
+  btnExcelFuera.type = 'button';
+  btnExcelFuera.className = 'btn btn-secondary btn-sm btn-auto';
+  btnExcelFuera.textContent = '📄 Excel Fuera de Consecutivo / Cancelados';
+
+  filterBar.append(desdeInput, hastaInput, btnConsultar, btnEntregar, btnExcel, btnExcelFuera);
   header.appendChild(filterBar);
 
   // ========================================================
@@ -359,6 +364,20 @@ export async function mountReportesAdminPanel(container) {
       showToast(err?.message || 'Error al descargar Excel administrativo.', 'error');
     } finally {
       btnExcel.disabled = false;
+    }
+  });
+
+  btnExcelFuera.addEventListener('click', async () => {
+    const desde = desdeInput.value || today;
+    const hasta = hastaInput.value || today;
+    btnExcelFuera.disabled = true;
+    try {
+      await downloadExcelFueraConsecutivo(desde, hasta);
+      showToast('Excel de Fuera de Consecutivo / Cancelados descargado.', 'success');
+    } catch (err) {
+      showToast(err?.message || 'Error al descargar Excel de fuera de consecutivo.', 'error');
+    } finally {
+      btnExcelFuera.disabled = false;
     }
   });
 

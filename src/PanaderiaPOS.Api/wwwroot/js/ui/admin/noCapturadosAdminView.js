@@ -1,6 +1,7 @@
-import { fetchAuditoriaFoliosRango } from '../../api/corteApi.js?v=117';
-import { createTablePagination } from '../../utils/tablePagination.js?v=117';
-import { showToast } from '../toast.js?v=117';
+import { fetchAuditoriaFoliosRango } from '../../api/corteApi.js?v=118';
+import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=118';
+import { createTablePagination } from '../../utils/tablePagination.js?v=118';
+import { showToast } from '../toast.js?v=118';
 
 export function mountNoCapturadosAdminPanel(container) {
   if (!container) return { reload: async () => {} };
@@ -84,6 +85,7 @@ export function mountNoCapturadosAdminPanel(container) {
         <input id="nocap-desde" type="date" class="input-compact" value="${weekAgo}" aria-label="Desde" />
         <input id="nocap-hasta" type="date" class="input-compact" value="${today}" aria-label="Hasta" />
         <button id="btn-filtrar-nocap" type="button" class="btn btn-primary btn-sm">Consultar</button>
+        <button id="btn-excel-nocap" type="button" class="btn btn-secondary btn-sm btn-auto">📄 Excel Fuera de Consecutivo / Cancelados</button>
       </div>
 
       <div id="nocap-table-wrap" class="table-wrap audit-folios-scroll">
@@ -122,6 +124,15 @@ export function mountNoCapturadosAdminPanel(container) {
 
     container.querySelector('#btn-filtrar-nocap')?.addEventListener('click', () => reload());
     container.querySelector('#btn-refresh-no-capturados')?.addEventListener('click', () => reload());
+    container.querySelector('#btn-excel-nocap')?.addEventListener('click', async () => {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      try {
+        await downloadExcelFueraConsecutivo(desdeInput?.value || todayIso, hastaInput?.value || todayIso);
+        showToast('Excel de Fuera de Consecutivo / Cancelados descargado.', 'success');
+      } catch (err) {
+        showToast(err?.message || 'Error al descargar Excel.', 'error');
+      }
+    });
   }
 
   async function reload() {

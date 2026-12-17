@@ -1,6 +1,7 @@
-import { apiRequest } from '../../api/httpClient.js?v=117';
-import { createTablePagination } from '../../utils/tablePagination.js?v=117';
-import { showToast } from '../toast.js?v=117';
+import { apiRequest } from '../../api/httpClient.js?v=118';
+import { downloadExcelFueraConsecutivo } from '../../api/reportesApi.js?v=118';
+import { createTablePagination } from '../../utils/tablePagination.js?v=118';
+import { showToast } from '../toast.js?v=118';
 
 function formatCurrency(amount) {
   return `$${Number(amount || 0).toLocaleString('es-MX', {
@@ -123,6 +124,7 @@ export function mountCancelacionesAdminPanel(container) {
         <input id="cancelaciones-desde" type="date" class="input-compact" aria-label="Desde" />
         <input id="cancelaciones-hasta" type="date" class="input-compact" aria-label="Hasta" />
         <button id="btn-filtrar-cancelaciones" type="button" class="btn btn-primary btn-sm">Filtrar</button>
+        <button id="btn-excel-cancelaciones" type="button" class="btn btn-secondary btn-sm btn-auto">📄 Excel Fuera de Consecutivo / Cancelados</button>
       </div>
 
       <div id="cancelaciones-table-wrap" class="table-wrap audit-folios-scroll">
@@ -165,6 +167,15 @@ export function mountCancelacionesAdminPanel(container) {
 
     container.querySelector('#btn-filtrar-cancelaciones')?.addEventListener('click', () => reload());
     container.querySelector('#btn-refresh-cancelaciones')?.addEventListener('click', () => reload());
+    container.querySelector('#btn-excel-cancelaciones')?.addEventListener('click', async () => {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      try {
+        await downloadExcelFueraConsecutivo(desdeInput?.value || todayIso, hastaInput?.value || todayIso);
+        showToast('Excel de Fuera de Consecutivo / Cancelados descargado.', 'success');
+      } catch (err) {
+        showToast(err?.message || 'Error al descargar Excel.', 'error');
+      }
+    });
     searchInput?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();

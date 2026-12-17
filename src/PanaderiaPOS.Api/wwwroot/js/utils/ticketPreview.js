@@ -3,9 +3,9 @@ import {
   getCachedPrinterConfig,
   printCorteByConfig,
   printFolioByConfig
-} from '../services/printClient.js?v=117';
-import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=117';
-import { showToast } from '../ui/toast.js?v=117';
+} from '../services/printClient.js?v=118';
+import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=118';
+import { showToast } from '../ui/toast.js?v=118';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -824,7 +824,11 @@ export function openCortePreviewModal(corteData) {
     ['EFECTIVO:', formatMxn(totalEfectivo)],
     ['TARJETA DEBITO/CREDITO:', formatMxn(totalTarjeta)],
     ['TRANSFERENCIA:', formatMxn(totalTransfer)],
-    ['TOTAL FORMAS DE PAGO:', formatMxn(totalFormasPago), true]
+    ['TOTAL DE FORMAS DE PAGO:', formatMxn(totalFormasPago), true],
+    ['Mesas:', formatMxn(corte.totalMesa || 0)],
+    ['Domicilio:', formatMxn(corte.totalDomicilio || 0)],
+    ['Mostrador:', formatMxn(corte.totalMostrador || 0)],
+    ['Facturas :', formatMxn(corte.totalFacturasExcluidas ?? corte.totalFacturacionDescontada ?? 0)]
   ]);
 
   addSection(null, [

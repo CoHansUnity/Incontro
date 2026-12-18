@@ -9,6 +9,7 @@ import { renderPosView } from './ui/posView.js?v=121';
 import { renderAdminView } from './ui/adminView.js?v=121';
 import { renderSuperAdminView } from './ui/superadminView.js?v=121';
 import { initNetworkBanner, setNetworkOnlineStatus } from './services/networkBanner.js?v=121';
+import { checkAndApplyClientResetEpoch } from './services/clientResetSync.js?v=121';
 import { showToast } from './ui/toast.js?v=121';
 import { validateOfflineLease, renewOfflineLeaseOnline } from './utils/offlineLeaseManager.js?v=121';
 
@@ -33,6 +34,7 @@ async function updateNetworkStatus() {
   if (online) {
     try {
       const h = await checkServerHealth();
+      if (await checkAndApplyClientResetEpoch(h)) return;
       if (h?.node) {
         cachedNodeName = h.node;
         localStorage.setItem('incontro_last_node_name', cachedNodeName);
@@ -341,6 +343,7 @@ async function bootstrap() {
   }
 
   window.addEventListener('online', async () => {
+    await checkAndApplyClientResetEpoch();
     updateNetworkStatus();
     await checkAndEnforceOfflineLease();
     await tryFlushOutbox();
@@ -361,6 +364,10 @@ async function bootstrap() {
   setupSilentSessionRenewal();
 
   await registerServiceWorker();
+
+  if (await checkAndApplyClientResetEpoch()) {
+    return;
+  }
 
   const storageStatus = await sqliteClient.init();
   if (sqliteBadge) {

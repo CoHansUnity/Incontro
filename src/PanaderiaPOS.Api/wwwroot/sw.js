@@ -76,6 +76,7 @@ const APP_SHELL_ASSETS = [
   '/js/services/printClient.js?v=121',
   '/js/services/pinAuthService.js?v=121',
   '/js/services/networkBanner.js?v=121',
+  '/js/services/clientResetSync.js?v=121',
   '/js/services/escposFallbackBuilder.js?v=121',
   '/js/services/textPredictorService.js?v=121',
   '/js/utils/foodIcons.js?v=121',

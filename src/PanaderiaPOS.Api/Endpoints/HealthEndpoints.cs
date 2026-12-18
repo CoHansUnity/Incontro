@@ -109,6 +109,7 @@ public static class HealthEndpoints
             }
 
             DateTime utcNow = DateTime.UtcNow;
+            string clientResetEpoch = config["ClientResetEpoch"]?.Trim() ?? string.Empty;
             return Results.Ok(new
             {
                 status = "ok",
@@ -119,6 +120,7 @@ public static class HealthEndpoints
                 dbUsagePercent,
                 diskFreeGb,
                 totalFolios,
+                clientResetEpoch,
                 utc = utcNow,
                 timestampUtc = utcNow
             });

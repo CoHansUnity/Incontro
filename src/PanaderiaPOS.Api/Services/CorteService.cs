@@ -63,7 +63,8 @@ public sealed class CorteService
                     [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
                     [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
                     [Usuario], [Notas], [TurnoId], [FondoInicial], [FondoSalidaContado], [TurnoEtiqueta],
-                    [FacturasPedidas], [TotalFacturado]
+                    [FacturasPedidas], [TotalFacturado],
+                    [FoliosConSaldoPendienteCount], [SaldosPendientesPorCobrar]
                 )
                 OUTPUT INSERTED.[Id], INSERTED.[FechaCorte]
                 VALUES (
@@ -72,7 +73,8 @@ public sealed class CorteService
                     @TotalEfectivo, @TotalTransferencia, @TotalTarjeta, @TotalPrecioAbierto,
                     @FoliosPagadosCount, @FoliosPendientesCount, @FoliosCanceladosCount,
                     @Usuario, @Notas, @TurnoId, @FondoInicial, @FondoSalidaContado, @TurnoEtiqueta,
-                    @FacturasPedidas, @TotalFacturado
+                    @FacturasPedidas, @TotalFacturado,
+                    @FoliosConSaldoPendienteCount, @SaldosPendientesPorCobrar
                 );
                 """;
 
@@ -98,6 +100,8 @@ public sealed class CorteService
             cmd.Parameters.AddWithValue("@TurnoEtiqueta", turnoEtiqueta);
             cmd.Parameters.AddWithValue("@FacturasPedidas", summary.FacturasPedidas?.Count ?? 0);
             cmd.Parameters.AddWithValue("@TotalFacturado", summary.TotalFacturasExcluidas);
+            cmd.Parameters.AddWithValue("@FoliosConSaldoPendienteCount", summary.FoliosConSaldoPendienteCount);
+            cmd.Parameters.AddWithValue("@SaldosPendientesPorCobrar", summary.SaldosPendientesPorCobrar);
 
             await using (SqlDataReader r = await cmd.ExecuteReaderAsync(ct))
             {
@@ -170,7 +174,9 @@ public sealed class CorteService
                    c.[TurnoEtiqueta], t.[EfectivoEsperado], t.[Diferencia],
                    ISNULL(c.[FacturasPedidas], 0) AS FacturasPedidas,
                    ISNULL(c.[TotalFacturado], 0) AS TotalFacturado,
-                   ISNULL(c.[TotalMesa], 0) AS TotalMesa
+                   ISNULL(c.[TotalMesa], 0) AS TotalMesa,
+                   ISNULL(c.[FoliosConSaldoPendienteCount], 0) AS FoliosConSaldoPendienteCount,
+                   ISNULL(c.[SaldosPendientesPorCobrar], 0) AS SaldosPendientesPorCobrar
             FROM [pos].[CortesCaja] c
             LEFT JOIN [pos].[TurnosCaja] t ON t.[Id] = c.[TurnoId]
             WHERE CAST(c.[FechaCorte] AS DATE) BETWEEN @Desde AND @Hasta
@@ -199,6 +205,8 @@ public sealed class CorteService
             decimal totalMost = r.GetDecimal(4);
             decimal totalDom = r.GetDecimal(5);
             decimal totalMesa = r.IsDBNull(24) ? 0m : r.GetDecimal(24);
+            int foliosSaldoCount = r.IsDBNull(25) ? 0 : r.GetInt32(25);
+            decimal saldosPendientes = r.IsDBNull(26) ? 0m : r.GetDecimal(26);
 
             list.Add(new CorteResumenDto(
                 r.GetInt32(0),
@@ -217,7 +225,7 @@ public sealed class CorteService
                 r.GetString(13),
                 fecha,
                 r.IsDBNull(15) ? null : r.GetString(15),
-                0m, 0m, 0m, 0m, 0, null,
+                0m, 0m, 0m, saldosPendientes, foliosSaldoCount, null,
                 r.IsDBNull(16) ? null : r.GetInt32(16),
                 fi, 0m, 0m, efEsp, fsc, diff, null, 0, turnoEt,
                 totalFacturado, null, null, facturasCount, totalMesa, 0m, totalFacturado, totalMost + totalDom + totalMesa + totalFacturado));
@@ -613,14 +621,14 @@ public sealed class CorteService
     {
         const string foliosSql = """
             SELECT f.[Id], f.[NumeroFolioConsecutivo], f.[FechaCreacion],
-                   ISNULL(uv.[Nombre], ISNULL(u.[Nombre], N'Cajera')) AS Cajera,
+                   ISNULL(u.[Nombre], ISNULL(uv.[Nombre], N'Cajera')) AS Cajera,
                    f.[ClienteNombre], f.[TipoCanal], f.[MetodoPago],
                    f.[Estado], f.[EstadoPago],
                    f.[Anticipo], f.[SaldoPendiente], f.[Subtotal],
                    ca.[Motivo] AS MotivoCancelacion,
                    ca.[Usuario] AS AutorizadoPor,
                    CASE
-                     WHEN f.[EstadoPago] IN (N'Pendiente', N'AbiertaMesa') THEN NULL
+                     WHEN f.[EstadoPago] IN (N'Pendiente', N'AbiertaMesa') THEN NULLIF(LTRIM(RTRIM(uv.[Nombre])), N'')
                      ELSE COALESCE(
                        NULLIF(LTRIM(RTRIM(f.[UsuarioLiquidacion])), N''),
                        (SELECT TOP 1 fp.[UsuarioNombre] FROM [pos].[FolioPagos] fp WHERE fp.[FolioId] = f.[Id] ORDER BY fp.[FechaPago] DESC, fp.[FolioPagoId] DESC),

@@ -1,0 +1,50 @@
+<dialog id="cafe-mix-peso-modal" class="pos-modal cafe-mix-modal">
+  <div class="pos-modal-card cafe-mix-card">
+    <div class="cafe-mix-header">
+      <div>
+        <h3 id="cafe-mix-title" class="card-title">☕ KG CAFÉ — Desglose por Variedad</h3>
+        <p id="cafe-mix-subtitle" class="card-subtitle">Captura los gramos por variedad</p>
+      </div>
+      <button id="btn-close-cafe-mix" type="button" class="btn btn-secondary btn-sm btn-auto" aria-label="Cerrar">✕ Cerrar</button>
+    </div>
+
+    <div class="cafe-mix-rows">
+      <div class="cafe-mix-row">
+        <label for="cafe-mix-caracolillo" class="cafe-mix-label">Caracolillo (g)</label>
+        <input id="cafe-mix-caracolillo" type="number" min="0" step="1" inputmode="numeric" class="input-compact cafe-mix-input" placeholder="0" />
+        <div class="cafe-mix-chips" data-variety="caracolillo">
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="100">+100</button>
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="250">+250</button>
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="500">+500</button>
+        </div>
+      </div>
+
+      <div class="cafe-mix-row">
+        <label for="cafe-mix-planchuela" class="cafe-mix-label">Planchuela (g)</label>
+        <input id="cafe-mix-planchuela" type="number" min="0" step="1" inputmode="numeric" class="input-compact cafe-mix-input" placeholder="0" />
+        <div class="cafe-mix-chips" data-variety="planchuela">
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="100">+100</button>
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="250">+250</button>
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="500">+500</button>
+        </div>
+      </div>
+
+      <div class="cafe-mix-row">
+        <label for="cafe-mix-gourmet" class="cafe-mix-label">Gourmet (g)</label>
+        <input id="cafe-mix-gourmet" type="number" min="0" step="1" inputmode="numeric" class="input-compact cafe-mix-input" placeholder="0" />
+        <div class="cafe-mix-chips" data-variety="gourmet">
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="100">+100</button>
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="250">+250</button>
+          <button type="button" class="btn btn-secondary btn-sm cafe-mix-chip" data-add="500">+500</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cafe-mix-summary" class="cafe-mix-summary">Total: 0 g (0.000 kg) · $0.00</div>
+
+    <div class="cafe-mix-actions">
+      <button id="btn-cancel-cafe-mix" type="button" class="btn btn-secondary">Cancelar</button>
+      <button id="btn-confirm-cafe-mix" type="button" class="btn btn-primary" disabled>Agregar a cuenta</button>
+    </div>
+  </div>
+</dialog>

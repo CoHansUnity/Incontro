@@ -119,6 +119,8 @@ public static class EscPosPayloadBuilder
             }
             WriteBytes(NormalSize);
             WriteBytes(BoldOff);
+            if (folio.FechaHoraEntrega.HasValue)
+                WriteLine($"ENTREGA: {folio.FechaHoraEntrega.Value:dd/MM/yyyy HH:mm}");
         }
         else if (isMesaComerAqui)
         {
@@ -135,6 +137,8 @@ public static class EscPosPayloadBuilder
             }
             if (!string.IsNullOrWhiteSpace(telOrden))
                 WriteLine($"TEL: {telOrden}");
+            if (folio.FechaHoraEntrega.HasValue)
+                WriteLine($"ENTREGA: {folio.FechaHoraEntrega.Value:dd/MM/yyyy HH:mm}");
         }
         else if (isParaLlevar)
         {
@@ -151,6 +155,8 @@ public static class EscPosPayloadBuilder
             }
             if (!string.IsNullOrWhiteSpace(folio.ClienteTelefono))
                 WriteLine($"TEL: {folio.ClienteTelefono}");
+            if (folio.FechaHoraEntrega.HasValue)
+                WriteLine($"ENTREGA: {folio.FechaHoraEntrega.Value:dd/MM/yyyy HH:mm}");
         }
         else
         {
@@ -163,6 +169,8 @@ public static class EscPosPayloadBuilder
             }
             if (!string.IsNullOrWhiteSpace(telOrden))
                 WriteLine($"TEL: {telOrden}");
+            if (folio.FechaHoraEntrega.HasValue)
+                WriteLine($"ENTREGA: {folio.FechaHoraEntrega.Value:dd/MM/yyyy HH:mm}");
         }
 
         WriteLine(new string('-', LineWidth));
@@ -408,7 +416,7 @@ public static class EscPosPayloadBuilder
             WriteBytes(BoldOff);
 
             WriteBytes(AlignLeft);
-            WriteLine($"ESTACION: {station}   FOLIO: {folioNorm}");
+            WriteLine($"FOLIO: {folioNorm}");
             if (folio.FolioOrigenId.HasValue)
             {
                 WriteBytes(BoldOn);
@@ -423,8 +431,6 @@ public static class EscPosPayloadBuilder
                 WriteLine($"CLIENTE: {clienteOrden}");
                 WriteBytes(BoldOff);
             }
-            if (!string.IsNullOrWhiteSpace(telOrden))
-                WriteLine($"TEL: {telOrden}");
             if (folio.PagoConEfectivo.HasValue)
             {
                 WriteBytes(BoldOn);
@@ -535,7 +541,7 @@ public static class EscPosPayloadBuilder
             !string.IsNullOrWhiteSpace(folio.TelefonoClienteOrden) ? folio.TelefonoClienteOrden.Trim() : folio.ClienteTelefono,
             folio.ClienteDireccion,
             folio.EsProgramado,
-            folio.FechaHoraEntrega?.ToString("dd/MM/yyyy hh:mm tt", CultureInfo.InvariantCulture),
+            folio.FechaHoraEntrega?.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
             folio.CasoOperativo,
             pastelLineas,
             folio.RequiereFactura,

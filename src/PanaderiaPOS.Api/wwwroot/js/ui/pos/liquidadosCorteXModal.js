@@ -1,5 +1,5 @@
-import { apiRequest } from '../../api/httpClient.js?v=121';
-import { fetchFolioByNumero } from '../../api/folioApi.js?v=121';
+import { apiRequest } from '../../api/httpClient.js?v=122';
+import { fetchFolioByNumero } from '../../api/folioApi.js?v=122';
 
 export function createLiquidadosCorteXModal({
   formatMxn,
@@ -9,7 +9,6 @@ export function createLiquidadosCorteXModal({
 }) {
   let dialogEl = null;
   let selectedCorteId = 0;
-  let currentFilter = 'todos';
   let cachedFolios = [];
   let cachedCortes = [];
 
@@ -20,7 +19,7 @@ export function createLiquidadosCorteXModal({
       return dialogEl;
     }
 
-    const resp = await fetch('/views/partials/liquidados-corte-x-modal.html?v=121');
+    const resp = await fetch('/views/partials/liquidados-corte-x-modal.html?v=122');
     if (!resp.ok) throw new Error('No se pudo cargar el modal Liquidados (Corte X).');
     const html = await resp.text();
     const wrap = document.createElement('div');
@@ -40,14 +39,6 @@ export function createLiquidadosCorteXModal({
     });
 
     dlg.querySelector('#btn-lcx-refresh')?.addEventListener('click', () => loadData());
-
-    dlg.querySelectorAll('.lcx-chip').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        currentFilter = btn.dataset.lcxFilter || 'todos';
-        dlg.querySelectorAll('.lcx-chip').forEach((b) => b.classList.toggle('active', b === btn));
-        renderRows();
-      });
-    });
 
     return dlg;
   }
@@ -78,23 +69,17 @@ export function createLiquidadosCorteXModal({
     if (!tbody || !summaryEl) return;
 
     const totalCount = cachedFolios.length;
-    const pendCount = cachedFolios.filter((f) => !f.entregado).length;
-    const entrCount = cachedFolios.filter((f) => f.entregado).length;
     const totalSum = cachedFolios.reduce((acc, f) => acc + Number(f.subtotal || 0), 0);
-    summaryEl.textContent = `Total liquidados: ${totalCount} (${formatMxn(totalSum)}) · Pendientes de entrega: ${pendCount} · Entregados: ${entrCount}`;
+    summaryEl.textContent = `Total liquidados y entregados: ${totalCount} (${formatMxn(totalSum)})`;
 
-    const filtered = cachedFolios.filter((f) => {
-      if (currentFilter === 'pendientes') return !f.entregado;
-      if (currentFilter === 'entregados') return Boolean(f.entregado);
-      return true;
-    });
+    const filtered = cachedFolios;
 
     tbody.innerHTML = '';
     if (!filtered.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 8;
-      td.textContent = 'No hay pedidos liquidados en este filtro para el Corte X seleccionado.';
+      td.textContent = 'No hay pedidos liquidados y entregados para el Corte X seleccionado.';
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
@@ -143,20 +128,6 @@ export function createLiquidadosCorteXModal({
         }
       });
       tdAcc.appendChild(btnVer);
-
-      if (!f.entregado) {
-        const btnEntregar = document.createElement('button');
-        btnEntregar.type = 'button';
-        btnEntregar.className = 'btn btn-primary btn-sm btn-auto';
-        btnEntregar.textContent = 'Entregar';
-        btnEntregar.addEventListener('click', () => {
-          openEntregarFolioModal({
-            initialNumero: f.numeroFolioConsecutivo,
-            onDelivered: () => loadData()
-          });
-        });
-        tdAcc.appendChild(btnEntregar);
-      }
 
       tr.appendChild(tdAcc);
       tbody.appendChild(tr);

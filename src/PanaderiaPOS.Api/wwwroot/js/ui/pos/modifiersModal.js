@@ -1,3 +1,5 @@
+import { createCafeMixPesoModal, isCafeKgProduct } from './cafeMixPesoModal.js?v=122';
+
 export function createModifiersModal({
   productos,
   categorias,
@@ -252,6 +254,7 @@ export function createModifiersModal({
   });
 
   // === VENTA POR GRAMOS EXACTOS (PRODUCTOS POR KG) ===
+  const cafeMixModal = createCafeMixPesoModal({ cart, formatMxn, renderCart });
   const pesoModal = document.getElementById('peso-gramos-modal');
   const pesoModalTitle = document.getElementById('peso-modal-title');
   const pesoModalSubtitle = document.getElementById('peso-modal-subtitle');
@@ -334,6 +337,11 @@ export function createModifiersModal({
   }
 
   function openPesoGramosModal(prod, editIdx = null) {
+    const targetName = prod?.nombre || (editIdx !== null ? cart.items[editIdx]?.productoNombre : '');
+    if (isCafeKgProduct(targetName)) {
+      cafeMixModal.open(prod, editIdx);
+      return;
+    }
     if (!pesoModal) return;
     pesoTargetProd = prod;
     pesoEditCartIndex = editIdx;

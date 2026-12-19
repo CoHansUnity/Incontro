@@ -4,10 +4,10 @@ import {
   createUsuario,
   fetchUsuarios,
   updateUsuario
-} from '../api/usuariosApi.js?v=121';
-import { showToast } from './toast.js?v=121';
-import { uiModal } from './uiModal.js?v=121';
-import { createTablePagination } from '../utils/tablePagination.js?v=121';
+} from '../api/usuariosApi.js?v=122';
+import { showToast } from './toast.js?v=122';
+import { uiModal } from './uiModal.js?v=122';
+import { createTablePagination } from '../utils/tablePagination.js?v=122';
 
 const TRIVIAL_PINS = new Set([
   '123456', '654321', '012345', '543210', '000000', '111111',

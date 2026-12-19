@@ -91,6 +91,7 @@ public sealed class LiquidadosCorteXService
                 LEFT JOIN [admin].[Usuarios] uc ON uc.[Id] = f.[CajeraId]
                 WHERE f.[Estado] = N'Pagada'
                   AND f.[SaldoPendiente] <= 0
+                  AND ISNULL(f.[Entregado], 0) = 1
                   AND f.[NumeroFolioConsecutivo] BETWEEN @FolioIni AND @FolioFin
                   AND f.[FechaCreacion] <= @FechaCorte
                 ORDER BY ISNULL(f.[Entregado], 0) ASC, f.[NumeroFolioConsecutivo] DESC;
@@ -133,6 +134,7 @@ public sealed class LiquidadosCorteXService
                 LEFT JOIN [admin].[Usuarios] uc ON uc.[Id] = f.[CajeraId]
                 WHERE f.[Estado] = N'Pagada'
                   AND f.[SaldoPendiente] <= 0
+                  AND ISNULL(f.[Entregado], 0) = 1
                   AND (
                     f.[FechaCreacion] >= @Since
                     OR (f.[FechaLiquidacion] IS NOT NULL AND CAST((f.[FechaLiquidacion] AT TIME ZONE 'UTC' AT TIME ZONE 'Central Standard Time (Mexico)') AS DATETIME2) >= @Since)

@@ -3,9 +3,9 @@ import {
   getCachedPrinterConfig,
   printCorteByConfig,
   printFolioByConfig
-} from '../services/printClient.js?v=121';
-import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=121';
-import { showToast } from '../ui/toast.js?v=121';
+} from '../services/printClient.js?v=122';
+import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=122';
+import { showToast } from '../ui/toast.js?v=122';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -171,6 +171,18 @@ function formatTicketDateTime(isoDate) {
   const mi = String(d.getMinutes()).padStart(2, '0');
   const ss = String(d.getSeconds()).padStart(2, '0');
   return `${dd}/${mm}/${yyyy} ${hh}:${mi}:${ss} ${ampm}`;
+}
+
+function formatEntrega24h(isoDate) {
+  if (!isoDate) return '';
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
 }
 
 function convertHundredsEs(n) {
@@ -416,7 +428,7 @@ export function openTicketPreviewModal(folioData, options = {}) {
     if (folio.clienteNombre) appendMeta(`CLIENTE: ${folio.clienteNombre}`, isDomicilioTicket);
     if (folio.clienteTelefono) appendMeta(`TEL: ${folio.clienteTelefono}`, isDomicilioTicket);
     if (folio.clienteDireccion) appendMeta(`DIR: ${folio.clienteDireccion}`, isDomicilioTicket);
-    if (folio.fechaHoraEntrega) appendMeta(`ENTREGA: ${formatTicketDateTime(folio.fechaHoraEntrega)}`);
+    if (folio.fechaHoraEntrega) appendMeta(`ENTREGA: ${formatEntrega24h(folio.fechaHoraEntrega)}`);
     if (folio.detallesPastelJson) {
       try {
         const p = JSON.parse(folio.detallesPastelJson);
@@ -613,12 +625,12 @@ export function openTicketPreviewModal(folioData, options = {}) {
       const cMeta = document.createElement('div');
       cMeta.className = 'ticket-80mm-meta';
       const metaRows = [
-        `ESTACION: ${grp.station}   FOLIO: ${folioLabel}`,
+        `FOLIO: ${folioLabel}`,
         `FECHA: ${dt}`,
         `CAJERO: ${folio.cajera}`
       ];
       if (folio.clienteNombre) metaRows.push(`CLIENTE: ${folio.clienteNombre}`);
-      if (folio.fechaHoraEntrega) metaRows.push(`ENTREGA: ${formatTicketDateTime(folio.fechaHoraEntrega)}`);
+      if (folio.fechaHoraEntrega) metaRows.push(`ENTREGA: ${formatEntrega24h(folio.fechaHoraEntrega)}`);
       for (const mr of metaRows) {
         const d = document.createElement('div');
         d.textContent = mr;

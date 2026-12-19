@@ -247,7 +247,14 @@ public sealed class ImpresoraService
                    [TotalMostrador], [TotalDomicilio],
                    [TotalEfectivo], [TotalTransferencia], [TotalTarjeta], [TotalPrecioAbierto],
                    [FoliosPagadosCount], [FoliosPendientesCount], [FoliosCanceladosCount],
-                   [Usuario], [FechaCorte], [Notas]
+                   [Usuario], [FechaCorte], [Notas],
+                   ISNULL([TotalMesa], 0) AS TotalMesa,
+                   ISNULL([FacturasPedidas], 0) AS FacturasPedidas,
+                   ISNULL([TotalFacturado], 0) AS TotalFacturado,
+                   ISNULL([FoliosConSaldoPendienteCount], 0) AS FoliosConSaldoPendienteCount,
+                   ISNULL([SaldosPendientesPorCobrar], 0) AS SaldosPendientesPorCobrar,
+                   ISNULL([FondoInicial], 0) AS FondoInicial,
+                   [FondoSalidaContado]
             FROM [pos].[CortesCaja]
             WHERE [Id] = @Id;
             """;
@@ -257,13 +264,23 @@ public sealed class ImpresoraService
         await using SqlDataReader r = await cmd.ExecuteReaderAsync(ct);
         if (!await r.ReadAsync(ct)) return null;
 
+        decimal totalMost = r.GetDecimal(4);
+        decimal totalDom = r.GetDecimal(5);
+        decimal totalMesa = r.GetDecimal(16);
+        int facturasCount = r.GetInt32(17);
+        decimal totalFacturado = r.GetDecimal(18);
+        int foliosSaldoCount = r.GetInt32(19);
+        decimal saldosPendientes = r.GetDecimal(20);
+        decimal fondoIni = r.GetDecimal(21);
+        decimal? fondoSalida = r.IsDBNull(22) ? null : r.GetDecimal(22);
+
         return new CorteResumenDto(
             r.GetInt32(0),
             r.GetString(1),
             r.GetInt32(2),
             r.GetInt32(3),
-            r.GetDecimal(4),
-            r.GetDecimal(5),
+            totalMost,
+            totalDom,
             r.GetDecimal(6),
             r.GetDecimal(7),
             r.GetDecimal(8),
@@ -273,6 +290,14 @@ public sealed class ImpresoraService
             r.GetInt32(12),
             r.GetString(13),
             r.GetDateTime(14),
-            r.IsDBNull(15) ? null : r.GetString(15));
+            r.IsDBNull(15) ? null : r.GetString(15),
+            FondoInicial: fondoIni,
+            FondoSalidaContado: fondoSalida,
+            SaldosPendientesPorCobrar: saldosPendientes,
+            TotalFacturacionDescontada: totalFacturado,
+            TotalMesa: totalMesa,
+            TotalFacturasExcluidas: totalFacturado,
+            TotalGeneralConFacturas: totalMost + totalDom + totalMesa + totalFacturado,
+            FoliosConSaldoPendienteCount: foliosSaldoCount);
     }
 }

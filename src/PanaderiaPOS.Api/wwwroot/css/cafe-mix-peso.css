@@ -1,0 +1,72 @@
+.cafe-mix-card {
+  width: min(560px, 95vw);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cafe-mix-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cafe-mix-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cafe-mix-row {
+  display: grid;
+  grid-template-columns: 130px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-soft, #fbf8f3);
+  border: 1px solid var(--border-color, #e5d9c8);
+  border-radius: 10px;
+}
+
+.cafe-mix-label {
+  font-weight: 700;
+  color: var(--text-primary, #2c221e);
+  font-size: 0.95rem;
+}
+
+.cafe-mix-input {
+  min-height: 42px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.cafe-mix-chips {
+  display: flex;
+  gap: 6px;
+}
+
+.cafe-mix-summary {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f5efe6;
+  border: 1px solid #d9cbb8;
+  font-weight: 700;
+  font-size: 1.02rem;
+  text-align: center;
+  color: #4a2a18;
+}
+
+.cafe-mix-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .cafe-mix-row {
+    grid-template-columns: 1fr;
+  }
+}

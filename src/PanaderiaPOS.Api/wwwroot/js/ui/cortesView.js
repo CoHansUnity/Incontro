@@ -5,15 +5,15 @@ import {
   fetchCortePreviewX,
   fetchCortesHistorial,
   fetchTransferenciasTurno
-} from '../api/corteApi.js?v=121';
-import { verificarTransferencia } from '../api/folioApi.js?v=121';
-import { printCorteByConfig } from '../services/printClient.js?v=121';
-import { showToast } from './toast.js?v=121';
-import { uiModal } from './uiModal.js?v=121';
-import { createDenominacionesCounter } from './denominacionesCounter.js?v=121';
-import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=121';
-import { createTablePagination } from '../utils/tablePagination.js?v=121';
-import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=121';
+} from '../api/corteApi.js?v=122';
+import { verificarTransferencia } from '../api/folioApi.js?v=122';
+import { printCorteByConfig } from '../services/printClient.js?v=122';
+import { showToast } from './toast.js?v=122';
+import { uiModal } from './uiModal.js?v=122';
+import { createDenominacionesCounter } from './denominacionesCounter.js?v=122';
+import { openCortePreviewModal, openTicketPreviewModal } from '../utils/ticketPreview.js?v=122';
+import { createTablePagination } from '../utils/tablePagination.js?v=122';
+import { createBuscarTicketsModal } from './buscarTicketsModal.js?v=122';
 
 function renderCorteSummaryBox(container, corte) {
   container.innerHTML = '';

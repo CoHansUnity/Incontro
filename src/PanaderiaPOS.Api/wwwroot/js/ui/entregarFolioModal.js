@@ -1,6 +1,6 @@
-import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=121';
-import { requestOperatorPin } from './pinPadModal.js?v=121';
-import { showToast } from './toast.js?v=121';
+import { confirmarEntregaFolio, fetchFolioByNumero } from '../api/folioApi.js?v=122';
+import { requestOperatorPin } from './pinPadModal.js?v=122';
+import { showToast } from './toast.js?v=122';
 
 function formatMxn(v) {
   return `$${Number(v || 0).toFixed(2)}`;

@@ -369,7 +369,8 @@ public sealed class FolioService
                 cmd.Parameters.AddWithValue("@CasoOperativo", casoOperativo);
                 cmd.Parameters.AddWithValue("@OrigenPedido", origenPedido);
                 cmd.Parameters.AddWithValue("@EsProgramado", req.EsProgramado || req.FechaHoraEntrega.HasValue);
-                cmd.Parameters.AddWithValue("@FechaHoraEntrega", (object?)req.FechaHoraEntrega ?? DBNull.Value);
+                DateTime? normalizedEntrega = NormalizeMexicoLocalDateTime(req.FechaHoraEntrega);
+                cmd.Parameters.AddWithValue("@FechaHoraEntrega", (object?)normalizedEntrega ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@NumeroMesa", (object?)NullIfEmpty(req.NumeroMesa) ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@PagoConEfectivo", (object?)pagoConEfectivo ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@VueltoDomicilio", (object?)vueltoDomicilio ?? DBNull.Value);
@@ -1253,9 +1254,9 @@ public sealed class FolioService
         const string sql = """
             SELECT [Id]
             FROM [pos].[Folios]
-            WHERE [SaldoPendiente] > 0
+            WHERE ([SaldoPendiente] > 0 OR ([Estado] = N'Pagada' AND ISNULL([Entregado], 0) = 0))
               AND [Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada')
-            ORDER BY [NumeroFolioConsecutivo] DESC;
+            ORDER BY CASE WHEN [SaldoPendiente] > 0 THEN 0 ELSE 1 END ASC, [NumeroFolioConsecutivo] DESC;
             """;
 
         var ids = new List<int>();
@@ -1771,10 +1772,9 @@ public sealed class FolioService
         const string sql = """
             SELECT [Id]
             FROM [pos].[Folios]
-            WHERE [EstadoPago] IN (N'Anticipo', N'Pendiente')
-              AND [SaldoPendiente] > 0
+            WHERE ([SaldoPendiente] > 0 OR ([Estado] = N'Pagada' AND ISNULL([Entregado], 0) = 0))
               AND [Estado] NOT IN (N'Cancelada', N'PendienteValidacionCaja', N'Reemplazada')
-            ORDER BY [FechaCreacion] ASC, [Id] ASC;
+            ORDER BY CASE WHEN [SaldoPendiente] > 0 THEN 0 ELSE 1 END ASC, [FechaCreacion] ASC, [Id] ASC;
             """;
 
         var ids = new List<int>();
@@ -1799,7 +1799,7 @@ public sealed class FolioService
             }
         }
 
-        return new PendientesCobroResponse(folios.Count, totalPorCobrar, folios);
+        return new PendientesCobroResponse(folios.Count(f => f.SaldoPendiente > 0m), totalPorCobrar, folios);
     }
 
     public async Task<IReadOnlyList<FolioDto>> GetPendientesValidacionAsync(CancellationToken ct = default)
@@ -3040,6 +3040,17 @@ public sealed class FolioService
         List<string> motivosEdicion = await QueryListAsync(motivosEdicionSql, 10);
 
         return new PosSugerenciasTextoResponse(clientes, notasCocina, motivosCaja, motivosEdicion);
+    }
+
+    private static DateTime? NormalizeMexicoLocalDateTime(DateTime? dt)
+    {
+        if (!dt.HasValue) return null;
+        if (dt.Value.Kind == DateTimeKind.Utc)
+        {
+            TimeZoneInfo tz = TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time (Mexico)");
+            return TimeZoneInfo.ConvertTimeFromUtc(dt.Value, tz);
+        }
+        return DateTime.SpecifyKind(dt.Value, DateTimeKind.Unspecified);
     }
 }
 

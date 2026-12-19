@@ -1,5 +1,5 @@
-import { checkServerHealth } from '../api/syncApi.js?v=121';
-import { IDB_DB_NAME, IDB_DB_VERSION } from '../offline/schema.js?v=121';
+import { checkServerHealth } from '../api/syncApi.js?v=122';
+import { IDB_DB_NAME, IDB_DB_VERSION } from '../offline/schema.js?v=122';
 
 const RESET_EPOCH_KEY = 'incontro_client_reset_epoch';
 

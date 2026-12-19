@@ -43,6 +43,18 @@ function formatTicketDateTime(isoDate) {
   return `${dd}/${mm}/${yyyy} ${hh}:${mi}:${ss} ${ampm}`;
 }
 
+function formatEntrega24h(isoDate) {
+  if (!isoDate) return '';
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+}
+
 function wrapText(text, maxWidth) {
   const lines = [];
   let remaining = sanitizeAscii(text).trim();
@@ -232,7 +244,8 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     pushBytes(ALIGN_LEFT);
     if (folio?.clienteNombre) pushLine(`CLIENTE: ${folio.clienteNombre}`);
     if (folio?.clienteTelefono) pushLine(`TEL: ${folio.clienteTelefono}`);
-  } else {
+  }
+  if (folio?.fechaHoraEntrega) pushLine(`ENTREGA: ${formatEntrega24h(folio.fechaHoraEntrega)}`); else {
     pushLine('CANAL: MOSTRADOR');
   }
 
@@ -363,10 +376,11 @@ export function buildOfflineEscPosBase64(folio, cajeraNombre = '', printerCfg = 
     pushBytes(BOLD_OFF);
 
     pushBytes(ALIGN_LEFT);
-    pushLine(`ESTACION: ${grp.station}   FOLIO: ${folioLabel}`);
+    pushLine(`FOLIO: ${folioLabel}`);
     pushLine(`FECHA: ${fechaStr}`);
     pushLine(`CAJERO: ${cajero}`);
     if (folio?.clienteNombre) pushLine(`CLIENTE: ${folio.clienteNombre}`);
+    if (folio?.fechaHoraEntrega) pushLine(`ENTREGA: ${formatEntrega24h(folio.fechaHoraEntrega)}`);
     pushLine('='.repeat(LINE_WIDTH));
 
     for (const item of grp.items) {

@@ -1,4 +1,4 @@
-import { apiRequest } from './httpClient.js?v=122';
+import { apiRequest } from './httpClient.js?v=123';
 
 export async function createFolio(payload) {
   return apiRequest('/api/folios', {

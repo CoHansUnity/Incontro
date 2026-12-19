@@ -1,6 +1,16 @@
+dialog.pos-modal.cafe-mix-modal {
+  width: min(580px, calc(100vw - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
+  padding: 1.25rem;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
 .cafe-mix-card {
-  width: min(560px, 95vw);
-  padding: 20px;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -17,14 +27,17 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
 }
 
 .cafe-mix-row {
   display: grid;
-  grid-template-columns: 130px 1fr auto;
+  grid-template-columns: 115px minmax(70px, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 12px;
+  width: 100%;
+  box-sizing: border-box;
   background: var(--bg-soft, #fbf8f3);
   border: 1px solid var(--border-color, #e5d9c8);
   border-radius: 10px;
@@ -33,19 +46,23 @@
 .cafe-mix-label {
   font-weight: 700;
   color: var(--text-primary, #2c221e);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
 }
 
 .cafe-mix-input {
+  width: 100%;
+  min-width: 0;
   min-height: 42px;
   font-size: 1rem;
   font-weight: 700;
   text-align: right;
+  box-sizing: border-box;
 }
 
 .cafe-mix-chips {
   display: flex;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .cafe-mix-summary {
@@ -65,8 +82,12 @@
   gap: 10px;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 540px) {
   .cafe-mix-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cafe-mix-chips {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
   }
 }

@@ -1,4 +1,4 @@
-import { createCafeMixPesoModal, isCafeKgProduct } from './cafeMixPesoModal.js?v=122';
+import { createCafeMixPesoModal, isCafeKgProduct } from './cafeMixPesoModal.js?v=123';
 
 export function createModifiersModal({
   productos,

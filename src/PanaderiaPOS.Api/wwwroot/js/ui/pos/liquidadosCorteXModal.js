@@ -1,5 +1,5 @@
-import { apiRequest } from '../../api/httpClient.js?v=122';
-import { fetchFolioByNumero } from '../../api/folioApi.js?v=122';
+import { apiRequest } from '../../api/httpClient.js?v=123';
+import { fetchFolioByNumero } from '../../api/folioApi.js?v=123';
 
 export function createLiquidadosCorteXModal({
   formatMxn,
@@ -19,7 +19,7 @@ export function createLiquidadosCorteXModal({
       return dialogEl;
     }
 
-    const resp = await fetch('/views/partials/liquidados-corte-x-modal.html?v=122');
+    const resp = await fetch('/views/partials/liquidados-corte-x-modal.html?v=123');
     if (!resp.ok) throw new Error('No se pudo cargar el modal Liquidados (Corte X).');
     const html = await resp.text();
     const wrap = document.createElement('div');

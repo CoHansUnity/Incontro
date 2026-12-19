@@ -20,7 +20,7 @@ export function createCafeMixPesoModal({ cart, formatMxn, renderCart }) {
       return dialogEl;
     }
 
-    const resp = await fetch('/views/partials/cafe-mix-peso-modal.html?v=122');
+    const resp = await fetch('/views/partials/cafe-mix-peso-modal.html?v=123');
     if (!resp.ok) throw new Error('No se pudo cargar el modal de KG CAFÉ.');
     const html = await resp.text();
     const wrap = document.createElement('div');

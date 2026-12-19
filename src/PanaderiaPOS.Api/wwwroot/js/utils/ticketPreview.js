@@ -3,9 +3,9 @@ import {
   getCachedPrinterConfig,
   printCorteByConfig,
   printFolioByConfig
-} from '../services/printClient.js?v=122';
-import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=122';
-import { showToast } from '../ui/toast.js?v=122';
+} from '../services/printClient.js?v=123';
+import { buildRepartoLiquidacionEscPosBase64 } from '../services/escposFallbackBuilder.js?v=123';
+import { showToast } from '../ui/toast.js?v=123';
 
 const PENDING_PRINTS_KEY = 'incontro_pending_prints';
 const SVG_NS = 'http://www.w3.org/2000/svg';
